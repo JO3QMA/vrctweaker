@@ -11,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"vrchat-tweaker/internal/infrastructure/filesystem"
 	"vrchat-tweaker/internal/infrastructure/logwatcher"
+	"vrchat-tweaker/internal/infrastructure/singleinstance"
 	"vrchat-tweaker/internal/infrastructure/statuspage"
 	"vrchat-tweaker/internal/infrastructure/tray"
 	"vrchat-tweaker/internal/usecase"
@@ -65,8 +66,9 @@ type App struct {
 	activityIngestMu       sync.Mutex
 	activityIngestAdapters map[string]*logwatcher.ActivityIngestAdapter
 
-	tray        tray.Manager
-	quitPending atomic.Bool
+	tray            tray.Manager
+	instanceGuard   *singleinstance.Guard
+	quitPending     atomic.Bool
 
 	appUpdatePendingMu      sync.Mutex
 	pendingStartupAppUpdate *usecase.AppUpdateStatus
