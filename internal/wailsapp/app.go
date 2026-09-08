@@ -66,9 +66,9 @@ type App struct {
 	activityIngestMu       sync.Mutex
 	activityIngestAdapters map[string]*logwatcher.ActivityIngestAdapter
 
-	tray            tray.Manager
-	instanceGuard   *singleinstance.Guard
-	quitPending     atomic.Bool
+	tray          tray.Manager
+	instanceGuard *singleinstance.Guard
+	quitPending   atomic.Bool
 
 	appUpdatePendingMu      sync.Mutex
 	pendingStartupAppUpdate *usecase.AppUpdateStatus
