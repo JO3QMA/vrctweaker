@@ -89,6 +89,40 @@ type ScreenshotSearchDTO struct {
 	DateTo    string `json:"dateTo,omitempty"`   // ISO date or datetime
 }
 
+// ScreenshotImageDimensionsDTO is the source image size in pixels.
+type ScreenshotImageDimensionsDTO struct {
+	Width  int `json:"width"`
+	Height int `json:"height"`
+}
+
+// ScreenshotExportCropDTO is a crop rectangle in source pixels.
+type ScreenshotExportCropDTO struct {
+	X      int `json:"x"`
+	Y      int `json:"y"`
+	Width  int `json:"width"`
+	Height int `json:"height"`
+}
+
+// ScreenshotExportOptionsDTO configures gallery image export.
+type ScreenshotExportOptionsDTO struct {
+	Crop           *ScreenshotExportCropDTO `json:"crop,omitempty"`
+	MaxLongEdge    int                      `json:"maxLongEdge"`
+	Format         string                   `json:"format"`
+	JPEGQuality    int                      `json:"jpegQuality"`
+	TargetMaxBytes int64                    `json:"targetMaxBytes"`
+	OutputDir      string                   `json:"outputDir,omitempty"`
+	AutoMode       bool                     `json:"autoMode"`
+}
+
+// ScreenshotExportResultDTO is the outcome of export or estimate.
+type ScreenshotExportResultDTO struct {
+	OutputPath  string `json:"outputPath,omitempty"`
+	Width       int    `json:"width"`
+	Height      int    `json:"height"`
+	ByteSize    int64  `json:"byteSize"`
+	JPEGQuality int    `json:"jpegQuality"`
+}
+
 func toScreenshotDTOs(list []*media.Screenshot) []ScreenshotDTO {
 	out := make([]ScreenshotDTO, len(list))
 	for i, s := range list {

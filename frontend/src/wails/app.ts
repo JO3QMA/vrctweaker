@@ -32,6 +32,14 @@ export type ServerStatusHeadlineDTO = WailsDTO<statuspage.Headline>;
 export type LaunchArgsParsedDTO = WailsDTO<launcher.LaunchArgsParsed>;
 export type ScreenshotDTO = WailsDTO<wailsapp.ScreenshotDTO>;
 export type ScreenshotSearchDTO = WailsDTO<wailsapp.ScreenshotSearchDTO>;
+export type ScreenshotImageDimensionsDTO =
+  WailsDTO<wailsapp.ScreenshotImageDimensionsDTO>;
+export type ScreenshotExportCropDTO =
+  WailsDTO<wailsapp.ScreenshotExportCropDTO>;
+export type ScreenshotExportOptionsDTO =
+  WailsDTO<wailsapp.ScreenshotExportOptionsDTO>;
+export type ScreenshotExportResultDTO =
+  WailsDTO<wailsapp.ScreenshotExportResultDTO>;
 export type UserEncounterDTO = WailsDTO<wailsapp.UserEncounterDTO>;
 export type FriendAvatarUsageDTO = WailsDTO<wailsapp.FriendAvatarUsageDTO>;
 export type VideoPlaybackDTO = WailsDTO<wailsapp.VideoPlaybackDTO>;
@@ -676,6 +684,30 @@ export const App = {
   ),
   revealScreenshotInFileManager: bindGo(
     (a, id: string) => a.RevealScreenshotInFileManager(id),
+    undefined,
+  ),
+  getScreenshotImageDimensions: bindGo(
+    (a, id: string) => a.GetScreenshotImageDimensions(id),
+    { width: 0, height: 0 },
+  ),
+  estimateScreenshotExport: bindGo(
+    (a, id: string, opts: ScreenshotExportOptionsDTO) =>
+      a.EstimateScreenshotExport(
+        id,
+        opts as unknown as wailsapp.ScreenshotExportOptionsDTO,
+      ),
+    { width: 0, height: 0, byteSize: 0, jpegQuality: 0 },
+  ),
+  exportScreenshotForSharing: bindGo(
+    (a, id: string, opts: ScreenshotExportOptionsDTO) =>
+      a.ExportScreenshotForSharing(
+        id,
+        opts as unknown as wailsapp.ScreenshotExportOptionsDTO,
+      ),
+    { outputPath: "", width: 0, height: 0, byteSize: 0, jpegQuality: 0 },
+  ),
+  revealExportedFile: bindGo(
+    (a, path: string) => a.RevealExportedFile(path),
     undefined,
   ),
   scanScreenshotDir: bindGo((a, path: string) => a.ScanScreenshotDir(path), 0),

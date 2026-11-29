@@ -42,6 +42,9 @@ const {
   mockScreenshotThumbnailDataURL,
   mockOpenScreenshotExternally,
   mockRevealScreenshotInFileManager,
+  mockGetScreenshotImageDimensions,
+  mockEstimateScreenshotExport,
+  mockExportScreenshotForSharing,
   mockNavigateToUserProfile,
 } = vi.hoisted(() => ({
   mockScreenshots: vi.fn(),
@@ -54,6 +57,9 @@ const {
   mockScreenshotThumbnailDataURL: vi.fn(),
   mockOpenScreenshotExternally: vi.fn(),
   mockRevealScreenshotInFileManager: vi.fn(),
+  mockGetScreenshotImageDimensions: vi.fn(),
+  mockEstimateScreenshotExport: vi.fn(),
+  mockExportScreenshotForSharing: vi.fn(),
   mockNavigateToUserProfile: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -81,6 +87,11 @@ vi.mock("../../wails/app", async (importOriginal) => {
       screenshotThumbnailDataURL: mockScreenshotThumbnailDataURL,
       openScreenshotExternally: mockOpenScreenshotExternally,
       revealScreenshotInFileManager: mockRevealScreenshotInFileManager,
+      getScreenshotImageDimensions: mockGetScreenshotImageDimensions,
+      estimateScreenshotExport: mockEstimateScreenshotExport,
+      exportScreenshotForSharing: mockExportScreenshotForSharing,
+      revealExportedFile: vi.fn(),
+      openDirectoryDialog: vi.fn().mockResolvedValue(""),
     },
   };
 });
@@ -154,6 +165,23 @@ describe("GalleryView", () => {
     );
     mockOpenScreenshotExternally.mockResolvedValue(undefined);
     mockRevealScreenshotInFileManager.mockResolvedValue(undefined);
+    mockGetScreenshotImageDimensions.mockResolvedValue({
+      width: 1920,
+      height: 1080,
+    });
+    mockEstimateScreenshotExport.mockResolvedValue({
+      width: 1920,
+      height: 1080,
+      byteSize: 500_000,
+      jpegQuality: 85,
+    });
+    mockExportScreenshotForSharing.mockResolvedValue({
+      outputPath: "C:/VRChat/vrctweaker-exports/shot_export.jpg",
+      width: 1920,
+      height: 1080,
+      byteSize: 500_000,
+      jpegQuality: 85,
+    });
   });
 
   afterEach(() => {

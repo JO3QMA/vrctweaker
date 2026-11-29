@@ -1,0 +1,63 @@
+import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import GalleryExportDialog from "./GalleryExportDialog.vue";
+import { ref } from "vue";
+import { withWailsApp } from "../stories/wailsDecorator";
+import type { ScreenshotDTO } from "../wails/app";
+
+const sample: ScreenshotDTO = {
+  id: "story-shot",
+  filePath: "C:/Pictures/VRChat/sample.png",
+  worldId: "wrld_demo",
+  worldName: "Story World",
+  takenAt: "2024-06-01T12:00:00Z",
+  fileSizeBytes: 2_000_000,
+};
+
+const meta: Meta<typeof GalleryExportDialog> = {
+  title: "Gallery/GalleryExportDialog",
+  component: GalleryExportDialog,
+  decorators: [
+    withWailsApp({
+      GetScreenshotImageDimensions: () =>
+        Promise.resolve({ width: 1920, height: 1080 }),
+      EstimateScreenshotExport: () =>
+        Promise.resolve({
+          width: 1920,
+          height: 1080,
+          byteSize: 800_000,
+          jpegQuality: 85,
+        }),
+      ScreenshotThumbnailDataURL: () =>
+        Promise.resolve(
+          "data:image/svg+xml," +
+            encodeURIComponent(
+              '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect fill="#444" width="100%" height="100%"/></svg>',
+            ),
+        ),
+      ExportScreenshotForSharing: () =>
+        Promise.resolve({
+          outputPath: "C:/Pictures/VRChat/vrctweaker-exports/sample_export.jpg",
+          width: 1920,
+          height: 1080,
+          byteSize: 800_000,
+          jpegQuality: 85,
+        }),
+      OpenDirectoryDialog: () => Promise.resolve(""),
+      RevealExportedFile: () => Promise.resolve(),
+    }),
+  ],
+};
+
+export default meta;
+type Story = StoryObj<typeof GalleryExportDialog>;
+
+export const Open: Story = {
+  render: () => ({
+    components: { GalleryExportDialog },
+    setup() {
+      const open = ref(true);
+      return { open, sample };
+    },
+    template: '<GalleryExportDialog v-model="open" :screenshot="sample" />',
+  }),
+};

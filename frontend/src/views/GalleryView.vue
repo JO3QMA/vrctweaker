@@ -287,6 +287,14 @@
         <VtButton
           variant="secondary"
           class="detail-panel-action-btn"
+          data-testid="gallery-detail-export"
+          @click="exportDialogOpen = true"
+        >
+          {{ t("gallery.export") }}
+        </VtButton>
+        <VtButton
+          variant="secondary"
+          class="detail-panel-action-btn"
           data-testid="gallery-detail-open-folder"
           :title="openFolderButtonTitle"
           @click="revealSelectedInFolder"
@@ -310,6 +318,8 @@
         </VtButton>
       </el-card>
     </div>
+
+    <GalleryExportDialog v-model="exportDialogOpen" :screenshot="selected" />
   </div>
 </template>
 
@@ -320,6 +330,7 @@ import VtAlert from "../components/VtAlert.vue";
 import VtButton from "../components/VtButton.vue";
 import VtIcon from "../components/VtIcon.vue";
 import VrcInstanceKeyLabel from "../components/VrcInstanceKeyLabel.vue";
+import GalleryExportDialog from "../components/GalleryExportDialog.vue";
 import {
   ref,
   onMounted,
@@ -385,6 +396,7 @@ const transparentPixelDataUrl =
 
 const list = ref<ScreenshotDTO[]>([]);
 const selected = ref<ScreenshotDTO | null>(null);
+const exportDialogOpen = ref(false);
 const loading = ref(false);
 const scanning = ref(false);
 const scanProgress = ref<ScanProgressPayload | null>(null);
