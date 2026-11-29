@@ -1,173 +1,201 @@
 <template>
   <div class="gallery-export-settings" data-testid="gallery-export-settings">
-    <div class="gallery-export-preset-row">
-      <span class="text-body-sm gallery-export-label">{{
+    <div class="gallery-export-field">
+      <span class="gallery-export-field-label">{{
         t("gallery.exportPreset")
       }}</span>
       <div
-        class="toggle-group"
+        class="gallery-export-chips"
         role="radiogroup"
         :aria-label="t('gallery.exportPreset')"
       >
-        <label
-          class="toggle-option"
-          :class="{ active: form.preset === 'x' }"
-          data-testid="gallery-export-preset-x"
+        <button
+          v-for="p in presetOptions"
+          :key="p.id"
+          type="button"
+          class="gallery-export-chip"
+          :class="{ 'gallery-export-chip--selected': form.preset === p.id }"
+          role="radio"
+          :aria-checked="form.preset === p.id"
+          :data-testid="`gallery-export-preset-${p.id}`"
+          @click="emit('update:preset', p.id)"
         >
-          <input
-            type="radio"
-            name="export-preset"
-            value="x"
-            :checked="form.preset === 'x'"
-            @change="emit('update:preset', 'x')"
-          />
-          <span>{{ t("gallery.exportPresetX") }}</span>
-        </label>
+          {{ p.label }}
+        </button>
       </div>
     </div>
 
-    <div class="gallery-export-estimate" data-testid="gallery-export-estimate">
-      <p class="text-body-sm">
-        <span class="gallery-export-label">{{
-          t("gallery.exportTargetSize")
-        }}</span>
-        <span v-if="estimating">{{ t("common.loading") }}</span>
-        <span v-else-if="estimate">{{ formatBytes(estimate.byteSize) }}</span>
-        <span v-else>{{ t("common.dash") }}</span>
+    <div class="gallery-export-field">
+      <span class="gallery-export-field-label">{{
+        t("gallery.exportCropRatio")
+      }}</span>
+      <div
+        class="gallery-export-ratio-grid"
+        role="radiogroup"
+        :aria-label="t('gallery.exportCropRatio')"
+      >
+        <button
+          v-for="item in ratioOptions"
+          :key="item.value"
+          type="button"
+          class="gallery-export-ratio-seg"
+          :class="{
+            'gallery-export-ratio-seg--selected': form.cropRatio === item.value,
+          }"
+          role="radio"
+          :aria-checked="form.cropRatio === item.value"
+          :data-testid="`gallery-export-ratio-${item.value}`"
+          @click="emit('update:cropRatio', item.value)"
+        >
+          <span>{{ item.label }}</span>
+          <span
+            v-if="ratioShowsTimelineCheck(item.value, sourceW, sourceH)"
+            class="gallery-export-ok-mark"
+            aria-hidden="true"
+            >✓</span
+          >
+        </button>
+      </div>
+      <p class="gallery-export-hint-line text-caption">
+        {{ t("gallery.exportTimelineHint") }}
       </p>
-      <p v-if="estimate" class="text-caption gallery-export-estimate-dims">
-        {{ estimate.width }}×{{ estimate.height }}
-        <VtTag
-          v-if="form.preset === 'x'"
-          :variant="withinLimit ? 'success' : 'warning'"
-          size="small"
+      <p
+        v-if="form.cropRatio === '9:16'"
+        class="gallery-export-warn-line text-caption"
+        data-testid="gallery-export-ratio916-warn"
+      >
+        {{ t("gallery.exportRatio916Warn") }}
+      </p>
+    </div>
+
+    <div class="gallery-export-row-2">
+      <label class="gallery-export-field">
+        <span class="gallery-export-field-label">{{
+          t("gallery.exportLongEdgeSize")
+        }}</span>
+        <el-select
+          :model-value="form.maxLongEdge"
+          data-testid="gallery-export-long-edge"
+          size="default"
+          @update:model-value="onLongEdge"
+        >
+          <el-option
+            v-for="p in longEdgePresets"
+            :key="p.key"
+            :label="longEdgeLabel(p)"
+            :value="p.value"
+          />
+        </el-select>
+      </label>
+      <label class="gallery-export-field">
+        <span class="gallery-export-field-label">{{
+          t("gallery.exportFormat")
+        }}</span>
+        <el-select
+          :model-value="form.format"
+          data-testid="gallery-export-format"
+          size="default"
+          @update:model-value="onFormatChange"
+        >
+          <el-option label="JPEG" value="jpeg" />
+          <el-option label="PNG" value="png" />
+        </el-select>
+      </label>
+    </div>
+
+    <div v-if="form.format === 'jpeg'" class="gallery-export-field">
+      <span class="gallery-export-field-label">{{
+        t("gallery.exportQualityLabel")
+      }}</span>
+      <div
+        class="gallery-export-readout text-body-sm"
+        data-testid="gallery-export-quality-readout"
+      >
+        {{
+          t("gallery.exportQualityAutoValue", {
+            quality: qualityDisplay,
+          })
+        }}
+      </div>
+    </div>
+
+    <div v-if="form.preset === 'custom'" class="gallery-export-field">
+      <span class="gallery-export-field-label">{{
+        t("gallery.exportOutputDir")
+      }}</span>
+      <div class="path-input-group">
+        <el-input
+          :model-value="form.outputDir"
+          :placeholder="t('gallery.exportOutputDirDefault')"
+          data-testid="gallery-export-output-dir"
+          @update:model-value="(v: string) => emit('update:outputDir', v)"
+        />
+        <VtButton
+          variant="secondary"
+          data-testid="gallery-export-output-browse"
+          @click="emit('browseOutputDir')"
+        >
+          {{ t("common.browse") }}
+        </VtButton>
+      </div>
+    </div>
+
+    <div class="gallery-export-field">
+      <span class="gallery-export-field-label">{{
+        t("gallery.exportResult")
+      }}</span>
+      <VtAlert
+        v-if="showOverBanner"
+        variant="warning"
+        class="gallery-export-over-banner"
+        data-testid="gallery-export-over-banner"
+        :title="t('gallery.exportOverBanner')"
+      />
+      <div class="gallery-export-result" data-testid="gallery-export-estimate">
+        <p
+          v-if="estimate && !estimating"
+          class="gallery-export-result-px text-body-sm"
+        >
+          {{ sourceW }}×{{ sourceH }} → {{ estimate.width }}×{{
+            estimate.height
+          }}
+        </p>
+        <p v-else-if="estimating" class="gallery-export-result-px text-body-sm">
+          {{ t("common.loading") }}
+        </p>
+        <p
+          v-if="estimate && !estimating"
+          class="gallery-export-result-size text-body-sm"
+          :class="{
+            'gallery-export-result-size--ok': withinLimit,
+            'gallery-export-result-size--warn': !withinLimit,
+          }"
           data-testid="gallery-export-limit-tag"
         >
           {{
             withinLimit
-              ? t("gallery.exportWithinLimit")
-              : t("gallery.exportOverLimit")
+              ? t("gallery.exportSizeWithin", {
+                  size: formatApproxMegabytes(estimate.byteSize),
+                })
+              : t("gallery.exportSizeOver", {
+                  size: formatApproxMegabytes(estimate.byteSize),
+                })
           }}
-        </VtTag>
-      </p>
+        </p>
+      </div>
     </div>
 
-    <el-collapse class="gallery-export-details vt-collapse-panel">
-      <el-collapse-item :title="t('gallery.exportDetailed')" name="detail">
-        <div class="gallery-export-detail-fields">
-          <label class="gallery-export-field text-body-sm">
-            <span class="gallery-export-label">{{
-              t("gallery.exportCropRatio")
-            }}</span>
-            <el-select
-              :model-value="form.cropRatio"
-              data-testid="gallery-export-crop-ratio"
-              size="default"
-              @update:model-value="
-                (v: string) =>
-                  emit('update:cropRatio', v as GalleryExportCropRatio)
-              "
-            >
-              <el-option
-                :label="t('gallery.exportCropOriginal')"
-                value="original"
-              />
-              <el-option label="16:9" value="16:9" />
-              <el-option label="4:3" value="4:3" />
-              <el-option label="1:1" value="1:1" />
-              <el-option label="9:16" value="9:16" />
-              <el-option :label="t('gallery.exportCropFree')" value="free" />
-            </el-select>
-          </label>
-
-          <label class="gallery-export-field text-body-sm">
-            <span class="gallery-export-label">{{
-              t("gallery.exportMaxLongEdge")
-            }}</span>
-            <el-select
-              :model-value="form.maxLongEdge"
-              data-testid="gallery-export-long-edge"
-              size="default"
-              @update:model-value="onLongEdge"
-            >
-              <el-option
-                v-for="p in longEdgePresets"
-                :key="p.key"
-                :label="longEdgeLabel(p)"
-                :value="p.value"
-              />
-            </el-select>
-          </label>
-
-          <label class="gallery-export-field text-body-sm">
-            <span class="gallery-export-label">{{
-              t("gallery.exportFormat")
-            }}</span>
-            <el-radio-group
-              :model-value="form.format"
-              size="small"
-              data-testid="gallery-export-format"
-              @update:model-value="onFormatChange"
-            >
-              <el-radio-button value="jpeg">JPEG</el-radio-button>
-              <el-radio-button value="png">PNG</el-radio-button>
-            </el-radio-group>
-          </label>
-
-          <label
-            v-if="form.format === 'jpeg' && form.preset === 'custom'"
-            class="gallery-export-field text-body-sm"
-          >
-            <span class="gallery-export-label">{{
-              t("gallery.exportQuality")
-            }}</span>
-            <el-slider
-              :model-value="form.jpegQuality || 85"
-              :min="60"
-              :max="100"
-              :step="1"
-              data-testid="gallery-export-quality"
-              @update:model-value="onQualityChange"
-            />
-          </label>
-          <p
-            v-else-if="form.format === 'jpeg'"
-            class="text-caption gallery-export-quality-auto"
-          >
-            {{ t("gallery.exportQualityAuto") }}
-          </p>
-
-          <label class="gallery-export-field text-body-sm">
-            <span class="gallery-export-label">{{
-              t("gallery.exportOutputDir")
-            }}</span>
-            <div class="path-input-group">
-              <el-input
-                :model-value="form.outputDir"
-                :placeholder="t('gallery.exportOutputDirDefault')"
-                data-testid="gallery-export-output-dir"
-                @update:model-value="(v: string) => emit('update:outputDir', v)"
-              />
-              <VtButton
-                variant="secondary"
-                data-testid="gallery-export-output-browse"
-                @click="emit('browseOutputDir')"
-              >
-                {{ t("common.browse") }}
-              </VtButton>
-            </div>
-          </label>
-        </div>
-      </el-collapse-item>
-    </el-collapse>
+    <p class="gallery-export-note text-caption">
+      {{ t("gallery.exportNoOverwrite") }}
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import VtAlert from "./VtAlert.vue";
 import VtButton from "./VtButton.vue";
-import VtTag from "./VtTag.vue";
 import {
   LONG_EDGE_PRESETS,
   X_EXPORT_TARGET_BYTES,
@@ -175,13 +203,18 @@ import {
   type GalleryExportFormState,
   type GalleryExportPreset,
 } from "../views/galleryExportTypes";
+import {
+  formatApproxMegabytes,
+  ratioShowsTimelineCheck,
+} from "../views/galleryExportAspect";
 import type { ScreenshotExportResultDTO } from "../wails/app";
 
 const props = defineProps<{
   form: GalleryExportFormState;
+  sourceW: number;
+  sourceH: number;
   estimating: boolean;
   estimate: ScreenshotExportResultDTO | null;
-  exporting: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -189,7 +222,6 @@ const emit = defineEmits<{
   "update:cropRatio": [GalleryExportCropRatio];
   "update:maxLongEdge": [number];
   "update:format": ["jpeg" | "png"];
-  "update:jpegQuality": [number];
   "update:outputDir": [string];
   browseOutputDir: [];
 }>();
@@ -198,23 +230,49 @@ const { t } = useI18n();
 
 const longEdgePresets = LONG_EDGE_PRESETS;
 
+const presetOptions = computed(() => [
+  { id: "x" as const, label: t("gallery.exportPresetX") },
+  { id: "original" as const, label: t("gallery.exportPresetOriginal") },
+  { id: "custom" as const, label: t("gallery.exportPresetCustom") },
+]);
+
+const ratioOptions = computed(() => [
+  { value: "original" as const, label: t("gallery.exportCropOriginal") },
+  { value: "free" as const, label: t("gallery.exportCropFree") },
+  { value: "16:9" as const, label: "16:9" },
+  { value: "4:3" as const, label: "4:3" },
+  { value: "1:1" as const, label: "1:1" },
+  { value: "9:16" as const, label: "9:16" },
+]);
+
 const withinLimit = computed(() => {
   if (!props.estimate) return false;
   return props.estimate.byteSize <= X_EXPORT_TARGET_BYTES;
 });
 
-function formatBytes(n: number): string {
-  if (n < 1_000_000) {
-    return `${Math.round(n / 1024)}KB`;
+const showOverBanner = computed(
+  () =>
+    props.form.preset === "x" &&
+    props.estimate != null &&
+    !withinLimit.value &&
+    !props.estimating,
+);
+
+const qualityDisplay = computed(() => {
+  if (props.form.preset === "x" && props.estimate?.jpegQuality) {
+    return props.estimate.jpegQuality;
   }
-  return `${(n / 1_000_000).toFixed(2)}MB`;
-}
+  if (props.form.jpegQuality > 0) {
+    return props.form.jpegQuality;
+  }
+  return "—";
+});
 
 function longEdgeLabel(p: (typeof LONG_EDGE_PRESETS)[number]): string {
   if (p.value === 0) {
     return t("gallery.exportMaxLongEdgeOriginal");
   }
-  return `${p.value}px`;
+  return String(p.value);
 }
 
 function onLongEdge(v: number) {
@@ -222,16 +280,10 @@ function onLongEdge(v: number) {
   emit("update:maxLongEdge", v);
 }
 
-function onFormatChange(v: string | number | boolean | undefined) {
+function onFormatChange(v: string) {
   if (v === "jpeg" || v === "png") {
+    emit("update:preset", "custom");
     emit("update:format", v);
-  }
-}
-
-function onQualityChange(v: number | number[]) {
-  const q = Array.isArray(v) ? v[0] : v;
-  if (typeof q === "number") {
-    emit("update:jpegQuality", q);
   }
 }
 </script>
@@ -240,33 +292,162 @@ function onQualityChange(v: number | number[]) {
 .gallery-export-settings {
   display: flex;
   flex-direction: column;
-  gap: var(--space-form-field);
+  gap: var(--space-block);
+  padding: var(--space-section);
+  overflow: auto;
+  min-height: 0;
 }
 
-.gallery-export-label {
+.gallery-export-field-label {
   display: block;
   margin-bottom: var(--space-inline-tight);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-600);
   color: var(--color-text-secondary);
 }
 
-.gallery-export-field {
-  display: block;
-  margin-bottom: var(--space-form-field);
-}
-
-.gallery-export-estimate-dims {
+.gallery-export-chips {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-action-group);
-  margin-top: var(--space-inline-tight);
 }
 
-.gallery-export-detail-fields {
+.gallery-export-chip {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-muted);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-500);
+  cursor: pointer;
+}
+
+.gallery-export-chip--selected {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-600);
+}
+
+.gallery-export-ratio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.gallery-export-ratio-seg {
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
+  border: none;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-muted);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-500);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.gallery-export-ratio-seg:nth-child(3n) {
+  border-right: none;
+}
+
+.gallery-export-ratio-seg:nth-child(n + 4) {
+  border-bottom: none;
+}
+
+.gallery-export-ratio-seg--selected {
+  background: var(--color-brand);
+  font-weight: var(--font-weight-600);
+}
+
+.gallery-export-ok-mark {
+  color: var(--color-success);
+  font-size: 11px;
+  font-weight: var(--font-weight-600);
+}
+
+.gallery-export-ratio-seg--selected .gallery-export-ok-mark {
+  color: inherit;
+}
+
+.gallery-export-hint-line {
+  margin: var(--space-inline-tight) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.gallery-export-warn-line {
+  margin: var(--space-inline-tight) 0 0;
+  color: var(--color-warning);
+}
+
+.gallery-export-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-form-field);
+}
+
+.gallery-export-readout {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-muted);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  color: var(--color-text-primary);
+}
+
+.gallery-export-over-banner {
+  margin-bottom: var(--space-action-group);
+}
+
+.gallery-export-result {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-muted);
+  border-radius: var(--radius);
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
+  gap: var(--space-inline-tight);
 }
 
-.gallery-export-preset-row {
-  margin-bottom: var(--space-inline-tight);
+.gallery-export-result-size--ok {
+  color: var(--color-success);
+  font-weight: var(--font-weight-600);
+}
+
+.gallery-export-result-size--warn {
+  color: var(--color-warning);
+  font-weight: var(--font-weight-600);
+}
+
+.gallery-export-note {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 768px) {
+  .gallery-export-ratio-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .gallery-export-ratio-seg {
+    border-bottom: none;
+  }
+
+  .gallery-export-ratio-seg:nth-child(3n) {
+    border-right: 1px solid var(--color-border);
+  }
+
+  .gallery-export-ratio-seg:last-child {
+    border-right: none;
+  }
 }
 </style>

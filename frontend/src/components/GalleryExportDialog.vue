@@ -3,7 +3,7 @@
     v-model="dialogVisible"
     class="gallery-export-dialog"
     :title="t('gallery.exportDialogTitle')"
-    width="920px"
+    width="min(1080px, 96vw)"
     destroy-on-close
     :close-on-click-modal="false"
     data-testid="gallery-export-dialog"
@@ -12,21 +12,22 @@
     <div v-if="loadError" class="gallery-export-load-error">
       <VtAlert variant="danger" :title="loadError" />
     </div>
-    <div v-else class="gallery-export-layout">
+    <div v-else class="gallery-export-body">
       <div
-        class="gallery-export-preview-col"
+        class="gallery-export-preview-pane"
         data-testid="gallery-export-preview-col"
       >
-        <div
-          ref="previewFocusRef"
-          class="gallery-export-preview"
-          tabindex="0"
-          role="application"
-          :aria-label="t('gallery.exportPreviewAlt')"
-          data-testid="gallery-export-preview"
-          @keydown="onPreviewKeydown"
-        >
-          <div class="gallery-export-preview-inner" :style="previewInnerStyle">
+        <div class="gallery-export-preview-stage">
+          <div
+            ref="previewFocusRef"
+            class="gallery-export-preview-frame"
+            :style="previewFrameStyle"
+            tabindex="0"
+            role="application"
+            :aria-label="t('gallery.exportPreviewAlt')"
+            data-testid="gallery-export-preview"
+            @keydown="onPreviewKeydown"
+          >
             <img
               v-if="previewSrc"
               :src="previewSrc"
@@ -37,37 +38,47 @@
             />
             <div
               v-if="showCropOverlay"
+              class="gallery-export-crop-mask"
+              aria-hidden="true"
+            />
+            <div
+              v-if="showCropOverlay"
               class="gallery-export-crop-box"
               :style="cropOverlayStyle"
               data-testid="gallery-export-crop-box"
               @pointerdown.prevent="onCropPointerDown"
-            />
+            >
+              <span
+                v-if="estimate"
+                class="gallery-export-crop-dim"
+                data-testid="gallery-export-crop-dim"
+              >
+                {{ estimate.width }}×{{ estimate.height }}
+              </span>
+            </div>
           </div>
         </div>
-        <p v-if="timelineHint" class="gallery-export-hint text-caption">
-          {{ t("gallery.exportTimelineAspectHint") }}
-        </p>
-        <p class="gallery-export-crop-hint text-caption">
-          {{ t("gallery.exportCropHelp") }}
+        <p class="gallery-export-preview-hint text-caption">
+          {{ t("gallery.exportPreviewMoveHint") }}
         </p>
       </div>
 
       <GalleryExportSettingsPanel
         :form="form"
+        :source-w="sourceW"
+        :source-h="sourceH"
         :estimating="estimating"
         :estimate="estimate"
-        :exporting="exporting"
         @update:preset="setPreset"
         @update:crop-ratio="onCropRatioChange"
         @update:max-long-edge="onMaxLongEdgeChange"
         @update:format="onFormatChange"
-        @update:jpeg-quality="onJpegQualityChange"
         @update:output-dir="onOutputDirChange"
         @browse-output-dir="browseOutputDir"
       />
     </div>
     <template #footer>
-      <div class="dialog-actions">
+      <div class="gallery-export-footer">
         <VtButton
           variant="secondary"
           data-testid="gallery-export-cancel"
@@ -75,6 +86,7 @@
           @click="dialogVisible = false"
         >
           {{ t("gallery.exportCancel") }}
+          <span class="gallery-export-key-hint">（Esc）</span>
         </VtButton>
         <VtButton
           variant="primary"
@@ -84,6 +96,7 @@
           @click="runExport"
         >
           {{ t("gallery.exportSubmit") }}
+          <span class="gallery-export-key-hint">（Enter）</span>
         </VtButton>
       </div>
     </template>
@@ -110,7 +123,6 @@ import {
 } from "../views/galleryExportCrop";
 import {
   defaultGalleryExportForm,
-  isXTimelineFriendlyAspect,
   toExportOptions,
   type GalleryExportFormState,
   type GalleryExportPreset,
@@ -138,8 +150,8 @@ const dialogVisible = computed({
 const sourceW = ref(0);
 const sourceH = ref(0);
 const previewSrc = ref("");
-const previewDisplayW = ref(0);
-const previewDisplayH = ref(0);
+const previewFrameW = ref(0);
+const previewFrameH = ref(0);
 const loadError = ref<string | null>(null);
 const exporting = ref(false);
 const estimating = ref(false);
@@ -162,8 +174,19 @@ const showCropOverlay = computed(
 );
 
 const previewScale = computed(() => {
-  if (sourceW.value <= 0 || previewDisplayW.value <= 0) return 1;
-  return previewDisplayW.value / sourceW.value;
+  if (sourceW.value <= 0 || previewFrameW.value <= 0) return 1;
+  return previewFrameW.value / sourceW.value;
+});
+
+const previewFrameStyle = computed(() => {
+  if (!showCropOverlay.value || sourceW.value <= 0) return {};
+  const c = form.crop;
+  return {
+    "--crop-x": `${(c.x / sourceW.value) * 100}%`,
+    "--crop-y": `${(c.y / sourceH.value) * 100}%`,
+    "--crop-w": `${(c.width / sourceW.value) * 100}%`,
+    "--crop-h": `${(c.height / sourceH.value) * 100}%`,
+  };
 });
 
 const cropOverlayStyle = computed(() => {
@@ -177,26 +200,20 @@ const cropOverlayStyle = computed(() => {
   };
 });
 
-const previewInnerStyle = computed(() => {
-  if (previewDisplayW.value <= 0) return {};
-  return {
-    width: `${previewDisplayW.value}px`,
-    height: `${previewDisplayH.value}px`,
-  };
-});
-
-const timelineHint = computed(() => {
-  const c = form.crop;
-  if (!isXTimelineFriendlyAspect(c.width, c.height)) return false;
-  return form.preset === "x" || form.cropRatio === "original";
-});
-
 function showExportSuccessToast(outputPath: string) {
   const label = t("gallery.exportOpenFolder");
   ElMessage.success({
     message: h("span", { class: "gallery-export-toast" }, [
-      h("span", null, t("gallery.exportSuccess")),
-      " ",
+      h(
+        "span",
+        { class: "gallery-export-toast-check", "aria-hidden": "true" },
+        "✓",
+      ),
+      h(
+        "span",
+        { class: "gallery-export-toast-msg" },
+        t("gallery.exportSuccess"),
+      ),
       h(
         "button",
         {
@@ -218,8 +235,10 @@ function showExportSuccessToast(outputPath: string) {
 
 function onPreviewImgLoad(e: Event) {
   const img = e.target as HTMLImageElement;
-  previewDisplayW.value = img.clientWidth;
-  previewDisplayH.value = img.clientHeight;
+  const frame = previewFocusRef.value;
+  if (!frame) return;
+  previewFrameW.value = img.clientWidth;
+  previewFrameH.value = img.clientHeight;
 }
 
 async function loadDialogData() {
@@ -250,6 +269,16 @@ function setPreset(preset: GalleryExportPreset) {
     form.format = "jpeg";
     form.jpegQuality = 0;
     form.maxLongEdge = 0;
+  } else if (preset === "original") {
+    form.cropRatio = "original";
+    form.crop = cropForRatio(
+      sourceW.value,
+      sourceH.value,
+      "original",
+      form.crop,
+    );
+    form.jpegQuality = 0;
+    form.maxLongEdge = 0;
   }
   scheduleEstimate();
 }
@@ -276,12 +305,6 @@ function onMaxLongEdgeChange(v: number) {
 function onFormatChange(fmt: "jpeg" | "png") {
   markCustomPreset();
   form.format = fmt;
-  scheduleEstimate();
-}
-
-function onJpegQualityChange(q: number) {
-  markCustomPreset();
-  form.jpegQuality = q;
   scheduleEstimate();
 }
 
@@ -465,76 +488,183 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.gallery-export-layout {
+.gallery-export-body {
   display: grid;
-  grid-template-columns: 1fr min(320px, 38%);
-  gap: var(--space-section);
-  align-items: start;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 380px);
+  min-height: 0;
+  overflow: hidden;
 }
 
-@media (max-width: 768px) {
-  .gallery-export-layout {
-    grid-template-columns: 1fr;
-  }
+.gallery-export-preview-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #141c28;
+  border-right: 1px solid var(--color-border);
 }
 
-.gallery-export-preview {
+.gallery-export-preview-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  min-height: 280px;
+}
+
+.gallery-export-preview-frame {
+  position: relative;
+  width: min(100%, calc(52vh * 16 / 9));
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0b1018;
+  overflow: hidden;
   outline: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg-muted);
-  padding: var(--space-block);
-  max-height: min(60vh, 520px);
-  overflow: auto;
 }
 
-.gallery-export-preview:focus-visible {
+.gallery-export-preview-frame:focus-visible {
   box-shadow: 0 0 0 2px var(--color-brand);
 }
 
-.gallery-export-preview-inner {
-  position: relative;
-  margin: 0 auto;
+.gallery-export-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  pointer-events: none;
 }
 
-.gallery-export-preview-img {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: min(56vh, 480px);
-  object-fit: contain;
+.gallery-export-crop-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.52);
+  clip-path: polygon(
+    evenodd,
+    0% 0%,
+    100% 0%,
+    100% 100%,
+    0% 100%,
+    0% 0%,
+    var(--crop-x) var(--crop-y),
+    calc(var(--crop-x) + var(--crop-w)) var(--crop-y),
+    calc(var(--crop-x) + var(--crop-w)) calc(var(--crop-y) + var(--crop-h)),
+    var(--crop-x) calc(var(--crop-y) + var(--crop-h)),
+    var(--crop-x) var(--crop-y)
+  );
 }
 
 .gallery-export-crop-box {
   position: absolute;
   box-sizing: border-box;
-  border: 2px solid var(--color-brand);
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+  outline: 1px solid rgba(255, 255, 255, 0.92);
   cursor: move;
 }
 
-.gallery-export-hint,
-.gallery-export-crop-hint {
-  margin-top: var(--space-inline-tight);
-  color: var(--color-text-secondary);
+.gallery-export-crop-dim {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  background: rgba(15, 20, 28, 0.78);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-600);
+  padding: 2px 8px;
+  border-radius: 4px;
+  pointer-events: none;
 }
 
-.dialog-actions {
+.gallery-export-preview-hint {
+  flex-shrink: 0;
+  padding: 0 20px 14px;
+  color: var(--color-text-secondary);
+  text-align: center;
+  margin: 0;
+}
+
+.gallery-export-footer {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-action-group);
 }
+
+.gallery-export-key-hint {
+  margin-left: 4px;
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-400);
+  opacity: 0.72;
+}
+
+@media (max-width: 768px) {
+  .gallery-export-body {
+    grid-template-columns: 1fr;
+    overflow: auto;
+    max-height: min(70vh, 640px);
+  }
+
+  .gallery-export-preview-pane {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .gallery-export-preview-stage {
+    padding: 12px;
+    min-height: auto;
+  }
+
+  .gallery-export-preview-frame {
+    width: 100%;
+    max-height: 320px;
+    aspect-ratio: auto;
+    height: auto;
+  }
+}
 </style>
 
 <style>
+.gallery-export-dialog .el-dialog__body {
+  padding: 0;
+}
+
+.gallery-export-dialog .el-dialog__footer {
+  border-top: 1px solid var(--color-border);
+  padding: 12px var(--space-section);
+}
+
+.gallery-export-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gallery-export-toast-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-success);
+  color: #1e2f28;
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.gallery-export-toast-msg {
+  font-weight: var(--font-weight-500);
+}
+
 .gallery-export-toast-link {
   background: none;
   border: none;
   color: var(--color-link);
   cursor: pointer;
   font: inherit;
+  font-weight: var(--font-weight-600);
   padding: 0;
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .gallery-export-toast-link:hover {

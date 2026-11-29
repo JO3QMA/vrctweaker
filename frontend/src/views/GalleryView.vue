@@ -287,19 +287,19 @@
         <VtButton
           variant="secondary"
           class="detail-panel-action-btn"
-          data-testid="gallery-detail-export"
-          @click="exportDialogOpen = true"
-        >
-          {{ t("gallery.export") }}
-        </VtButton>
-        <VtButton
-          variant="secondary"
-          class="detail-panel-action-btn"
           data-testid="gallery-detail-open-folder"
           :title="openFolderButtonTitle"
           @click="revealSelectedInFolder"
         >
           {{ t("gallery.openFolder") }}
+        </VtButton>
+        <VtButton
+          variant="secondary"
+          class="detail-panel-action-btn"
+          data-testid="gallery-detail-export"
+          @click="exportDialogOpen = true"
+        >
+          {{ t("gallery.export") }}
         </VtButton>
         <VtAlert
           v-if="joinError"

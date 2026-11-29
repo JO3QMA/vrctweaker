@@ -2,6 +2,7 @@ import type {
   ScreenshotExportCropDTO,
   ScreenshotExportOptionsDTO,
 } from "../wails/app";
+import { cropForRatio } from "./galleryExportCrop";
 
 /** X still-image upload limit (5,000,000 bytes). */
 export const X_EXPORT_TARGET_BYTES = 5_000_000;
@@ -9,7 +10,7 @@ export const X_EXPORT_TARGET_BYTES = 5_000_000;
 export type GalleryExportCropRatio =
   "original" | "16:9" | "4:3" | "1:1" | "9:16" | "free";
 
-export type GalleryExportPreset = "x" | "custom";
+export type GalleryExportPreset = "x" | "original" | "custom";
 
 export const LONG_EDGE_PRESETS = [
   { value: 0, key: "original" },
@@ -33,10 +34,11 @@ export function defaultGalleryExportForm(
   width: number,
   height: number,
 ): GalleryExportFormState {
+  const cropRatio: GalleryExportCropRatio = "16:9";
   return {
     preset: "x",
-    cropRatio: "original",
-    crop: { x: 0, y: 0, width, height },
+    cropRatio,
+    crop: cropForRatio(width, height, cropRatio),
     maxLongEdge: 0,
     format: "jpeg",
     jpegQuality: 0,
@@ -49,12 +51,13 @@ export function toExportOptions(
 ): ScreenshotExportOptionsDTO {
   const autoMode = state.preset === "x";
   const crop = state.cropRatio === "original" ? undefined : { ...state.crop };
+  const targetMaxBytes = state.preset === "x" ? X_EXPORT_TARGET_BYTES : 0;
   return {
     crop,
     maxLongEdge: state.maxLongEdge,
     format: state.format,
     jpegQuality: autoMode ? 0 : state.jpegQuality,
-    targetMaxBytes: autoMode ? X_EXPORT_TARGET_BYTES : 0,
+    targetMaxBytes,
     outputDir: state.outputDir,
     autoMode,
   };

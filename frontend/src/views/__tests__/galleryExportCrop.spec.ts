@@ -13,6 +13,7 @@ import {
   defaultGalleryExportForm,
   X_EXPORT_TARGET_BYTES,
 } from "../galleryExportTypes";
+import { ratioShowsTimelineCheck } from "../galleryExportAspect";
 
 describe("galleryExportCrop", () => {
   it("centers 16:9 crop in source", () => {
@@ -45,6 +46,7 @@ describe("galleryExportCrop", () => {
 describe("galleryExportTypes", () => {
   it("X preset enables auto mode and target bytes", () => {
     const form = defaultGalleryExportForm(1920, 1080);
+    expect(form.cropRatio).toBe("16:9");
     const opts = toExportOptions(form);
     expect(opts.autoMode).toBe(true);
     expect(opts.targetMaxBytes).toBe(X_EXPORT_TARGET_BYTES);
@@ -60,5 +62,10 @@ describe("galleryExportTypes", () => {
   it("checks byte limit", () => {
     expect(isWithinXByteLimit(X_EXPORT_TARGET_BYTES)).toBe(true);
     expect(isWithinXByteLimit(X_EXPORT_TARGET_BYTES + 1)).toBe(false);
+  });
+
+  it("marks timeline-friendly crop ratios", () => {
+    expect(ratioShowsTimelineCheck("16:9", 3840, 2160)).toBe(true);
+    expect(ratioShowsTimelineCheck("9:16", 3840, 2160)).toBe(false);
   });
 });
