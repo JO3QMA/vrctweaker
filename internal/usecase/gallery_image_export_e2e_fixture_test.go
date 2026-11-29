@@ -31,6 +31,9 @@ func TestEstimateGalleryExport_E2E3840x2160(t *testing.T) {
 	if res.UnadjustedByteSize <= XExportTargetBytes {
 		t.Fatalf("expected unadjusted above target, got %d", res.UnadjustedByteSize)
 	}
+	if !res.AutoReducedQuality || res.AutoReducedLongEdge {
+		t.Fatalf("expected quality-only reduction, got quality=%v longEdge=%v", res.AutoReducedQuality, res.AutoReducedLongEdge)
+	}
 	if res.Width <= 0 || res.Height <= 0 {
 		t.Fatal("expected positive output dimensions")
 	}
@@ -50,11 +53,13 @@ func TestWriteGalleryExportE2EFixtures(t *testing.T) {
 	galleryWriteNoisyJPEG(t, overPath, 3840, 2160)
 
 	type estimateSnapshot struct {
-		Width              int   `json:"width"`
-		Height             int   `json:"height"`
-		ByteSize           int64 `json:"byteSize"`
-		UnadjustedByteSize int64 `json:"unadjustedByteSize"`
-		JPEGQuality        int   `json:"jpegQuality"`
+		Width               int   `json:"width"`
+		Height              int   `json:"height"`
+		ByteSize            int64 `json:"byteSize"`
+		UnadjustedByteSize  int64 `json:"unadjustedByteSize"`
+		AutoReducedQuality  bool  `json:"autoReducedQuality"`
+		AutoReducedLongEdge bool  `json:"autoReducedLongEdge"`
+		JPEGQuality         int   `json:"jpegQuality"`
 	}
 
 	crop16x9 := func(w, h int) *ImageCropRect {
@@ -93,10 +98,12 @@ func TestWriteGalleryExportE2EFixtures(t *testing.T) {
 		"ok1920": {
 			Width: okRes.Width, Height: okRes.Height, ByteSize: okRes.ByteSize,
 			UnadjustedByteSize: okRes.UnadjustedByteSize, JPEGQuality: okRes.JPEGQuality,
+			AutoReducedQuality: okRes.AutoReducedQuality, AutoReducedLongEdge: okRes.AutoReducedLongEdge,
 		},
 		"over3840": {
 			Width: overRes.Width, Height: overRes.Height, ByteSize: overRes.ByteSize,
 			UnadjustedByteSize: overRes.UnadjustedByteSize, JPEGQuality: overRes.JPEGQuality,
+			AutoReducedQuality: overRes.AutoReducedQuality, AutoReducedLongEdge: overRes.AutoReducedLongEdge,
 		},
 	}
 	data, err := json.MarshalIndent(snap, "", "  ")

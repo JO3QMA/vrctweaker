@@ -207,6 +207,11 @@ import {
   ratioShowsTimelineCheck,
 } from "../views/galleryExportAspect";
 import {
+  autoReductionBannerI18nKey,
+  autoReductionBannerKind,
+  autoReductionBannerParams,
+} from "../views/galleryExportBanner";
+import {
   exportNeedsAutoReduction,
   exportWithinXLimit,
 } from "../views/galleryExportEstimate";
@@ -259,13 +264,12 @@ const showOverBanner = computed(
 );
 
 const overBannerTitle = computed(() => {
-  const raw = props.estimate?.unadjustedByteSize ?? 0;
-  if (raw > 0) {
-    return t("gallery.exportOverBannerWithSize", {
-      size: formatApproxMegabytes(raw),
-    });
-  }
-  return t("gallery.exportOverBanner");
+  const est = props.estimate;
+  if (!est) return t("gallery.exportOverBanner");
+  const kind = autoReductionBannerKind(est);
+  const key = autoReductionBannerI18nKey(kind);
+  const params = autoReductionBannerParams(est);
+  return params ? t(key, params) : t(key);
 });
 
 const qualityDisplay = computed(() => {
@@ -425,7 +429,13 @@ function onFormatChange(v: string) {
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-inline-tight);
+  gap: 2px;
+}
+
+.gallery-export-result-px,
+.gallery-export-result-size {
+  margin: 0;
+  line-height: var(--line-height-tight);
 }
 
 .gallery-export-result-size--ok {

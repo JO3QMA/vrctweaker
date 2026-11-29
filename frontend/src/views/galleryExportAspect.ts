@@ -19,10 +19,12 @@ export function ratioShowsTimelineCheck(
   return isXTimelineFriendlyAspect(c.width, c.height);
 }
 
+/** Display MB floored to one decimal (e.g. 4_994_816 → "4.9"). */
 export function formatApproxMegabytes(byteSize: number): string {
   const mb = byteSize / 1_000_000;
-  if (mb < 10) {
-    return mb.toFixed(1);
+  const floored = Math.floor(mb * 10) / 10;
+  if (floored < 10) {
+    return floored.toFixed(1);
   }
-  return String(Math.round(mb));
+  return String(Math.floor(mb));
 }

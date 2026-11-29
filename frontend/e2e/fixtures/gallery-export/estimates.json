@@ -4,6 +4,8 @@
     "height": 1080,
     "byteSize": 195361,
     "unadjustedByteSize": 195361,
+    "autoReducedQuality": false,
+    "autoReducedLongEdge": false,
     "jpegQuality": 95
   },
   "over3840": {
@@ -11,6 +13,8 @@
     "height": 2160,
     "byteSize": 4994816,
     "unadjustedByteSize": 6687995,
+    "autoReducedQuality": true,
+    "autoReducedLongEdge": false,
     "jpegQuality": 90
   }
 }

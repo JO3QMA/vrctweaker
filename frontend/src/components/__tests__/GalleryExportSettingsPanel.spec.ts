@@ -27,7 +27,11 @@ const i18n = createI18n({
         exportSizeWithin: "約{size}MB / 上限5MB ✓",
         exportSizeOver: "約{size}MB / 上限5MB",
         exportOverBanner: "fallback",
-        exportOverBannerWithSize:
+        exportOverBannerQuality:
+          "元のままだと約{size}MBなので、画質を自動で下げます",
+        exportOverBannerLongEdge:
+          "元のままだと約{size}MBなので、長辺を自動で下げます",
+        exportOverBannerBoth:
           "元のままだと約{size}MBなので、画質と長辺を自動で下げます",
         exportTimelineHint: "hint",
         exportNoOverwrite: "note",
@@ -44,6 +48,8 @@ describe("GalleryExportSettingsPanel", () => {
       height: 2160,
       byteSize: 4_994_816,
       unadjustedByteSize: 6_687_995,
+      autoReducedQuality: true,
+      autoReducedLongEdge: false,
       jpegQuality: 90,
     };
     const wrapper = mount(GalleryExportSettingsPanel, {
@@ -65,5 +71,6 @@ describe("GalleryExportSettingsPanel", () => {
     expect(
       wrapper.find('[data-testid="gallery-export-over-banner"]').exists(),
     ).toBe(true);
+    expect(wrapper.text()).toContain("画質を自動で下げます");
   });
 });

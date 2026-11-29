@@ -48,6 +48,9 @@
               data-testid="gallery-export-crop-box"
               @pointerdown.prevent="onCropPointerDown"
             >
+              <div class="gallery-export-crop-handles" aria-hidden="true">
+                <span /><span /><span /><span />
+              </div>
               <span
                 v-if="estimate"
                 class="gallery-export-crop-dim"
@@ -202,13 +205,10 @@ const cropOverlayStyle = computed(() => {
 
 function showExportSuccessToast(outputPath: string) {
   const label = t("gallery.exportOpenFolder");
-  ElMessage.success({
+  ElMessage({
+    type: "success",
+    customClass: "gallery-export-el-message",
     message: h("span", { class: "gallery-export-toast" }, [
-      h(
-        "span",
-        { class: "gallery-export-toast-check", "aria-hidden": "true" },
-        "✓",
-      ),
       h(
         "span",
         { class: "gallery-export-toast-msg" },
@@ -558,8 +558,44 @@ onBeforeUnmount(() => {
 .gallery-export-crop-box {
   position: absolute;
   box-sizing: border-box;
-  outline: 1px solid rgba(255, 255, 255, 0.92);
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
   cursor: move;
+}
+
+.gallery-export-crop-handles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gallery-export-crop-handles span {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  background: rgba(20, 28, 40, 0.9);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.gallery-export-crop-handles span:nth-child(1) {
+  top: -6px;
+  left: -6px;
+}
+
+.gallery-export-crop-handles span:nth-child(2) {
+  top: -6px;
+  right: -6px;
+}
+
+.gallery-export-crop-handles span:nth-child(3) {
+  bottom: -6px;
+  left: -6px;
+}
+
+.gallery-export-crop-handles span:nth-child(4) {
+  bottom: -6px;
+  right: -6px;
 }
 
 .gallery-export-crop-dim {
@@ -599,13 +635,14 @@ onBeforeUnmount(() => {
 @media (max-width: 768px) {
   .gallery-export-body {
     grid-template-columns: 1fr;
-    overflow: auto;
-    max-height: min(70vh, 640px);
+    overflow: visible;
+    max-height: none;
   }
 
   .gallery-export-preview-pane {
     border-right: none;
     border-bottom: 1px solid var(--color-border);
+    flex-shrink: 0;
   }
 
   .gallery-export-preview-stage {
@@ -615,9 +652,24 @@ onBeforeUnmount(() => {
 
   .gallery-export-preview-frame {
     width: 100%;
-    max-height: 320px;
-    aspect-ratio: auto;
+    max-height: 40vh;
+    aspect-ratio: unset;
     height: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gallery-export-preview-img {
+    max-height: 40vh;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+
+  .gallery-export-settings {
+    padding-top: var(--space-block);
   }
 }
 </style>
@@ -639,17 +691,12 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
 }
 
-.gallery-export-toast-check {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--color-success);
-  color: #1e2f28;
-  display: inline-grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  flex-shrink: 0;
+.gallery-export-el-message .el-message__icon {
+  display: none;
+}
+
+.gallery-export-el-message .el-message__content {
+  padding-right: 0;
 }
 
 .gallery-export-toast-msg {
@@ -669,5 +716,18 @@ onBeforeUnmount(() => {
 
 .gallery-export-toast-link:hover {
   color: var(--color-link-hover);
+}
+
+@media (max-width: 768px) {
+  .gallery-export-dialog
+    .gallery-export-footer
+    .el-button:not(.el-button--primary) {
+    --el-button-bg-color: transparent;
+    --el-button-border-color: var(--color-border);
+    --el-button-text-color: var(--color-text-primary);
+    --el-button-hover-bg-color: var(--color-bg-muted);
+    --el-button-hover-border-color: var(--color-border);
+    --el-button-hover-text-color: var(--color-text-primary);
+  }
 }
 </style>

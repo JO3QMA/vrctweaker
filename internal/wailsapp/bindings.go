@@ -116,12 +116,14 @@ type ScreenshotExportOptionsDTO struct {
 
 // ScreenshotExportResultDTO is the outcome of export or estimate.
 type ScreenshotExportResultDTO struct {
-	OutputPath         string `json:"outputPath,omitempty"`
-	Width              int    `json:"width"`
-	Height             int    `json:"height"`
-	ByteSize           int64  `json:"byteSize"`
-	UnadjustedByteSize int64  `json:"unadjustedByteSize,omitempty"`
-	JPEGQuality        int    `json:"jpegQuality"`
+	OutputPath          string `json:"outputPath,omitempty"`
+	Width               int    `json:"width"`
+	Height              int    `json:"height"`
+	ByteSize            int64  `json:"byteSize"`
+	UnadjustedByteSize  int64  `json:"unadjustedByteSize,omitempty"`
+	AutoReducedQuality  bool   `json:"autoReducedQuality,omitempty"`
+	AutoReducedLongEdge bool   `json:"autoReducedLongEdge,omitempty"`
+	JPEGQuality         int    `json:"jpegQuality"`
 }
 
 func toScreenshotDTOs(list []*media.Screenshot) []ScreenshotDTO {

@@ -310,6 +310,7 @@
         <VtButton
           variant="primary"
           class="detail-panel-action-btn detail-panel-action-btn--last"
+          data-testid="gallery-detail-join"
           :disabled="!canJoin"
           :title="joinButtonTitle"
           @click="onJoin"

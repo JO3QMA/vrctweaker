@@ -12,6 +12,8 @@ export type GalleryExportEstimateSnap = {
   height: number;
   byteSize: number;
   unadjustedByteSize: number;
+  autoReducedQuality: boolean;
+  autoReducedLongEdge: boolean;
   jpegQuality: number;
 };
 

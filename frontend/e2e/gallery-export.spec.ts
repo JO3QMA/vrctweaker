@@ -6,6 +6,9 @@ import {
   waitForExportDialogReady,
 } from "./fixtures/gallery-export-e2e";
 
+const VIEWPORT_1280 = { width: 1280, height: 800 };
+const VIEWPORT_768 = { width: 768, height: 1024 };
+
 async function openExportDialog(page: import("@playwright/test").Page) {
   await page.goto("/#/gallery");
   const grid = page.getByTestId("gallery-grid-scroll");
@@ -23,7 +26,7 @@ test.describe("Gallery export dialog", () => {
 
   test("1280 dark ok state", async ({ page }) => {
     await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize(VIEWPORT_1280);
     await openExportDialog(page);
     await waitForExportDialogReady(page);
     await expect(page.getByTestId("gallery-export-preset-x")).toBeVisible();
@@ -33,13 +36,28 @@ test.describe("Gallery export dialog", () => {
     });
   });
 
+  test("1280 1:1 crop frame visible", async ({ page }) => {
+    await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
+    await page.setViewportSize(VIEWPORT_1280);
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    await page.getByTestId("gallery-export-ratio-1:1").click();
+    await expect(page.getByTestId("gallery-export-crop-box")).toBeVisible();
+    await page.waitForTimeout(400);
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/export-dialog-1280-crop-1x1.png",
+      fullPage: false,
+    });
+  });
+
   test("768 dark stacked layout", async ({ page }) => {
     await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
-    await page.setViewportSize({ width: 768, height: 900 });
+    await page.setViewportSize(VIEWPORT_768);
     await openExportDialog(page);
     await waitForExportDialogReady(page);
     await expect(page.getByTestId("gallery-export-preview-col")).toBeVisible();
     await expect(page.getByTestId("gallery-export-settings")).toBeVisible();
+    await expect(page.getByTestId("gallery-export-estimate")).toBeVisible();
     const previewBox = await page
       .getByTestId("gallery-export-preview-col")
       .boundingBox();
@@ -62,13 +80,13 @@ test.describe("Gallery export dialog", () => {
 
   test("1280 dark over-limit auto reduction", async ({ page }) => {
     await page.addInitScript(galleryExportFixtureInitScript("over3840"));
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize(VIEWPORT_1280);
     await openExportDialog(page);
     await waitForExportDialogReady(page);
     const est = GALLERY_EXPORT_E2E_ESTIMATES.over3840;
-    await expect(page.getByTestId("gallery-export-over-banner")).toBeVisible({
-      timeout: 10_000,
-    });
+    await expect(page.getByTestId("gallery-export-over-banner")).toContainText(
+      "画質を自動で下げます",
+    );
     await expect(page.getByTestId("gallery-export-estimate")).toContainText(
       `3840×2160 → ${est.width}×${est.height}`,
     );
@@ -83,7 +101,7 @@ test.describe("Gallery export dialog", () => {
 
   test("completion toast", async ({ page }) => {
     await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize(VIEWPORT_1280);
     await openExportDialog(page);
     await waitForExportDialogReady(page);
     await page.getByTestId("gallery-export-submit").click();
@@ -95,6 +113,34 @@ test.describe("Gallery export dialog", () => {
     await expect(page.getByText("書き出しました")).toBeVisible();
     await page.screenshot({
       path: "/opt/cursor/artifacts/export-toast-1280-dark.png",
+      fullPage: false,
+    });
+  });
+
+  test("detail panel action buttons with Join", async ({ page }) => {
+    await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.goto("/#/gallery");
+    const grid = page.getByTestId("gallery-grid-scroll");
+    await expect(grid).toBeVisible({ timeout: 15_000 });
+    await grid.locator(".grid-item").first().click();
+    const folder = page.getByTestId("gallery-detail-open-folder");
+    const exportBtn = page.getByTestId("gallery-detail-export");
+    const join = page.getByTestId("gallery-detail-join");
+    await expect(folder).toBeVisible();
+    await expect(exportBtn).toBeVisible();
+    await expect(join).toBeVisible();
+    await exportBtn.scrollIntoViewIfNeeded();
+    const folderBox = await folder.boundingBox();
+    const exportBox = await exportBtn.boundingBox();
+    const joinBox = await join.boundingBox();
+    expect(folderBox && exportBox && joinBox).toBeTruthy();
+    if (folderBox && exportBox && joinBox) {
+      expect(folderBox.y).toBeLessThan(exportBox.y);
+      expect(exportBox.y).toBeLessThan(joinBox.y);
+    }
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/export-detail-panel-buttons.png",
       fullPage: false,
     });
   });

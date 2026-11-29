@@ -61,12 +61,14 @@ func toGalleryExportOptions(dto ScreenshotExportOptionsDTO) usecase.GalleryExpor
 
 func toScreenshotExportResultDTO(r usecase.GalleryExportResult) ScreenshotExportResultDTO {
 	return ScreenshotExportResultDTO{
-		OutputPath:         r.OutputPath,
-		Width:              r.Width,
-		Height:             r.Height,
-		ByteSize:           r.ByteSize,
-		UnadjustedByteSize: r.UnadjustedByteSize,
-		JPEGQuality:        r.JPEGQuality,
+		OutputPath:          r.OutputPath,
+		Width:               r.Width,
+		Height:              r.Height,
+		ByteSize:            r.ByteSize,
+		UnadjustedByteSize:  r.UnadjustedByteSize,
+		AutoReducedQuality:  r.AutoReducedQuality,
+		AutoReducedLongEdge: r.AutoReducedLongEdge,
+		JPEGQuality:         r.JPEGQuality,
 	}
 }
 
