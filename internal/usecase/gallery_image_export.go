@@ -42,11 +42,12 @@ type GalleryExportOptions struct {
 
 // GalleryExportResult describes an encoded export (path set only when written).
 type GalleryExportResult struct {
-	OutputPath  string
-	Width       int
-	Height      int
-	ByteSize    int64
-	JPEGQuality int // 0 when PNG
+	OutputPath         string
+	Width              int
+	Height             int
+	ByteSize           int64
+	UnadjustedByteSize int64 // high-quality size at export long edge before auto step-down (0 if N/A)
+	JPEGQuality        int   // 0 when PNG
 }
 
 var (
@@ -118,11 +119,28 @@ func encodeGalleryExport(sourcePath string, opts GalleryExportOptions) (GalleryE
 		}
 		img = cropImage(img, crop)
 	}
+	var unadjusted int64
+	if opts.AutoMode {
+		longEdge := longEdgePixels(img)
+		maxEdge := opts.MaxLongEdge
+		if maxEdge <= 0 {
+			maxEdge = longEdge
+		}
+		scaled := resizeMaxLongEdge(img, maxEdge)
+		if nominal, _, nomErr := encodeJPEG(scaled, jpegQualityHigh); nomErr == nil {
+			unadjusted = int64(len(nominal))
+		}
+	}
 	data, quality, w, h, err := encodeGalleryImageFit(img, opts)
 	if err != nil {
 		return GalleryExportResult{}, nil, err
 	}
-	return GalleryExportResult{Width: w, Height: h, JPEGQuality: quality}, data, nil
+	return GalleryExportResult{
+		Width:              w,
+		Height:             h,
+		JPEGQuality:        quality,
+		UnadjustedByteSize: unadjusted,
+	}, data, nil
 }
 
 func normalizeGalleryExportOptions(opts GalleryExportOptions) GalleryExportOptions {

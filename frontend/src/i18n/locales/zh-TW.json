@@ -316,6 +316,7 @@
     "exportSizeWithin": "約{size}MB / 上限5MB ✓",
     "exportSizeOver": "約{size}MB / 上限5MB",
     "exportOverBanner": "超出上限，將自動降低畫質與長邊",
+    "exportOverBannerWithSize": "原樣約{size}MB，將自動降低畫質與長邊",
     "exportCancel": "取消",
     "exportSubmit": "匯出",
     "exportSuccess": "已匯出",

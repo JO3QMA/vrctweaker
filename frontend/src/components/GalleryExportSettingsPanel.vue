@@ -149,7 +149,7 @@
         variant="warning"
         class="gallery-export-over-banner"
         data-testid="gallery-export-over-banner"
-        :title="t('gallery.exportOverBanner')"
+        :title="overBannerTitle"
       />
       <div class="gallery-export-result" data-testid="gallery-export-estimate">
         <p
@@ -198,7 +198,6 @@ import VtAlert from "./VtAlert.vue";
 import VtButton from "./VtButton.vue";
 import {
   LONG_EDGE_PRESETS,
-  X_EXPORT_TARGET_BYTES,
   type GalleryExportCropRatio,
   type GalleryExportFormState,
   type GalleryExportPreset,
@@ -207,6 +206,10 @@ import {
   formatApproxMegabytes,
   ratioShowsTimelineCheck,
 } from "../views/galleryExportAspect";
+import {
+  exportNeedsAutoReduction,
+  exportWithinXLimit,
+} from "../views/galleryExportEstimate";
 import type { ScreenshotExportResultDTO } from "../wails/app";
 
 const props = defineProps<{
@@ -245,18 +248,25 @@ const ratioOptions = computed(() => [
   { value: "9:16" as const, label: "9:16" },
 ]);
 
-const withinLimit = computed(() => {
-  if (!props.estimate) return false;
-  return props.estimate.byteSize <= X_EXPORT_TARGET_BYTES;
-});
+const withinLimit = computed(() => exportWithinXLimit(props.estimate));
 
 const showOverBanner = computed(
   () =>
     props.form.preset === "x" &&
     props.estimate != null &&
-    !withinLimit.value &&
+    exportNeedsAutoReduction(props.estimate) &&
     !props.estimating,
 );
+
+const overBannerTitle = computed(() => {
+  const raw = props.estimate?.unadjustedByteSize ?? 0;
+  if (raw > 0) {
+    return t("gallery.exportOverBannerWithSize", {
+      size: formatApproxMegabytes(raw),
+    });
+  }
+  return t("gallery.exportOverBanner");
+});
 
 const qualityDisplay = computed(() => {
   if (props.form.preset === "x" && props.estimate?.jpegQuality) {

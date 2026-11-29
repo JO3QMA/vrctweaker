@@ -11,6 +11,29 @@ import (
 	"testing"
 )
 
+func galleryWriteNoisyJPEG(t *testing.T, path string, w, h int) {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			img.SetRGBA(x, y, color.RGBA{
+				R: uint8((x*y + x) % 256),
+				G: uint8((x + y*3) % 256),
+				B: uint8((x ^ y) % 256),
+				A: 255,
+			})
+		}
+	}
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	if err := jpeg.Encode(f, img, &jpeg.Options{Quality: 98}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func galleryWriteTestJPEG(t *testing.T, path string, w, h int) {
 	t.Helper()
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
