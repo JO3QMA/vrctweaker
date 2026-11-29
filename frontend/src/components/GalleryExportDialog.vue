@@ -52,11 +52,10 @@
                 <span /><span /><span /><span />
               </div>
               <span
-                v-if="estimate"
                 class="gallery-export-crop-dim"
                 data-testid="gallery-export-crop-dim"
               >
-                {{ estimate.width }}×{{ estimate.height }}
+                {{ form.crop.width }}×{{ form.crop.height }}
               </span>
             </div>
           </div>
@@ -76,8 +75,6 @@
         @update:crop-ratio="onCropRatioChange"
         @update:max-long-edge="onMaxLongEdgeChange"
         @update:format="onFormatChange"
-        @update:output-dir="onOutputDirChange"
-        @browse-output-dir="browseOutputDir"
       />
     </div>
     <template #footer>
@@ -124,6 +121,11 @@ import {
   cropStepForKey,
   nudgeCrop,
 } from "../views/galleryExportCrop";
+import {
+  applyCropRatioChange,
+  applyFormatChange,
+  applyMaxLongEdgeChange,
+} from "../views/galleryExportFormMutations";
 import {
   defaultGalleryExportForm,
   toExportOptions,
@@ -205,9 +207,7 @@ const cropOverlayStyle = computed(() => {
 
 function showExportSuccessToast(outputPath: string) {
   const label = t("gallery.exportOpenFolder");
-  ElMessage({
-    type: "success",
-    customClass: "gallery-export-el-message",
+  ElMessage.success({
     message: h("span", { class: "gallery-export-toast" }, [
       h(
         "span",
@@ -283,55 +283,22 @@ function setPreset(preset: GalleryExportPreset) {
   scheduleEstimate();
 }
 
-function markCustomPreset() {
-  if (form.preset !== "custom") {
-    form.preset = "custom";
-  }
-}
-
 function onCropRatioChange(ratio: GalleryExportFormState["cropRatio"]) {
-  markCustomPreset();
-  form.cropRatio = ratio;
-  form.crop = cropForRatio(sourceW.value, sourceH.value, ratio, form.crop);
+  Object.assign(
+    form,
+    applyCropRatioChange(form, ratio, sourceW.value, sourceH.value),
+  );
   scheduleEstimate();
 }
 
 function onMaxLongEdgeChange(v: number) {
-  markCustomPreset();
-  form.maxLongEdge = v;
+  Object.assign(form, applyMaxLongEdgeChange(form, v));
   scheduleEstimate();
 }
 
 function onFormatChange(fmt: "jpeg" | "png") {
-  markCustomPreset();
-  form.format = fmt;
+  Object.assign(form, applyFormatChange(form, fmt));
   scheduleEstimate();
-}
-
-function onOutputDirChange(dir: string) {
-  form.outputDir = dir;
-  scheduleEstimate();
-}
-
-async function browseOutputDir() {
-  const shot = props.screenshot;
-  if (!shot) return;
-  const parent = parentDir(shot.filePath);
-  const dir = await App.openDirectoryDialog(
-    t("gallery.exportOutputDir"),
-    form.outputDir || parent,
-  );
-  if (dir) {
-    form.outputDir = dir;
-    scheduleEstimate();
-  }
-}
-
-function parentDir(p: string): string {
-  if (!p) return "";
-  const sep = p.includes("\\") ? "\\" : "/";
-  const idx = p.lastIndexOf(sep);
-  return idx >= 0 ? p.slice(0, idx) : "";
 }
 
 function scheduleEstimate() {
@@ -492,7 +459,9 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(320px, 380px);
   min-height: 0;
-  overflow: hidden;
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .gallery-export-preview-pane {
@@ -635,8 +604,8 @@ onBeforeUnmount(() => {
 @media (max-width: 768px) {
   .gallery-export-body {
     grid-template-columns: 1fr;
-    overflow: visible;
-    max-height: none;
+    max-height: 100%;
+    overflow-y: auto;
   }
 
   .gallery-export-preview-pane {
@@ -675,11 +644,28 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
+.gallery-export-dialog.el-dialog {
+  --gallery-export-dialog-outer-margin: var(--space-page);
+  max-height: calc(100vh - var(--gallery-export-dialog-outer-margin) * 2);
+  margin: var(--gallery-export-dialog-outer-margin) auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.gallery-export-dialog .el-dialog__header {
+  flex-shrink: 0;
+}
+
 .gallery-export-dialog .el-dialog__body {
   padding: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .gallery-export-dialog .el-dialog__footer {
+  flex-shrink: 0;
   border-top: 1px solid var(--color-border);
   padding: 12px var(--space-section);
 }
@@ -689,14 +675,6 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-}
-
-.gallery-export-el-message .el-message__icon {
-  display: none;
-}
-
-.gallery-export-el-message .el-message__content {
-  padding-right: 0;
 }
 
 .gallery-export-toast-msg {

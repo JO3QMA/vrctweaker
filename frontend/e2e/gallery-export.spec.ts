@@ -18,6 +18,22 @@ async function openExportDialog(page: import("@playwright/test").Page) {
   await expect(page.getByTestId("gallery-export-dialog")).toBeVisible();
 }
 
+async function assertFooterInViewport(page: import("@playwright/test").Page) {
+  const cancel = page.getByTestId("gallery-export-cancel");
+  const submit = page.getByTestId("gallery-export-submit");
+  await expect(cancel).toBeVisible();
+  await expect(submit).toBeVisible();
+  const vh = page.viewportSize()?.height ?? 0;
+  for (const btn of [cancel, submit]) {
+    const box = await btn.boundingBox();
+    expect(box).toBeTruthy();
+    if (box) {
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(vh + 1);
+    }
+  }
+}
+
 test.describe("Gallery export dialog", () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -30,6 +46,7 @@ test.describe("Gallery export dialog", () => {
     await openExportDialog(page);
     await waitForExportDialogReady(page);
     await expect(page.getByTestId("gallery-export-preset-x")).toBeVisible();
+    await assertFooterInViewport(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/export-dialog-1280-dark.png",
       fullPage: false,
@@ -43,7 +60,17 @@ test.describe("Gallery export dialog", () => {
     await waitForExportDialogReady(page);
     await page.getByTestId("gallery-export-ratio-1:1").click();
     await expect(page.getByTestId("gallery-export-crop-box")).toBeVisible();
+    await expect(page.getByTestId("gallery-export-preset-x")).toHaveClass(
+      /gallery-export-chip--selected/,
+    );
+    await expect(page.getByTestId("gallery-export-crop-dim")).toHaveText(
+      "1080×1080",
+    );
+    await expect(page.getByTestId("gallery-export-estimate")).toContainText(
+      "1920×1080 → 1080×1080",
+    );
     await page.waitForTimeout(400);
+    await assertFooterInViewport(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/export-dialog-1280-crop-1x1.png",
       fullPage: false,
@@ -72,6 +99,7 @@ test.describe("Gallery export dialog", () => {
       expect(previewBox.y).toBeLessThan(settingsBox.y);
       expect(footerBox.y).toBeGreaterThan(settingsBox.y);
     }
+    await assertFooterInViewport(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/export-dialog-768-dark.png",
       fullPage: false,
@@ -93,6 +121,7 @@ test.describe("Gallery export dialog", () => {
     await expect(page.getByTestId("gallery-export-limit-tag")).toHaveClass(
       /gallery-export-result-size--ok/,
     );
+    await assertFooterInViewport(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/export-over-limit-1280-dark.png",
       fullPage: false,
@@ -108,8 +137,11 @@ test.describe("Gallery export dialog", () => {
     await expect(page.getByTestId("gallery-export-dialog")).toBeHidden({
       timeout: 10_000,
     });
+    const toast = page.locator(".el-message--success").last();
+    await expect(toast).toBeVisible({ timeout: 10_000 });
+    await expect(toast.locator(".el-message__icon")).toHaveCount(1);
     const toastLink = page.getByTestId("gallery-export-toast-open-folder");
-    await expect(toastLink).toBeVisible({ timeout: 10_000 });
+    await expect(toastLink).toBeVisible();
     await expect(page.getByText("書き出しました")).toBeVisible();
     await page.screenshot({
       path: "/opt/cursor/artifacts/export-toast-1280-dark.png",

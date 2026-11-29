@@ -55,7 +55,17 @@ export function galleryExportFixtureInitScript(
     const estimate = ${estimateJson};
     app.GetScreenshotImageDimensions = () => Promise.resolve(dims);
     app.ScreenshotThumbnailDataURL = () => Promise.resolve(thumb);
-    app.EstimateScreenshotExport = () => Promise.resolve(estimate);
+    app.EstimateScreenshotExport = (_id, opts) => {
+      const c = opts?.crop;
+      if (c && typeof c.width === "number" && typeof c.height === "number") {
+        return Promise.resolve({
+          ...estimate,
+          width: c.width,
+          height: c.height,
+        });
+      }
+      return Promise.resolve(estimate);
+    };
     app.ExportScreenshotForSharing = () =>
       Promise.resolve({
         outputPath: "/tmp/vrctweaker-exports/e2e_export.jpg",

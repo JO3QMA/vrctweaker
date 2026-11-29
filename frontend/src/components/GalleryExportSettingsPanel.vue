@@ -119,27 +119,6 @@
       </div>
     </div>
 
-    <div v-if="form.preset === 'custom'" class="gallery-export-field">
-      <span class="gallery-export-field-label">{{
-        t("gallery.exportOutputDir")
-      }}</span>
-      <div class="path-input-group">
-        <el-input
-          :model-value="form.outputDir"
-          :placeholder="t('gallery.exportOutputDirDefault')"
-          data-testid="gallery-export-output-dir"
-          @update:model-value="(v: string) => emit('update:outputDir', v)"
-        />
-        <VtButton
-          variant="secondary"
-          data-testid="gallery-export-output-browse"
-          @click="emit('browseOutputDir')"
-        >
-          {{ t("common.browse") }}
-        </VtButton>
-      </div>
-    </div>
-
     <div class="gallery-export-field">
       <span class="gallery-export-field-label">{{
         t("gallery.exportResult")
@@ -161,7 +140,7 @@
           }}
         </p>
         <p v-else-if="estimating" class="gallery-export-result-px text-body-sm">
-          {{ t("common.loading") }}
+          {{ t("gallery.exportCalculating") }}
         </p>
         <p
           v-if="estimate && !estimating"
@@ -195,7 +174,6 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import VtAlert from "./VtAlert.vue";
-import VtButton from "./VtButton.vue";
 import {
   LONG_EDGE_PRESETS,
   type GalleryExportCropRatio,
@@ -230,8 +208,6 @@ const emit = defineEmits<{
   "update:cropRatio": [GalleryExportCropRatio];
   "update:maxLongEdge": [number];
   "update:format": ["jpeg" | "png"];
-  "update:outputDir": [string];
-  browseOutputDir: [];
 }>();
 
 const { t } = useI18n();
@@ -273,6 +249,9 @@ const overBannerTitle = computed(() => {
 });
 
 const qualityDisplay = computed(() => {
+  if (props.estimating) {
+    return t("gallery.exportCalculating");
+  }
   if (props.form.preset === "x" && props.estimate?.jpegQuality) {
     return props.estimate.jpegQuality;
   }

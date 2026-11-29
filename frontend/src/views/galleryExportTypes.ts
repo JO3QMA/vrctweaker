@@ -27,7 +27,6 @@ export type GalleryExportFormState = {
   maxLongEdge: number;
   format: "jpeg" | "png";
   jpegQuality: number;
-  outputDir: string;
 };
 
 export function defaultGalleryExportForm(
@@ -42,7 +41,6 @@ export function defaultGalleryExportForm(
     maxLongEdge: 0,
     format: "jpeg",
     jpegQuality: 0,
-    outputDir: "",
   };
 }
 
@@ -58,7 +56,6 @@ export function toExportOptions(
     format: state.format,
     jpegQuality: autoMode ? 0 : state.jpegQuality,
     targetMaxBytes,
-    outputDir: state.outputDir,
     autoMode,
   };
 }

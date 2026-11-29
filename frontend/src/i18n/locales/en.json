@@ -310,6 +310,7 @@
     "exportMaxLongEdgeOriginal": "Original",
     "exportLongEdgeSize": "Long edge",
     "exportFormat": "Format",
+    "exportCalculating": "Calculating…",
     "exportQualityLabel": "Quality",
     "exportQualityAutoValue": "Auto ({quality})",
     "exportResult": "Export result",

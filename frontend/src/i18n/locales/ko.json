@@ -310,6 +310,7 @@
     "exportMaxLongEdgeOriginal": "원본",
     "exportLongEdgeSize": "긴 변 크기",
     "exportFormat": "형식",
+    "exportCalculating": "계산 중…",
     "exportQualityLabel": "품질",
     "exportQualityAutoValue": "자동({quality})",
     "exportResult": "내보내기 결과",

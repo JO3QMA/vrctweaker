@@ -310,6 +310,7 @@
     "exportMaxLongEdgeOriginal": "原图",
     "exportLongEdgeSize": "长边尺寸",
     "exportFormat": "格式",
+    "exportCalculating": "计算中…",
     "exportQualityLabel": "画质",
     "exportQualityAutoValue": "自动（{quality}）",
     "exportResult": "导出结果",
