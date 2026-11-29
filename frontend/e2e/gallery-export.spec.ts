@@ -1,7 +1,14 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { test, expect } from "@playwright/test";
 import { getMockWailsInitScript } from "./fixtures/mock-wails";
 
-const MOCK_HTML = "/cursor/stores/bot/vrct-mock-13/export-dialog.html";
+const MOCK_HTML = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "fixtures",
+  "vrct-mock-13",
+  "export-dialog.html",
+);
 
 function overEstimatePatch() {
   return `(() => {
