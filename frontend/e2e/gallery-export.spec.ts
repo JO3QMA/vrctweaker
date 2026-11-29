@@ -45,6 +45,9 @@ test.describe("Gallery export dialog", () => {
     await page.setViewportSize(VIEWPORT_1280);
     await openExportDialog(page);
     await waitForExportDialogReady(page);
+    await expect(
+      page.locator(".gallery-export-dialog .el-dialog__title"),
+    ).toHaveText("リサイズ・クロップ");
     await expect(page.getByTestId("gallery-export-preset-x")).toBeVisible();
     await assertFooterInViewport(page);
     await page.screenshot({
@@ -161,6 +164,7 @@ test.describe("Gallery export dialog", () => {
     const join = page.getByTestId("gallery-detail-join");
     await expect(folder).toBeVisible();
     await expect(exportBtn).toBeVisible();
+    await expect(exportBtn).toHaveText("リサイズ・クロップ");
     await expect(join).toBeVisible();
     await exportBtn.scrollIntoViewIfNeeded();
     const folderBox = await folder.boundingBox();

@@ -297,6 +297,7 @@
           variant="secondary"
           class="detail-panel-action-btn"
           data-testid="gallery-detail-export"
+          :aria-label="t('gallery.export')"
           @click="exportDialogOpen = true"
         >
           {{ t("gallery.export") }}
