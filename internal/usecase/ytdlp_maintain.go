@@ -559,14 +559,3 @@ func (uc *YTDLPMaintainUseCase) persistOfficialCacheTag(ctx context.Context, tag
 	}
 	return uc.settings.SetYTDLPOfficialCacheTag(ctx, tag)
 }
-
-// FormatMaintainError returns an i18n key for maintain API errors.
-func FormatMaintainError(err error) string {
-	if err == nil {
-		return ""
-	}
-	if key := maintainErrorI18nKey(err); key != "" {
-		return key
-	}
-	return "errorMaintenanceFailed"
-}

@@ -137,11 +137,6 @@ func (uc *AutomationUseCase) ListItems(ctx context.Context) ([]*automation.Autom
 	return uc.itemRepo.List(ctx)
 }
 
-// GetItem returns one item.
-func (uc *AutomationUseCase) GetItem(ctx context.Context, id string) (*automation.AutomationItem, error) {
-	return uc.itemRepo.GetByID(ctx, id)
-}
-
 // SaveItem validates and persists an item.
 func (uc *AutomationUseCase) SaveItem(ctx context.Context, item *automation.AutomationItem) error {
 	if err := sanitizeAndValidateAutomationItem(item); err != nil {
