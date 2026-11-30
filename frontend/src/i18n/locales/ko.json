@@ -330,8 +330,7 @@
     "exportPreviewAlt": "리사이즈·크롭 미리보기",
     "exportPreviewMoveHint": "프레임을 드래그하거나 화살표 키로 이동",
     "exportNoOverwrite": "원본 이미지는 덮어쓰지 않고 다른 이름으로 저장합니다",
-    "exportOutputDir": "출력 폴더",
-    "exportOutputDirDefault": "미지정 시 이미지 옆 vrctweaker-exports"
+    "exportEstimateFailed": "용량을 예상할 수 없습니다. 설정을 바꾼 뒤 다시 시도해 주세요."
   },
   "activity": {
     "title": "활동",

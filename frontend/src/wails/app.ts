@@ -68,6 +68,19 @@ export type CookieLinkageStatusDTO = WailsDTO<usecase.CookieLinkageStatus>;
 export type AppUpdateStatusDTO = WailsDTO<usecase.AppUpdateStatus>;
 export type StartupInitStatusDTO = WailsDTO<wailsapp.StartupInitStatus>;
 
+function emptyScreenshotExportResult(): ScreenshotExportResultDTO {
+  return {
+    outputPath: "",
+    width: 0,
+    height: 0,
+    byteSize: 0,
+    jpegQuality: 0,
+    unadjustedByteSize: 0,
+    autoReducedQuality: false,
+    autoReducedLongEdge: false,
+  };
+}
+
 function emptyServerStatus(): ServerStatusDTO {
   return {
     fetchState: "unavailable",
@@ -701,7 +714,7 @@ export const App = {
         id,
         opts as unknown as wailsapp.ScreenshotExportOptionsDTO,
       ),
-    { width: 0, height: 0, byteSize: 0, jpegQuality: 0 },
+    emptyScreenshotExportResult(),
   ),
   exportScreenshotForSharing: bindGo(
     (a, id: string, opts: ScreenshotExportOptionsDTO) =>
@@ -709,7 +722,7 @@ export const App = {
         id,
         opts as unknown as wailsapp.ScreenshotExportOptionsDTO,
       ),
-    { outputPath: "", width: 0, height: 0, byteSize: 0, jpegQuality: 0 },
+    emptyScreenshotExportResult(),
   ),
   revealExportedFile: bindGo(
     (a, path: string) => a.RevealExportedFile(path),

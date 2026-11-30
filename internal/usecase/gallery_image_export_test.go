@@ -179,10 +179,77 @@ func TestEstimateGalleryExport_NoWrite(t *testing.T) {
 	}
 }
 
+func TestResolveExportOutputDir_rejectsCustomOverride(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "shot.jpg")
+	galleryWriteTestJPEG(t, src, 100, 100)
+	_, err := resolveExportOutputDir(src, "/tmp/evil")
+	if err == nil {
+		t.Fatal("expected unsupported override error")
+	}
+}
+
+func TestExportGalleryImage_FormatPNGUsesPngExtension(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "shot.jpg")
+	galleryWriteTestJPEG(t, src, 640, 480)
+	res, err := ExportGalleryImage(src, GalleryExportOptions{
+		Format:         "PNG",
+		MaxLongEdge:    640,
+		TargetMaxBytes: XExportTargetBytes,
+		AutoMode:       true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(strings.ToLower(res.OutputPath), ".png") {
+		t.Fatalf("expected .png path, got %q", res.OutputPath)
+	}
+}
+
+func TestEstimateGalleryExport_respectsExplicitLowMaxLongEdge(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "wide.jpg")
+	galleryWriteTestJPEG(t, src, 2000, 1000)
+	res, err := EstimateGalleryExport(src, GalleryExportOptions{
+		Format:         "jpeg",
+		MaxLongEdge:    320,
+		TargetMaxBytes: XExportTargetBytes,
+		AutoMode:       true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	long := res.Width
+	if res.Height > long {
+		long = res.Height
+	}
+	if long > 320 {
+		t.Fatalf("expected long edge <= 320, got %dx%d", res.Width, res.Height)
+	}
+}
+
+func TestEstimateGalleryExport_pngAutoUnadjustedUsesPngEncoder(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "shot.jpg")
+	galleryWriteTestJPEG(t, src, 640, 480)
+	res, err := EstimateGalleryExport(src, GalleryExportOptions{
+		Format:         "png",
+		TargetMaxBytes: XExportTargetBytes,
+		AutoMode:       true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.UnadjustedByteSize <= 0 {
+		t.Fatal("expected unadjusted PNG byte size")
+	}
+}
+
 func TestEstimateGalleryExport_rejectsExcessivePixelCount(t *testing.T) {
 	dir := t.TempDir()
 	src := filepath.Join(dir, "huge.png")
-	galleryWriteTestPNG(t, src, 8000, 7000)
+	galleryWriteTestJPEG(t, src, 10200, 10200)
 	_, err := EstimateGalleryExport(src, GalleryExportOptions{Format: "jpeg"})
 	if err == nil {
 		t.Fatal("expected dimensions error")

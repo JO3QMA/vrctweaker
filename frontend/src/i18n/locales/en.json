@@ -330,8 +330,7 @@
     "exportPreviewAlt": "Resize & crop preview",
     "exportPreviewMoveHint": "Drag the frame, arrow keys to move, Shift+arrows to resize",
     "exportNoOverwrite": "The original image is never overwritten; a new file is saved",
-    "exportOutputDir": "Output folder",
-    "exportOutputDirDefault": "Default: vrctweaker-exports next to the image"
+    "exportEstimateFailed": "Could not estimate export size. Change settings and try again."
   },
   "activity": {
     "title": "Activity",

@@ -330,8 +330,7 @@
     "exportPreviewAlt": "調整大小與裁剪預覽",
     "exportPreviewMoveHint": "拖曳框或使用方向鍵移動",
     "exportNoOverwrite": "不會覆寫原圖，將以新檔名儲存",
-    "exportOutputDir": "輸出資料夾",
-    "exportOutputDirDefault": "未指定時儲存到圖片旁的vrctweaker-exports"
+    "exportEstimateFailed": "無法預估大小，請變更設定後再試。"
   },
   "activity": {
     "title": "活動",

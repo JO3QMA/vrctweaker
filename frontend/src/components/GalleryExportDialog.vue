@@ -106,6 +106,7 @@
         :source-h="sourceH"
         :estimating="estimating"
         :estimate="estimate"
+        :estimate-failed="estimateFailed"
         @update:preset="setPreset"
         @update:crop-ratio="onCropRatioChange"
         @update:max-long-edge="onMaxLongEdgeChange"
@@ -127,7 +128,7 @@
           variant="primary"
           data-testid="gallery-export-submit"
           :loading="exporting"
-          :disabled="!!loadError"
+          :disabled="!!loadError || estimating"
           @click="runExport"
         >
           {{ t("gallery.exportSubmit") }}
@@ -224,7 +225,16 @@ const loadError = ref<string | null>(null);
 const exporting = ref(false);
 const estimating = ref(false);
 const estimate = ref<ScreenshotExportResultDTO | null>(null);
+const estimateAttempted = ref(false);
 const form = reactive<GalleryExportFormState>(defaultGalleryExportForm(1, 1));
+
+const estimateFailed = computed(
+  () =>
+    estimateAttempted.value &&
+    !estimating.value &&
+    estimate.value == null &&
+    loadError.value == null,
+);
 
 const cropBoxRef = ref<HTMLElement | null>(null);
 const previewStackRef = ref<HTMLElement | null>(null);
@@ -249,6 +259,7 @@ let dragState:
     }
   | null = null;
 let enterKeyHandler: ((e: KeyboardEvent) => void) | null = null;
+let activePointerDragCleanup: (() => void) | null = null;
 
 const showCropOverlay = computed(
   () => form.cropRatio !== "original" && sourceW.value > 0 && sourceH.value > 0,
@@ -320,7 +331,9 @@ function showExportSuccessToast(outputPath: string) {
           class: "gallery-export-toast-link",
           "data-testid": "gallery-export-toast-open-folder",
           onClick: () => {
-            void App.revealExportedFile(outputPath);
+            void App.revealExportedFile(outputPath).catch(() => {
+              showToast.error(t("gallery.exportFailed"));
+            });
           },
         },
         label,
@@ -340,6 +353,7 @@ function onPreviewImgLoad() {
 async function loadDialogData() {
   loadError.value = null;
   estimate.value = null;
+  estimateAttempted.value = false;
   estimating.value = false;
   previewPlaceholderSrc.value = "";
   previewHiResSrc.value = "";
@@ -438,12 +452,12 @@ async function refreshEstimate() {
   const gen = ++estimateGen;
   const run = async () => {
     estimating.value = true;
+    estimateAttempted.value = true;
     try {
-      const opts = toExportOptions(form);
-      if (form.cropRatio === "original") {
-        opts.crop = undefined;
-      }
-      const res = await App.estimateScreenshotExport(shot.id, opts);
+      const res = await App.estimateScreenshotExport(
+        shot.id,
+        toExportOptions(form),
+      );
       if (gen !== estimateGen) return;
       estimate.value = res;
     } catch {
@@ -480,11 +494,10 @@ async function runExport() {
   exporting.value = true;
   try {
     await awaitEstimateFresh();
-    const opts = toExportOptions(form);
-    if (form.cropRatio === "original") {
-      opts.crop = undefined;
-    }
-    const res = await App.exportScreenshotForSharing(shot.id, opts);
+    const res = await App.exportScreenshotForSharing(
+      shot.id,
+      toExportOptions(form),
+    );
     dialogVisible.value = false;
     const outPath = res.outputPath ?? "";
     if (outPath) {
@@ -579,6 +592,7 @@ function onHandlePointerDown(handle: CropResizeHandle, e: PointerEvent) {
 }
 
 function bindPointerDrag() {
+  activePointerDragCleanup?.();
   const onMove = (ev: PointerEvent) => {
     if (!dragState) return;
     const s = previewScale.value || 1;
@@ -604,13 +618,18 @@ function bindPointerDrag() {
       );
     }
   };
-  const onUp = () => {
-    dragState = null;
-    scheduleEstimate();
+  const cleanup = () => {
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onUp);
+    dragState = null;
+    activePointerDragCleanup = null;
   };
+  const onUp = () => {
+    cleanup();
+    scheduleEstimate();
+  };
+  activePointerDragCleanup = cleanup;
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onUp);
@@ -623,6 +642,8 @@ function onClosed() {
   estimating.value = false;
   exporting.value = false;
   estimateInFlight = null;
+  estimateAttempted.value = false;
+  activePointerDragCleanup?.();
   dragState = null;
   detachPreviewResizeObserver();
 }
@@ -633,7 +654,7 @@ function attachEnterKeyHandler() {
     if (!dialogVisible.value || e.key !== "Enter" || e.defaultPrevented) return;
     const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
     if (tag === "input" || tag === "textarea") return;
-    if (loadError.value || exporting.value) return;
+    if (loadError.value || exporting.value || estimating.value) return;
     e.preventDefault();
     void runExport();
   };
@@ -657,10 +678,12 @@ watch(
       detachEnterKeyHandler();
     }
   },
+  { immediate: true },
 );
 
 onBeforeUnmount(() => {
   detachEnterKeyHandler();
+  activePointerDragCleanup?.();
   detachPreviewResizeObserver();
   if (estimateTimer) clearTimeout(estimateTimer);
 });
@@ -899,6 +922,12 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .gallery-export-preview-img-stack {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: 40vh;
   }
 
   .gallery-export-preview-img-fit {

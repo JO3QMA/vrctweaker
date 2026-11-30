@@ -330,8 +330,7 @@
     "exportPreviewAlt": "リサイズ・クロッププレビュー",
     "exportPreviewMoveHint": "枠をドラッグ、矢印キーで移動、Shift+矢印でサイズ変更",
     "exportNoOverwrite": "元の画像は上書きせず、別名で保存します",
-    "exportOutputDir": "出力先フォルダ",
-    "exportOutputDirDefault": "未指定時は画像の隣のvrctweaker-exports"
+    "exportEstimateFailed": "サイズの見積もりに失敗しました。設定を変えて再試行してください"
   },
   "activity": {
     "title": "アクティビティ",

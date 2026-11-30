@@ -203,8 +203,8 @@ func decodeGallerySourceImage(path string) (image.Image, error) {
 	if int64(cfg.Width)*int64(cfg.Height) > galleryExportMaxPixels {
 		return nil, fmt.Errorf("image dimensions too large")
 	}
-	if _, err := f.Seek(0, io.SeekStart); err != nil {
-		return nil, fmt.Errorf("rewind source: %w", err)
+	if _, seekErr := f.Seek(0, io.SeekStart); seekErr != nil {
+		return nil, fmt.Errorf("rewind source: %w", seekErr)
 	}
 	limited := io.LimitReader(f, galleryExportMaxSource+1)
 	img, format, err := image.Decode(limited)
@@ -263,10 +263,14 @@ func encodeWithSizeAndQualityLoop(img image.Image, opts GalleryExportOptions, st
 		target = XExportTargetBytes
 	}
 	edge := startMaxEdge
-	if edge < minExportLongEdge && (opts.AutoMode || startMaxEdge <= 0) {
-		edge = minExportLongEdge
+	loopMin := 1
+	if opts.AutoMode && startMaxEdge <= 0 {
+		if edge < minExportLongEdge {
+			edge = minExportLongEdge
+		}
+		loopMin = minExportLongEdge
 	}
-	for edge >= minExportLongEdge {
+	for edge >= loopMin {
 		scaled := resizeMaxLongEdge(img, edge)
 		w, h := scaled.Bounds().Dx(), scaled.Bounds().Dy()
 		var data []byte

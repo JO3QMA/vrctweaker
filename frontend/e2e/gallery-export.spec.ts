@@ -494,6 +494,28 @@ test.describe("Gallery export dialog", () => {
     );
   });
 
+  test("close while estimating then reopen allows export", async ({ page }) => {
+    await page.addInitScript(
+      galleryExportFixtureInitScript("ok1920", { estimateDelayMs: 2000 }),
+    );
+    await page.setViewportSize(VIEWPORT_1280);
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    await page.getByTestId("gallery-export-ratio-1:1").click();
+    await expect(
+      page.getByTestId("gallery-export-estimating-badge"),
+    ).toBeVisible();
+    await page.getByTestId("gallery-export-cancel").click();
+    await expect(page.getByTestId("gallery-export-dialog")).toBeHidden();
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    await expect(page.getByTestId("gallery-export-submit")).toBeEnabled();
+    await page.getByTestId("gallery-export-submit").click();
+    await expect(page.getByText(/書き出しました|exported/i)).toBeVisible({
+      timeout: 15_000,
+    });
+  });
+
   test("estimating state layout", async ({ page }) => {
     await page.addInitScript(
       galleryExportFixtureInitScript("ok1920", { estimateDelayMs: 2500 }),

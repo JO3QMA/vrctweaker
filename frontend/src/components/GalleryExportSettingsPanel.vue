@@ -177,6 +177,14 @@
           }}
         </p>
         <p
+          v-else-if="estimateFailed"
+          class="gallery-export-result-size text-body-sm gallery-export-result-size--warn"
+          data-testid="gallery-export-estimate-failed"
+          role="status"
+        >
+          {{ t("gallery.exportEstimateFailed") }}
+        </p>
+        <p
           v-else
           class="gallery-export-result-size text-body-sm gallery-export-result-size--placeholder"
           aria-hidden="true"
@@ -224,6 +232,7 @@ const props = defineProps<{
   sourceH: number;
   estimating: boolean;
   estimate: ScreenshotExportResultDTO | null;
+  estimateFailed?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -299,13 +308,11 @@ function longEdgeLabel(p: (typeof LONG_EDGE_PRESETS)[number]): string {
 }
 
 function onLongEdge(v: number) {
-  emit("update:preset", "custom");
   emit("update:maxLongEdge", v);
 }
 
 function onFormatChange(v: string) {
   if (v === "jpeg" || v === "png") {
-    emit("update:preset", "custom");
     emit("update:format", v);
   }
 }
