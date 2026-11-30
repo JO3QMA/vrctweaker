@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -175,5 +176,18 @@ func TestEstimateGalleryExport_NoWrite(t *testing.T) {
 	}
 	if len(entries) != 1 {
 		t.Fatalf("expected only source file, got %d entries", len(entries))
+	}
+}
+
+func TestEstimateGalleryExport_rejectsExcessivePixelCount(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "huge.png")
+	galleryWriteTestPNG(t, src, 8000, 7000)
+	_, err := EstimateGalleryExport(src, GalleryExportOptions{Format: "jpeg"})
+	if err == nil {
+		t.Fatal("expected dimensions error")
+	}
+	if !strings.Contains(err.Error(), "dimensions too large") {
+		t.Fatalf("unexpected: %v", err)
 	}
 }

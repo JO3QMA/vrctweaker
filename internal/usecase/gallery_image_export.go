@@ -19,6 +19,7 @@ const (
 	XExportTargetBytes     int64 = 5_000_000
 	galleryExportSubdir          = "vrctweaker-exports"
 	galleryExportMaxSource       = 40 << 20
+	galleryExportMaxPixels       = 50_000_000
 	jpegQualityHigh              = 95
 	jpegQualityLow               = 60
 	minExportLongEdge            = 480
@@ -190,6 +191,16 @@ func decodeGallerySourceImage(path string) (image.Image, error) {
 		return nil, fmt.Errorf("open source: %w", err)
 	}
 	defer func() { _ = f.Close() }()
+	cfg, _, err := image.DecodeConfig(f)
+	if err != nil {
+		return nil, fmt.Errorf("decode image config: %w", err)
+	}
+	if int64(cfg.Width)*int64(cfg.Height) > galleryExportMaxPixels {
+		return nil, fmt.Errorf("image dimensions too large")
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return nil, fmt.Errorf("rewind source: %w", err)
+	}
 	limited := io.LimitReader(f, galleryExportMaxSource+1)
 	img, format, err := image.Decode(limited)
 	if err != nil {

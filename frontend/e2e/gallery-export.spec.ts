@@ -78,6 +78,10 @@ test.describe("Gallery export dialog", () => {
       path: "/opt/cursor/artifacts/export-dialog-1280-crop-1x1.png",
       fullPage: false,
     });
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/export-dialog-1280-preview-padding.png",
+      fullPage: false,
+    });
   });
 
   test("768 dark stacked layout", async ({ page }) => {

@@ -24,6 +24,7 @@
             data-testid="gallery-export-preview"
           >
             <div
+              ref="previewStackRef"
               class="gallery-export-preview-img-stack"
               :style="previewFrameStyle"
             >
@@ -135,7 +136,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, onBeforeUnmount, reactive, ref, watch } from "vue";
+import {
+  computed,
+  h,
+  nextTick,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessage } from "element-plus";
 import VtAlert from "./VtAlert.vue";
@@ -171,6 +180,11 @@ import {
   type GalleryExportPreset,
 } from "../views/galleryExportTypes";
 import { Z_INDEX_TOAST } from "../constants/elementPlusStack";
+import {
+  cropMaskPercentages,
+  cropOverlayPx,
+  letterboxedImageLayout,
+} from "../views/galleryExportPreviewLayout";
 
 const ESTIMATE_DEBOUNCE_MS = 200;
 
@@ -209,7 +223,9 @@ const estimate = ref<ScreenshotExportResultDTO | null>(null);
 const form = reactive<GalleryExportFormState>(defaultGalleryExportForm(1, 1));
 
 const cropBoxRef = ref<HTMLElement | null>(null);
+const previewStackRef = ref<HTMLElement | null>(null);
 let estimateTimer: ReturnType<typeof setTimeout> | null = null;
+let previewResizeObserver: ResizeObserver | null = null;
 let estimateGen = 0;
 let estimateInFlight: Promise<void> | null = null;
 let dragState:
@@ -234,32 +250,55 @@ const showCropOverlay = computed(
   () => form.cropRatio !== "original" && sourceW.value > 0,
 );
 
-const previewScale = computed(() => {
-  if (sourceW.value <= 0 || previewFrameW.value <= 0) return 1;
-  return previewFrameW.value / sourceW.value;
-});
+const previewLayout = computed(() =>
+  letterboxedImageLayout(
+    previewFrameW.value,
+    previewFrameH.value,
+    sourceW.value,
+    sourceH.value,
+  ),
+);
+
+const previewScale = computed(() => previewLayout.value.scale || 1);
 
 const previewFrameStyle = computed(() => {
-  if (!showCropOverlay.value || sourceW.value <= 0) return {};
-  const c = form.crop;
-  return {
-    "--crop-x": `${(c.x / sourceW.value) * 100}%`,
-    "--crop-y": `${(c.y / sourceH.value) * 100}%`,
-    "--crop-w": `${(c.width / sourceW.value) * 100}%`,
-    "--crop-h": `${(c.height / sourceH.value) * 100}%`,
-  };
+  if (!showCropOverlay.value || sourceW.value <= 0 || sourceH.value <= 0) {
+    return {};
+  }
+  return cropMaskPercentages(form.crop, previewLayout.value);
 });
 
 const cropOverlayStyle = computed(() => {
-  const s = previewScale.value;
-  const c = form.crop;
+  const box = cropOverlayPx(form.crop, previewLayout.value);
   return {
-    left: `${c.x * s}px`,
-    top: `${c.y * s}px`,
-    width: `${c.width * s}px`,
-    height: `${c.height * s}px`,
+    left: `${box.left}px`,
+    top: `${box.top}px`,
+    width: `${box.width}px`,
+    height: `${box.height}px`,
   };
 });
+
+function syncPreviewFrameSize() {
+  const el = previewStackRef.value;
+  if (!el) return;
+  previewFrameW.value = el.clientWidth;
+  previewFrameH.value = el.clientHeight;
+}
+
+function attachPreviewResizeObserver() {
+  detachPreviewResizeObserver();
+  const el = previewStackRef.value;
+  if (!el) return;
+  previewResizeObserver = new ResizeObserver(() => {
+    syncPreviewFrameSize();
+  });
+  previewResizeObserver.observe(el);
+}
+
+function detachPreviewResizeObserver() {
+  previewResizeObserver?.disconnect();
+  previewResizeObserver = null;
+}
 
 function showExportSuccessToast(outputPath: string) {
   const label = t("gallery.exportOpenFolder");
@@ -289,19 +328,21 @@ function showExportSuccessToast(outputPath: string) {
   });
 }
 
-function onPreviewImgLoad(e: Event) {
-  const img = e.target as HTMLImageElement;
-  if (!img) return;
-  previewFrameW.value = img.clientWidth;
-  previewFrameH.value = img.clientHeight;
+function onPreviewImgLoad() {
+  syncPreviewFrameSize();
   void loadHiResPreview();
 }
 
 async function loadDialogData() {
   loadError.value = null;
   estimate.value = null;
+  estimating.value = false;
   previewPlaceholderSrc.value = "";
   previewHiResSrc.value = "";
+  sourceW.value = 0;
+  sourceH.value = 0;
+  previewFrameW.value = 0;
+  previewFrameH.value = 0;
   const shot = props.screenshot;
   if (!shot) {
     loadError.value = t("gallery.exportFailed");
@@ -314,7 +355,9 @@ async function loadDialogData() {
     Object.assign(form, defaultGalleryExportForm(dims.width, dims.height));
     previewPlaceholderSrc.value = await App.screenshotThumbnailDataURL(shot.id);
     scheduleEstimate();
-    await Promise.resolve();
+    await nextTick();
+    syncPreviewFrameSize();
+    attachPreviewResizeObserver();
     cropBoxRef.value?.focus();
   } catch {
     loadError.value = t("gallery.exportFailed");
@@ -573,6 +616,11 @@ function onClosed() {
   if (estimateTimer) clearTimeout(estimateTimer);
   estimateTimer = null;
   estimateGen++;
+  estimating.value = false;
+  exporting.value = false;
+  estimateInFlight = null;
+  dragState = null;
+  detachPreviewResizeObserver();
 }
 
 function attachEnterKeyHandler() {
@@ -581,6 +629,7 @@ function attachEnterKeyHandler() {
     if (!dialogVisible.value || e.key !== "Enter" || e.defaultPrevented) return;
     const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
     if (tag === "input" || tag === "textarea") return;
+    if (loadError.value || exporting.value) return;
     e.preventDefault();
     void runExport();
   };
@@ -608,6 +657,7 @@ watch(
 
 onBeforeUnmount(() => {
   detachEnterKeyHandler();
+  detachPreviewResizeObserver();
   if (estimateTimer) clearTimeout(estimateTimer);
 });
 </script>
@@ -647,7 +697,7 @@ onBeforeUnmount(() => {
   width: min(100%, calc(52vh * 16 / 9));
   max-width: 100%;
   aspect-ratio: 16 / 9;
-  background: #0b1018;
+  background: #141c28;
   overflow: visible;
   outline: none;
 }
@@ -658,6 +708,7 @@ onBeforeUnmount(() => {
   height: calc(100% - 16px);
   margin: 8px;
   overflow: visible;
+  background: #141c28;
 }
 
 .gallery-export-preview-img {
