@@ -20,10 +20,6 @@ const (
 	WM_USER          = 0x0400
 	WM_TRAYICON      = WM_USER + 69
 
-	WS_EX_APPWINDOW     = 0x00040000
-	WS_OVERLAPPEDWINDOW = 0x00000000 | 0x00C00000 | 0x00080000 | 0x00040000 | 0x00020000 | 0x00010000
-	CW_USEDEFAULT       = 0x80000000
-
 	NIM_ADD        = 0x00000000
 	NIM_MODIFY     = 0x00000001
 	NIM_DELETE     = 0x00000002
@@ -33,19 +29,8 @@ const (
 	NIF_ICON    = 0x00000002
 	NIF_TIP     = 0x00000004
 	NIF_STATE   = 0x00000008
-	NIF_INFO    = 0x00000010
 
 	NIS_HIDDEN = 0x00000001
-
-	NIIF_NONE               = 0x00000000
-	NIIF_INFO               = 0x00000001
-	NIIF_WARNING            = 0x00000002
-	NIIF_ERROR              = 0x00000003
-	NIIF_USER               = 0x00000004
-	NIIF_NOSOUND            = 0x00000010
-	NIIF_LARGE_ICON         = 0x00000020
-	NIIF_RESPECT_QUIET_TIME = 0x00000080
-	NIIF_ICON_MASK          = 0x0000000F
 
 	IMAGE_BITMAP    = 0
 	IMAGE_ICON      = 1
@@ -103,12 +88,9 @@ var (
 	TranslateMessage = user32.MustFindProc("TranslateMessage")
 	DispatchMessage  = user32.MustFindProc("DispatchMessageW")
 
-	ShowWindow       = user32.MustFindProc("ShowWindow")
-	UpdateWindow     = user32.MustFindProc("UpdateWindow")
-	DefWindowProc    = user32.MustFindProc("DefWindowProcW")
-	RegisterClassEx  = user32.MustFindProc("RegisterClassExW")
-	GetDesktopWindow = user32.MustFindProc("GetDesktopWindow")
-	CreateWindowEx   = user32.MustFindProc("CreateWindowExW")
+	DefWindowProc   = user32.MustFindProc("DefWindowProcW")
+	RegisterClassEx = user32.MustFindProc("RegisterClassExW")
+	CreateWindowEx  = user32.MustFindProc("CreateWindowExW")
 
 	CreatePopupMenu           = user32.MustFindProc("CreatePopupMenu")
 	procAppendMenuW           = user32.MustFindProc("AppendMenuW")
@@ -117,7 +99,6 @@ var (
 	procTrackPopupMenu        = user32.MustFindProc("TrackPopupMenu")
 	procPostMessage           = user32.MustFindProc("PostMessageW")
 	procPostThreadMessage     = user32.MustFindProc("PostThreadMessageW")
-	procPostQuitMessage       = user32.MustFindProc("PostQuitMessage")
 	procRegisterWindowMessage = user32.MustFindProc("RegisterWindowMessageW")
 	procDestroyWindow         = user32.MustFindProc("DestroyWindow")
 	procDestroyIcon           = user32.MustFindProc("DestroyIcon")
@@ -212,7 +193,6 @@ type Systray struct {
 	hwnd   HWND
 	hinst  HINSTANCE
 	lclick func()
-	rclick func()
 
 	Menu []*MenuItem
 
@@ -226,7 +206,7 @@ type Systray struct {
 }
 
 func New() (*Systray, error) {
-	ni := &Systray{lclick: func() {}, rclick: func() {}}
+	ni := &Systray{lclick: func() {}}
 
 	const notifyIconClassName = "VRChatTweaker.NotifyIcon"
 	ni.notifyClassName = syscall.StringToUTF16Ptr(notifyIconClassName)
@@ -292,10 +272,6 @@ func New() (*Systray, error) {
 	return ni, nil
 }
 
-func (p *Systray) HWND() HWND {
-	return p.hwnd
-}
-
 // AppendMenu add menu item.
 func (p *Systray) AppendMenu(label string, onclick func()) {
 	p.Menu = append(p.Menu, &MenuItem{Label: label, OnClick: onclick})
@@ -304,11 +280,6 @@ func (p *Systray) AppendMenu(label string, onclick func()) {
 // AppendSeparator to the menu.
 func (p *Systray) AppendSeparator() {
 	p.Menu = append(p.Menu, &MenuItem{Separator: true})
-}
-
-// Stop removes the notification icon. Prefer Destroy for full resource cleanup.
-func (p *Systray) Stop() error {
-	return p.deleteNotifyIcon()
 }
 
 func (p *Systray) deleteNotifyIcon() error {
@@ -391,30 +362,6 @@ func PostThreadShutdown(threadID uint32) error {
 	return nil
 }
 
-// Quit ends the Run message loop. Must be called on the tray thread; other goroutines
-// should use PostThreadShutdown instead.
-func (p *Systray) Quit() {
-	procPostQuitMessage.Call(0)
-}
-
-// Show shows custom tray icon.
-func (p *Systray) Show(iconResID uint16, hint string) error {
-	icon, _, _ := LoadIcon.Call(uintptr(p.hinst), uintptr(iconResID))
-	if icon == 0 {
-		icon, _, _ = LoadIcon.Call(0, uintptr(IDI_APPLICATION))
-	}
-
-	err := p.setIcon(HICON(icon), false)
-	if err != nil {
-		return err
-	}
-	err = p.SetTooltip(hint)
-	if err != nil {
-		return err
-	}
-	return p.SetVisible(true)
-}
-
 func loadIconFile(file string) (HICON, bool, error) {
 	path, err := filepath.Abs(file)
 	if err != nil {
@@ -466,14 +413,6 @@ func (p *Systray) OnClick(fn func()) {
 	p.lclick = fn
 }
 
-func (p *Systray) OnRightClick(fn func()) {
-	if fn == nil {
-		p.rclick = func() {}
-		return
-	}
-	p.rclick = fn
-}
-
 func (p *Systray) SetTooltip(tooltip string) error {
 	nid := NOTIFYICONDATA{
 		UID:  p.id,
@@ -489,28 +428,6 @@ func (p *Systray) SetTooltip(tooltip string) error {
 		return errors.New("shell notify tooltip failed")
 	}
 	p.tooltip = tooltip
-	return nil
-}
-
-func (p *Systray) ShowMessage(title, msg string, bigIcon bool) error {
-	nid := NOTIFYICONDATA{
-		UID:  p.id,
-		HWnd: HWND(p.hwnd),
-	}
-	if bigIcon == true {
-		nid.DwInfoFlags = NIIF_USER
-	}
-
-	nid.CbSize = uint32(unsafe.Sizeof(nid))
-
-	nid.UFlags = NIF_INFO
-	copyUTF16Field(nid.SzInfoTitle[:], title)
-	copyUTF16Field(nid.SzInfo[:], msg)
-
-	ret, _, _ := Shell_NotifyIcon.Call(NIM_MODIFY, uintptr(unsafe.Pointer(&nid)))
-	if ret == 0 {
-		return errors.New("shell notify balloon failed")
-	}
 	return nil
 }
 
@@ -533,10 +450,6 @@ func (p *Systray) SetVisible(visible bool) error {
 	}
 	p.visible = visible
 	return nil
-}
-
-func (p *Systray) SetIcon(hicon HICON) error {
-	return p.setIcon(hicon, false)
 }
 
 func (p *Systray) setIcon(hicon HICON, owned bool) error {
@@ -590,9 +503,6 @@ func (p *Systray) WinProc(hwnd HWND, msg uint32, wparam, lparam uintptr) uintptr
 				p.displayMenu(p.Menu)
 			}
 		} else if lparam == WM_RBUTTONUP {
-			if p.rclick != nil {
-				p.rclick()
-			}
 			if len(p.Menu) > 0 {
 				p.displayMenu(p.Menu)
 			}
