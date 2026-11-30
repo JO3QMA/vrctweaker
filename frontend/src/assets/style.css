@@ -1455,4 +1455,7 @@ a:hover {
   line-height: 56px;
 }
 
-/* App toast stack: z-index is set in showToast (EP inline z-index ignores MessageOptions.zIndex). */
+/* Toast stays above dialogs. !important beats EP's non-important inline z-index. */
+.el-message {
+  z-index: var(--vt-z-index-toast) !important;
+}
