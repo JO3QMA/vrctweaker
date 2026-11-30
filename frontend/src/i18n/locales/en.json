@@ -330,7 +330,8 @@
     "exportPreviewAlt": "Resize & crop preview",
     "exportPreviewMoveHint": "Drag the frame, arrow keys to move, Shift+arrows to resize",
     "exportNoOverwrite": "The original image is never overwritten; a new file is saved",
-    "exportEstimateFailed": "Could not estimate export size. Change settings and try again."
+    "exportEstimateFailed": "Could not estimate export size. Change settings and try again.",
+    "exportOver8KCap": "Images larger than 8K (7680×4320) cannot be resized or cropped (this image is {w}×{h})."
   },
   "activity": {
     "title": "Activity",

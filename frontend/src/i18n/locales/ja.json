@@ -330,7 +330,8 @@
     "exportPreviewAlt": "リサイズ・クロッププレビュー",
     "exportPreviewMoveHint": "枠をドラッグ、矢印キーで移動、Shift+矢印でサイズ変更",
     "exportNoOverwrite": "元の画像は上書きせず、別名で保存します",
-    "exportEstimateFailed": "サイズの見積もりに失敗しました。設定を変えて再試行してください"
+    "exportEstimateFailed": "サイズの見積もりに失敗しました。設定を変えて再試行してください",
+    "exportOver8KCap": "8K（7680×4320）より大きい画像はリサイズ・クロップできません（この画像は{w}×{h}）"
   },
   "activity": {
     "title": "アクティビティ",

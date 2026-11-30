@@ -330,7 +330,8 @@
     "exportPreviewAlt": "調整大小與裁剪預覽",
     "exportPreviewMoveHint": "拖曳框或使用方向鍵移動",
     "exportNoOverwrite": "不會覆寫原圖，將以新檔名儲存",
-    "exportEstimateFailed": "無法預估大小，請變更設定後再試。"
+    "exportEstimateFailed": "無法預估大小，請變更設定後再試。",
+    "exportOver8KCap": "大於8K（7680×4320）的影像無法調整大小或裁剪（此圖為{w}×{h}）。"
   },
   "activity": {
     "title": "活動",
