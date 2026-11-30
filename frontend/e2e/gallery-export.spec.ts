@@ -556,9 +556,9 @@ test.describe("Gallery export dialog", () => {
     await openExportDialog(page);
     await waitForExportDialogReady(page);
     await page.getByTestId("gallery-export-ratio-1:1").click();
-    await expect(page.getByTestId("gallery-export-estimate-failed")).toBeVisible(
-      { timeout: 15_000 },
-    );
+    await expect(
+      page.getByTestId("gallery-export-estimate-failed"),
+    ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("gallery-export-dialog")).toBeVisible();
     await page.waitForTimeout(400);
     await page.screenshot({
