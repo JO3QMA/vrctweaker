@@ -35,7 +35,9 @@ export const GALLERY_EXPORT_OVER_THUMB = jpegDataUrl("over-3840x2160.jpg");
 /** Browser init script: wire mock Wails export APIs to Go-derived fixture estimates. */
 export function galleryExportFixtureInitScript(
   mode: "ok1920" | "over3840",
+  opts?: { estimateDelayMs?: number },
 ): string {
+  const delay = opts?.estimateDelayMs ?? 0;
   const dims =
     mode === "ok1920"
       ? { width: 1920, height: 1080 }
@@ -55,16 +57,26 @@ export function galleryExportFixtureInitScript(
     const estimate = ${estimateJson};
     app.GetScreenshotImageDimensions = () => Promise.resolve(dims);
     app.ScreenshotThumbnailDataURL = () => Promise.resolve(thumb);
+    app.ScreenshotExportPreviewDataURL = () => Promise.resolve(thumb);
+    const estimateDelay = ${delay};
     app.EstimateScreenshotExport = (_id, opts) => {
-      const c = opts?.crop;
-      if (c && typeof c.width === "number" && typeof c.height === "number") {
-        return Promise.resolve({
-          ...estimate,
-          width: c.width,
-          height: c.height,
-        });
+      const run = () => {
+        const c = opts?.crop;
+        if (c && typeof c.width === "number" && typeof c.height === "number") {
+          return {
+            ...estimate,
+            width: c.width,
+            height: c.height,
+          };
+        }
+        return estimate;
+      };
+      if (estimateDelay > 0) {
+        return new Promise((resolve) =>
+          setTimeout(() => resolve(run()), estimateDelay),
+        );
       }
-      return Promise.resolve(estimate);
+      return Promise.resolve(run());
     };
     app.ExportScreenshotForSharing = () =>
       Promise.resolve({
@@ -90,10 +102,10 @@ export async function waitForExportDialogReady(
     const opacity = Number.parseFloat(getComputedStyle(target).opacity);
     return opacity >= 0.99;
   });
-  await page
-    .getByTestId("gallery-export-preview")
-    .locator("img")
-    .waitFor({ state: "visible", timeout: 15_000 });
+  await page.getByTestId("gallery-export-preview-img").waitFor({
+    state: "visible",
+    timeout: 15_000,
+  });
   await page
     .getByTestId("gallery-export-crop-box")
     .waitFor({ state: "visible", timeout: 15_000 });

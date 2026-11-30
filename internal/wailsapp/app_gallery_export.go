@@ -72,6 +72,25 @@ func toScreenshotExportResultDTO(r usecase.GalleryExportResult) ScreenshotExport
 	}
 }
 
+// ScreenshotExportPreviewDataURL returns a JPEG data URL sized for the export dialog preview (max long edge in pixels).
+func (a *App) ScreenshotExportPreviewDataURL(id string, maxLongEdgePx int) (string, error) {
+	if err := a.requireReady(); err != nil {
+		return "", err
+	}
+	path, err := a.resolveScreenshotExportPath(id)
+	if err != nil {
+		return "", err
+	}
+	if maxLongEdgePx < 1 {
+		maxLongEdgePx = 1
+	}
+	dataURL, _, _, err := usecase.ExportPreviewJPEGDataURL(path, maxLongEdgePx)
+	if err != nil {
+		return "", err
+	}
+	return dataURL, nil
+}
+
 // GetScreenshotImageDimensions returns source image width and height in pixels.
 func (a *App) GetScreenshotImageDimensions(id string) (*ScreenshotImageDimensionsDTO, error) {
 	if err := a.requireReady(); err != nil {

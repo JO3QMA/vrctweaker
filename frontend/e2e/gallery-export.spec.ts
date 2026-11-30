@@ -180,4 +180,133 @@ test.describe("Gallery export dialog", () => {
       fullPage: false,
     });
   });
+
+  test("preview natural size meets DPR", async ({ page }) => {
+    await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
+    await page.setViewportSize(VIEWPORT_1280);
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    const img = page.getByTestId("gallery-export-preview-img");
+    const check = await img.evaluate((el: HTMLImageElement) => {
+      const dpr = window.devicePixelRatio || 1;
+      return {
+        natural: el.naturalWidth,
+        need: Math.ceil(el.clientWidth * dpr),
+      };
+    });
+    expect(check.natural).toBeGreaterThanOrEqual(check.need);
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/export-dialog-1280-sharp-preview.png",
+      fullPage: false,
+    });
+  });
+
+  test("crop keyboard and scroll stable", async ({ page }) => {
+    await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
+    await page.setViewportSize(VIEWPORT_1280);
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    await page.getByTestId("gallery-export-ratio-1:1").click();
+    await page.waitForTimeout(200);
+    const crop = page.getByTestId("gallery-export-crop-box");
+    await crop.click();
+    await expect(crop).toBeFocused();
+    const boxBefore = await crop.boundingBox();
+    const scrollBefore = await page
+      .locator(".gallery-export-body")
+      .evaluate((el) => el.scrollTop);
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press("ArrowRight");
+    }
+    await expect
+      .poll(async () => (await crop.boundingBox())?.x ?? 0)
+      .not.toBe(boxBefore?.x ?? -1);
+    const dim = page.getByTestId("gallery-export-crop-dim");
+    const dimBefore = await dim.textContent();
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press("Shift+ArrowLeft");
+    }
+    await expect(dim).not.toHaveText(dimBefore ?? "");
+    const scrollAfter = await page
+      .locator(".gallery-export-body")
+      .evaluate((el) => el.scrollTop);
+    expect(scrollAfter).toBe(scrollBefore);
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/export-dialog-1280-crop-focused.png",
+      fullPage: false,
+    });
+  });
+
+  test("corner resize 1:1", async ({ page }) => {
+    await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
+    await page.setViewportSize(VIEWPORT_1280);
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    await page.getByTestId("gallery-export-ratio-1:1").click();
+    const dim = page.getByTestId("gallery-export-crop-dim");
+    const start = await dim.textContent();
+    const handle = page.locator('[data-handle="se"]');
+    const hb = await handle.boundingBox();
+    expect(hb).toBeTruthy();
+    if (!hb) return;
+    const cx = hb.x + hb.width / 2;
+    const cy = hb.y + hb.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 50, cy - 50);
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+    const after = await dim.textContent();
+    expect(after).not.toBe(start);
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/export-dialog-1280-crop-1x1-enlarged.png",
+      fullPage: false,
+    });
+  });
+
+  test("free edge resize", async ({ page }) => {
+    await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
+    await page.setViewportSize(VIEWPORT_1280);
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    await page.getByTestId("gallery-export-ratio-1:1").click();
+    await page.getByTestId("gallery-export-ratio-free").click();
+    const dim = page.getByTestId("gallery-export-crop-dim");
+    const start = await dim.textContent();
+    const handle = page.locator('[data-handle="e"]');
+    const hb = await handle.boundingBox();
+    expect(hb).toBeTruthy();
+    if (!hb) return;
+    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(hb.x + hb.width / 2 + 40, hb.y + hb.height / 2);
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+    await expect(dim).not.toHaveText(start ?? "");
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/export-dialog-1280-free-resize.png",
+      fullPage: false,
+    });
+  });
+
+  test("estimating state layout", async ({ page }) => {
+    await page.addInitScript(
+      galleryExportFixtureInitScript("ok1920", { estimateDelayMs: 2500 }),
+    );
+    await page.setViewportSize(VIEWPORT_1280);
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    const result = page.getByTestId("gallery-export-estimate");
+    const h0 = await result.evaluate((el) => el.getBoundingClientRect().height);
+    await page.getByTestId("gallery-export-ratio-1:1").click();
+    await expect(
+      page.getByTestId("gallery-export-estimating-badge"),
+    ).toBeVisible();
+    const h1 = await result.evaluate((el) => el.getBoundingClientRect().height);
+    expect(Math.abs(h1 - h0)).toBeLessThan(2);
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/export-dialog-1280-estimating.png",
+      fullPage: false,
+    });
+  });
 });

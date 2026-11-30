@@ -109,41 +109,55 @@
       }}</span>
       <div
         class="gallery-export-readout text-body-sm"
+        :class="{ 'gallery-export-readout--dim': estimating && qualityValue }"
         data-testid="gallery-export-quality-readout"
       >
         {{
           t("gallery.exportQualityAutoValue", {
-            quality: qualityDisplay,
+            quality: qualityValue ?? "—",
           })
         }}
       </div>
     </div>
 
-    <div class="gallery-export-field">
-      <span class="gallery-export-field-label">{{
-        t("gallery.exportResult")
-      }}</span>
-      <VtAlert
-        v-if="showOverBanner"
-        variant="warning"
-        class="gallery-export-over-banner"
-        data-testid="gallery-export-over-banner"
-        :title="overBannerTitle"
-      />
-      <div class="gallery-export-result" data-testid="gallery-export-estimate">
-        <p
-          v-if="estimate && !estimating"
-          class="gallery-export-result-px text-body-sm"
+    <div
+      class="gallery-export-field gallery-export-result-field"
+      :class="{ 'gallery-export-result-field--x': form.preset === 'x' }"
+    >
+      <div class="gallery-export-field-label-row">
+        <span class="gallery-export-field-label">{{
+          t("gallery.exportResult")
+        }}</span>
+        <span
+          v-if="estimating"
+          class="gallery-export-calculating-badge text-caption"
+          data-testid="gallery-export-estimating-badge"
         >
-          {{ sourceW }}×{{ sourceH }} → {{ estimate.width }}×{{
-            estimate.height
-          }}
-        </p>
-        <p v-else-if="estimating" class="gallery-export-result-px text-body-sm">
           {{ t("gallery.exportCalculating") }}
+        </span>
+      </div>
+      <div class="gallery-export-over-banner-slot">
+        <VtAlert
+          v-if="showOverBanner"
+          variant="warning"
+          class="gallery-export-over-banner"
+          data-testid="gallery-export-over-banner"
+          :title="overBannerTitle"
+        />
+      </div>
+      <div
+        class="gallery-export-result"
+        :class="{ 'gallery-export-result--estimating': estimating }"
+        data-testid="gallery-export-estimate"
+      >
+        <p
+          class="gallery-export-result-px text-body-sm"
+          data-testid="gallery-export-result-dims"
+        >
+          {{ sourceW }}×{{ sourceH }} → {{ resultWidth }}×{{ resultHeight }}
         </p>
         <p
-          v-if="estimate && !estimating"
+          v-if="estimate"
           class="gallery-export-result-size text-body-sm"
           :class="{
             'gallery-export-result-size--ok': withinLimit,
@@ -160,6 +174,13 @@
                   size: formatApproxMegabytes(estimate.byteSize),
                 })
           }}
+        </p>
+        <p
+          v-else
+          class="gallery-export-result-size text-body-sm gallery-export-result-size--placeholder"
+          aria-hidden="true"
+        >
+          &nbsp;
         </p>
       </div>
     </div>
@@ -193,6 +214,7 @@ import {
   exportNeedsAutoReduction,
   exportWithinXLimit,
 } from "../views/galleryExportEstimate";
+import { projectedExportDimensions } from "../views/galleryExportCropResize";
 import type { ScreenshotExportResultDTO } from "../wails/app";
 
 const props = defineProps<{
@@ -248,17 +270,34 @@ const overBannerTitle = computed(() => {
   return params ? t(key, params) : t(key);
 });
 
-const qualityDisplay = computed(() => {
-  if (props.estimating) {
-    return t("gallery.exportCalculating");
-  }
+const projected = computed(() =>
+  projectedExportDimensions(
+    props.form.crop,
+    props.form.maxLongEdge,
+    props.form.cropRatio,
+    props.sourceW,
+    props.sourceH,
+  ),
+);
+
+const resultWidth = computed(() => {
+  if (props.estimating && props.estimate) return props.estimate.width;
+  return projected.value.width;
+});
+
+const resultHeight = computed(() => {
+  if (props.estimating && props.estimate) return props.estimate.height;
+  return projected.value.height;
+});
+
+const qualityValue = computed(() => {
   if (props.form.preset === "x" && props.estimate?.jpegQuality) {
     return props.estimate.jpegQuality;
   }
   if (props.form.jpegQuality > 0) {
     return props.form.jpegQuality;
   }
-  return "—";
+  return null;
 });
 
 function longEdgeLabel(p: (typeof LONG_EDGE_PRESETS)[number]): string {
@@ -289,6 +328,46 @@ function onFormatChange(v: string) {
   padding: var(--space-section);
   overflow: auto;
   min-height: 0;
+}
+
+.gallery-export-field-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: var(--space-inline-tight);
+}
+
+.gallery-export-field-label-row .gallery-export-field-label {
+  margin-bottom: 0;
+}
+
+.gallery-export-calculating-badge {
+  color: var(--color-text-secondary);
+}
+
+.gallery-export-over-banner-slot {
+  min-height: 0;
+}
+
+.gallery-export-result-field--x .gallery-export-over-banner-slot {
+  min-height: 52px;
+}
+
+.gallery-export-result {
+  min-height: 2.75rem;
+}
+
+.gallery-export-result--estimating .gallery-export-result-px,
+.gallery-export-result--estimating .gallery-export-result-size {
+  opacity: 0.5;
+}
+
+.gallery-export-result-size--placeholder {
+  visibility: hidden;
+}
+
+.gallery-export-readout--dim {
+  opacity: 0.5;
 }
 
 .gallery-export-field-label {

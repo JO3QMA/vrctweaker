@@ -1,6 +1,8 @@
 import type { ScreenshotExportCropDTO } from "../wails/app";
 import type { GalleryExportCropRatio } from "./galleryExportTypes";
 
+export const MIN_CROP_EDGE = 64;
+
 export function fullImageCrop(
   width: number,
   height: number,
@@ -18,7 +20,7 @@ export function cropForRatio(
     return fullImageCrop(sourceW, sourceH);
   }
   if (ratio === "free" && current) {
-    return clampCrop(current, sourceW, sourceH);
+    return clampCrop(current, sourceW, sourceH, MIN_CROP_EDGE);
   }
   const target = parseRatio(ratio);
   if (!target) {
@@ -32,7 +34,12 @@ export function cropForRatio(
   }
   const x = Math.max(0, Math.floor((sourceW - cropW) / 2));
   const y = Math.max(0, Math.floor((sourceH - cropH) / 2));
-  return clampCrop({ x, y, width: cropW, height: cropH }, sourceW, sourceH);
+  return clampCrop(
+    { x, y, width: cropW, height: cropH },
+    sourceW,
+    sourceH,
+    MIN_CROP_EDGE,
+  );
 }
 
 function parseRatio(ratio: GalleryExportCropRatio): number | null {
@@ -54,16 +61,26 @@ export function clampCrop(
   crop: ScreenshotExportCropDTO,
   sourceW: number,
   sourceH: number,
+  minEdge = MIN_CROP_EDGE,
 ): ScreenshotExportCropDTO {
   let { x, y, width, height } = crop;
-  if (width < 1) width = 1;
-  if (height < 1) height = 1;
+  const min = Math.min(minEdge, sourceW, sourceH);
+  if (width < min) width = min;
+  if (height < min) height = min;
   if (width > sourceW) width = sourceW;
   if (height > sourceH) height = sourceH;
   if (x < 0) x = 0;
   if (y < 0) y = 0;
   if (x + width > sourceW) x = sourceW - width;
   if (y + height > sourceH) y = sourceH - height;
+  if (width < min) {
+    width = min;
+    x = Math.max(0, Math.min(x, sourceW - width));
+  }
+  if (height < min) {
+    height = min;
+    y = Math.max(0, Math.min(y, sourceH - height));
+  }
   return { x, y, width, height };
 }
 
@@ -82,9 +99,10 @@ export function nudgeCrop(
     },
     sourceW,
     sourceH,
+    MIN_CROP_EDGE,
   );
 }
 
-export function cropStepForKey(shiftKey: boolean): number {
-  return shiftKey ? 32 : 8;
+export function cropKeyboardStep(altKey: boolean): number {
+  return altKey ? 1 : 10;
 }

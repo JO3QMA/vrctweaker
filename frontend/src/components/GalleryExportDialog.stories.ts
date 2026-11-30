@@ -34,6 +34,13 @@ const meta: Meta<typeof GalleryExportDialog> = {
               '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect fill="#444" width="100%" height="100%"/></svg>',
             ),
         ),
+      ScreenshotExportPreviewDataURL: () =>
+        Promise.resolve(
+          "data:image/svg+xml," +
+            encodeURIComponent(
+              '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><rect fill="#444" width="100%" height="100%"/></svg>',
+            ),
+        ),
       ExportScreenshotForSharing: () =>
         Promise.resolve({
           outputPath: "C:/Pictures/VRChat/vrctweaker-exports/sample_export.jpg",

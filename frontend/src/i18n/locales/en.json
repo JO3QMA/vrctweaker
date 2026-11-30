@@ -328,7 +328,7 @@
     "exportRatio916Warn": "9:16 is outside the range; top and bottom may be cropped on the timeline",
     "exportFailed": "Export failed",
     "exportPreviewAlt": "Resize & crop preview",
-    "exportPreviewMoveHint": "Drag the frame or move with arrow keys",
+    "exportPreviewMoveHint": "Drag the frame, arrow keys to move, Shift+arrows to resize",
     "exportNoOverwrite": "The original image is never overwritten; a new file is saved",
     "exportOutputDir": "Output folder",
     "exportOutputDirDefault": "Default: vrctweaker-exports next to the image"

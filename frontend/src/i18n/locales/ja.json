@@ -328,7 +328,7 @@
     "exportRatio916Warn": "9:16は範囲外のため、タイムラインで上下が切れることがあります",
     "exportFailed": "書き出しに失敗しました",
     "exportPreviewAlt": "リサイズ・クロッププレビュー",
-    "exportPreviewMoveHint": "枠をドラッグ、または矢印キーで移動",
+    "exportPreviewMoveHint": "枠をドラッグ、矢印キーで移動、Shift+矢印でサイズ変更",
     "exportNoOverwrite": "元の画像は上書きせず、別名で保存します",
     "exportOutputDir": "出力先フォルダ",
     "exportOutputDirDefault": "未指定時は画像の隣のvrctweaker-exports"

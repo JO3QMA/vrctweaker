@@ -678,6 +678,11 @@ export const App = {
     (a, id: string) => a.ScreenshotThumbnailDataURL(id),
     "",
   ),
+  screenshotExportPreviewDataURL: bindGo(
+    (a, id: string, maxLongEdgePx: number) =>
+      a.ScreenshotExportPreviewDataURL(id, maxLongEdgePx),
+    "",
+  ),
   openScreenshotExternally: bindGo(
     (a, id: string) => a.OpenScreenshotExternally(id),
     undefined,

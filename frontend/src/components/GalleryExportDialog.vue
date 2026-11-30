@@ -19,20 +19,17 @@
       >
         <div class="gallery-export-preview-stage">
           <div
-            ref="previewFocusRef"
             class="gallery-export-preview-frame"
             :style="previewFrameStyle"
-            tabindex="0"
-            role="application"
-            :aria-label="t('gallery.exportPreviewAlt')"
+            role="presentation"
             data-testid="gallery-export-preview"
-            @keydown="onPreviewKeydown"
           >
             <img
-              v-if="previewSrc"
-              :src="previewSrc"
+              v-if="previewDisplaySrc"
+              :src="previewDisplaySrc"
               alt=""
               class="gallery-export-preview-img"
+              data-testid="gallery-export-preview-img"
               draggable="false"
               @load="onPreviewImgLoad"
             />
@@ -43,14 +40,38 @@
             />
             <div
               v-if="showCropOverlay"
+              ref="cropBoxRef"
               class="gallery-export-crop-box"
               :style="cropOverlayStyle"
+              tabindex="0"
+              role="application"
+              :aria-label="t('gallery.exportPreviewAlt')"
               data-testid="gallery-export-crop-box"
-              @pointerdown.prevent="onCropPointerDown"
+              @pointerdown.prevent="onCropBoxPointerDown"
+              @keydown="onCropKeydown"
+              @keyup="onCropKeyup"
             >
-              <div class="gallery-export-crop-handles" aria-hidden="true">
-                <span /><span /><span /><span />
-              </div>
+              <button
+                v-for="handle in cornerHandles"
+                :key="handle"
+                type="button"
+                class="gallery-export-crop-handle"
+                :class="`gallery-export-crop-handle--${handle}`"
+                :data-handle="handle"
+                :aria-label="handle"
+                @pointerdown.stop.prevent="onHandlePointerDown(handle, $event)"
+              />
+              <button
+                v-for="handle in edgeHandles"
+                v-show="form.cropRatio === 'free'"
+                :key="`e-${handle}`"
+                type="button"
+                class="gallery-export-crop-handle gallery-export-crop-handle--edge"
+                :class="`gallery-export-crop-handle--${handle}`"
+                :data-handle="handle"
+                :aria-label="handle"
+                @pointerdown.stop.prevent="onHandlePointerDown(handle, $event)"
+              />
               <span
                 class="gallery-export-crop-dim"
                 data-testid="gallery-export-crop-dim"
@@ -113,14 +134,21 @@ import GalleryExportSettingsPanel from "./GalleryExportSettingsPanel.vue";
 import {
   App,
   type ScreenshotDTO,
+  type ScreenshotExportCropDTO,
   type ScreenshotExportResultDTO,
 } from "../wails/app";
 import { showToast } from "../utils/showToast";
 import {
   cropForRatio,
-  cropStepForKey,
+  cropKeyboardStep,
   nudgeCrop,
 } from "../views/galleryExportCrop";
+import {
+  moveCrop,
+  resizeCropByHandle,
+  resizeCropFromBottomRight,
+  type CropResizeHandle,
+} from "../views/galleryExportCropResize";
 import {
   applyCropRatioChange,
   applyFormatChange,
@@ -134,7 +162,10 @@ import {
 } from "../views/galleryExportTypes";
 import { Z_INDEX_TOAST } from "../constants/elementPlusStack";
 
-const ESTIMATE_DEBOUNCE_MS = 320;
+const ESTIMATE_DEBOUNCE_MS = 200;
+
+const cornerHandles: CropResizeHandle[] = ["nw", "ne", "sw", "se"];
+const edgeHandles: CropResizeHandle[] = ["n", "s", "e", "w"];
 
 const props = defineProps<{
   modelValue: boolean;
@@ -154,7 +185,11 @@ const dialogVisible = computed({
 
 const sourceW = ref(0);
 const sourceH = ref(0);
-const previewSrc = ref("");
+const previewPlaceholderSrc = ref("");
+const previewHiResSrc = ref("");
+const previewDisplaySrc = computed(
+  () => previewHiResSrc.value || previewPlaceholderSrc.value,
+);
 const previewFrameW = ref(0);
 const previewFrameH = ref(0);
 const loadError = ref<string | null>(null);
@@ -163,15 +198,25 @@ const estimating = ref(false);
 const estimate = ref<ScreenshotExportResultDTO | null>(null);
 const form = reactive<GalleryExportFormState>(defaultGalleryExportForm(1, 1));
 
-const previewFocusRef = ref<HTMLElement | null>(null);
+const cropBoxRef = ref<HTMLElement | null>(null);
 let estimateTimer: ReturnType<typeof setTimeout> | null = null;
 let estimateGen = 0;
-let dragState: {
-  startX: number;
-  startY: number;
-  cropX: number;
-  cropY: number;
-} | null = null;
+let dragState:
+  | {
+      kind: "move";
+      startX: number;
+      startY: number;
+      cropX: number;
+      cropY: number;
+    }
+  | {
+      kind: "resize";
+      handle: CropResizeHandle;
+      startX: number;
+      startY: number;
+      crop: ScreenshotExportCropDTO;
+    }
+  | null = null;
 let enterKeyHandler: ((e: KeyboardEvent) => void) | null = null;
 
 const showCropOverlay = computed(
@@ -235,15 +280,17 @@ function showExportSuccessToast(outputPath: string) {
 
 function onPreviewImgLoad(e: Event) {
   const img = e.target as HTMLImageElement;
-  const frame = previewFocusRef.value;
-  if (!frame) return;
+  if (!img) return;
   previewFrameW.value = img.clientWidth;
   previewFrameH.value = img.clientHeight;
+  void loadHiResPreview();
 }
 
 async function loadDialogData() {
   loadError.value = null;
   estimate.value = null;
+  previewPlaceholderSrc.value = "";
+  previewHiResSrc.value = "";
   const shot = props.screenshot;
   if (!shot) {
     loadError.value = t("gallery.exportFailed");
@@ -254,12 +301,30 @@ async function loadDialogData() {
     sourceW.value = dims.width;
     sourceH.value = dims.height;
     Object.assign(form, defaultGalleryExportForm(dims.width, dims.height));
-    previewSrc.value = await App.screenshotThumbnailDataURL(shot.id);
+    previewPlaceholderSrc.value = await App.screenshotThumbnailDataURL(shot.id);
     scheduleEstimate();
     await Promise.resolve();
-    previewFocusRef.value?.focus();
+    cropBoxRef.value?.focus();
   } catch {
     loadError.value = t("gallery.exportFailed");
+  }
+}
+
+async function loadHiResPreview() {
+  const shot = props.screenshot;
+  if (!shot || previewHiResSrc.value) return;
+  const dpr = window.devicePixelRatio || 1;
+  const fw = previewFrameW.value;
+  const fh = previewFrameH.value;
+  if (fw < 1 || fh < 1) return;
+  const maxEdge = Math.max(64, Math.ceil(Math.max(fw, fh) * dpr));
+  try {
+    const url = await App.screenshotExportPreviewDataURL(shot.id, maxEdge);
+    if (props.screenshot?.id === shot.id) {
+      previewHiResSrc.value = url;
+    }
+  } catch {
+    /* keep thumbnail placeholder */
   }
 }
 
@@ -354,7 +419,11 @@ async function runExport() {
   }
 }
 
-function onPreviewKeydown(e: KeyboardEvent) {
+function focusCropBox() {
+  cropBoxRef.value?.focus();
+}
+
+function onCropKeydown(e: KeyboardEvent) {
   if (form.cropRatio === "original") return;
   if (
     e.key !== "ArrowLeft" &&
@@ -365,43 +434,99 @@ function onPreviewKeydown(e: KeyboardEvent) {
     return;
   }
   e.preventDefault();
-  const step = cropStepForKey(e.shiftKey);
+  const step = cropKeyboardStep(e.altKey);
   let dx = 0;
   let dy = 0;
   if (e.key === "ArrowLeft") dx = -step;
   if (e.key === "ArrowRight") dx = step;
   if (e.key === "ArrowUp") dy = -step;
   if (e.key === "ArrowDown") dy = step;
-  form.crop = nudgeCrop(form.crop, dx, dy, sourceW.value, sourceH.value);
-  scheduleEstimate();
+  if (e.shiftKey) {
+    form.crop = resizeCropFromBottomRight(
+      form.crop,
+      dx,
+      dy,
+      form.cropRatio,
+      sourceW.value,
+      sourceH.value,
+    );
+  } else {
+    form.crop = moveCrop(form.crop, dx, dy, sourceW.value, sourceH.value);
+  }
 }
 
-function onCropPointerDown(e: PointerEvent) {
+function onCropKeyup(e: KeyboardEvent) {
+  if (
+    e.key === "ArrowLeft" ||
+    e.key === "ArrowRight" ||
+    e.key === "ArrowUp" ||
+    e.key === "ArrowDown"
+  ) {
+    scheduleEstimate();
+  }
+}
+
+function onCropBoxPointerDown(e: PointerEvent) {
   if (form.cropRatio === "original") return;
+  const el = e.target as HTMLElement;
+  if (el.dataset.handle) return;
+  focusCropBox();
   const target = e.currentTarget as HTMLElement;
   target.setPointerCapture(e.pointerId);
   dragState = {
+    kind: "move",
     startX: e.clientX,
     startY: e.clientY,
     cropX: form.crop.x,
     cropY: form.crop.y,
   };
+  bindPointerDrag();
+}
+
+function onHandlePointerDown(handle: CropResizeHandle, e: PointerEvent) {
+  if (form.cropRatio === "original") return;
+  focusCropBox();
+  const target = e.currentTarget as HTMLElement;
+  target.setPointerCapture(e.pointerId);
+  dragState = {
+    kind: "resize",
+    handle,
+    startX: e.clientX,
+    startY: e.clientY,
+    crop: { ...form.crop },
+  };
+  bindPointerDrag();
+}
+
+function bindPointerDrag() {
   const onMove = (ev: PointerEvent) => {
     if (!dragState) return;
     const s = previewScale.value || 1;
     const dx = Math.round((ev.clientX - dragState.startX) / s);
     const dy = Math.round((ev.clientY - dragState.startY) / s);
-    form.crop = nudgeCrop(
-      { ...form.crop, x: dragState.cropX + dx, y: dragState.cropY + dy },
-      0,
-      0,
-      sourceW.value,
-      sourceH.value,
-    );
-    scheduleEstimate();
+    if (dragState.kind === "move") {
+      form.crop = nudgeCrop(
+        { ...form.crop, x: dragState.cropX + dx, y: dragState.cropY + dy },
+        0,
+        0,
+        sourceW.value,
+        sourceH.value,
+      );
+    } else {
+      form.crop = resizeCropByHandle(
+        dragState.crop,
+        dragState.handle,
+        dx,
+        dy,
+        sourceW.value,
+        sourceH.value,
+        form.cropRatio,
+      );
+    }
   };
   const onUp = () => {
     dragState = null;
+    scheduleEstimate();
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onUp);
@@ -491,10 +616,6 @@ onBeforeUnmount(() => {
   outline: none;
 }
 
-.gallery-export-preview-frame:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-brand);
-}
-
 .gallery-export-preview-img {
   width: 100%;
   height: 100%;
@@ -530,41 +651,76 @@ onBeforeUnmount(() => {
   border: 2px solid rgba(255, 255, 255, 0.95);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
   cursor: move;
+  outline: none;
 }
 
-.gallery-export-crop-handles {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+.gallery-export-crop-box:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 3px;
 }
 
-.gallery-export-crop-handles span {
+.gallery-export-crop-handle {
   position: absolute;
-  width: 10px;
-  height: 10px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
   border: 2px solid #fff;
   background: rgba(20, 28, 40, 0.9);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  touch-action: none;
 }
 
-.gallery-export-crop-handles span:nth-child(1) {
-  top: -6px;
-  left: -6px;
+.gallery-export-crop-handle--nw {
+  top: -8px;
+  left: -8px;
+  cursor: nwse-resize;
 }
 
-.gallery-export-crop-handles span:nth-child(2) {
-  top: -6px;
-  right: -6px;
+.gallery-export-crop-handle--ne {
+  top: -8px;
+  right: -8px;
+  cursor: nesw-resize;
 }
 
-.gallery-export-crop-handles span:nth-child(3) {
-  bottom: -6px;
-  left: -6px;
+.gallery-export-crop-handle--sw {
+  bottom: -8px;
+  left: -8px;
+  cursor: nesw-resize;
 }
 
-.gallery-export-crop-handles span:nth-child(4) {
-  bottom: -6px;
-  right: -6px;
+.gallery-export-crop-handle--se {
+  bottom: -8px;
+  right: -8px;
+  cursor: nwse-resize;
+}
+
+.gallery-export-crop-handle--n {
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.gallery-export-crop-handle--s {
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.gallery-export-crop-handle--w {
+  left: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.gallery-export-crop-handle--e {
+  right: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
 }
 
 .gallery-export-crop-dim {

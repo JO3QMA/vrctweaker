@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   clampCrop,
   cropForRatio,
-  cropStepForKey,
+  cropKeyboardStep,
+  MIN_CROP_EDGE,
   fullImageCrop,
   nudgeCrop,
 } from "../galleryExportCrop";
@@ -26,6 +27,7 @@ describe("galleryExportCrop", () => {
   it("rejects out-of-bounds via clamp", () => {
     const c = clampCrop({ x: -5, y: 0, width: 50, height: 50 }, 100, 80);
     expect(c.x).toBe(0);
+    expect(c.width).toBeGreaterThanOrEqual(Math.min(MIN_CROP_EDGE, 100));
   });
 
   it("nudges crop within bounds", () => {
@@ -34,8 +36,8 @@ describe("galleryExportCrop", () => {
     expect(moved.x).toBe(15);
   });
 
-  it("uses larger step with shift", () => {
-    expect(cropStepForKey(true)).toBeGreaterThan(cropStepForKey(false));
+  it("uses finer step with alt", () => {
+    expect(cropKeyboardStep(true)).toBeLessThan(cropKeyboardStep(false));
   });
 
   it("original ratio is full frame", () => {
