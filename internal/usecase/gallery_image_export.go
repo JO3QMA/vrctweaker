@@ -19,7 +19,7 @@ const (
 	XExportTargetBytes     int64 = 5_000_000
 	galleryExportSubdir          = "vrctweaker-exports"
 	galleryExportMaxSource       = 40 << 20
-	galleryExportMaxPixels       = 50_000_000
+	galleryExportMaxPixels       = 100_000_000
 	jpegQualityHigh              = 95
 	jpegQualityLow               = 60
 	minExportLongEdge            = 480
@@ -74,6 +74,7 @@ func ImageFileDimensions(path string) (int, int, error) {
 
 // ExportGalleryImage encodes sourcePath to a new file; the source file is never modified.
 func ExportGalleryImage(sourcePath string, opts GalleryExportOptions) (GalleryExportResult, error) {
+	opts = normalizeGalleryExportOptions(opts)
 	res, data, err := encodeGalleryExport(sourcePath, opts)
 	if err != nil {
 		return GalleryExportResult{}, err
@@ -136,7 +137,11 @@ func encodeGalleryExport(sourcePath string, opts GalleryExportOptions) (GalleryE
 		}
 		scaled := resizeMaxLongEdge(img, maxEdge)
 		nomW, nomH = scaled.Bounds().Dx(), scaled.Bounds().Dy()
-		if nominal, _, nomErr := encodeJPEG(scaled, jpegQualityHigh); nomErr == nil {
+		if opts.Format == "png" {
+			if nominal, _, nomErr := encodePNG(scaled); nomErr == nil {
+				unadjusted = int64(len(nominal))
+			}
+		} else if nominal, _, nomErr := encodeJPEG(scaled, jpegQualityHigh); nomErr == nil {
 			unadjusted = int64(len(nominal))
 		}
 	}
@@ -258,7 +263,7 @@ func encodeWithSizeAndQualityLoop(img image.Image, opts GalleryExportOptions, st
 		target = XExportTargetBytes
 	}
 	edge := startMaxEdge
-	if edge < minExportLongEdge {
+	if edge < minExportLongEdge && (opts.AutoMode || startMaxEdge <= 0) {
 		edge = minExportLongEdge
 	}
 	for edge >= minExportLongEdge {
@@ -404,11 +409,7 @@ func longEdgePixels(img image.Image) int {
 
 func resolveExportOutputDir(sourcePath, override string) (string, error) {
 	if strings.TrimSpace(override) != "" {
-		abs, err := filepath.Abs(filepath.Clean(override))
-		if err != nil {
-			return "", err
-		}
-		return abs, nil
+		return "", fmt.Errorf("custom output dir is not supported")
 	}
 	parent := filepath.Dir(filepath.Clean(sourcePath))
 	return filepath.Join(parent, galleryExportSubdir), nil
@@ -428,14 +429,32 @@ func exportBaseName(sourcePath string) string {
 }
 
 func uniqueExportPath(dir, base, ext string) (string, error) {
-	candidate := filepath.Join(dir, base+ext)
-	if _, err := os.Stat(candidate); os.IsNotExist(err) {
+	tryReserve := func(candidate string) (string, error) {
+		f, err := os.OpenFile(candidate, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if err != nil {
+			if os.IsExist(err) {
+				return "", os.ErrExist
+			}
+			return "", fmt.Errorf("reserve export path: %w", err)
+		}
+		if closeErr := f.Close(); closeErr != nil {
+			_ = os.Remove(candidate)
+			return "", fmt.Errorf("reserve export path: %w", closeErr)
+		}
 		return candidate, nil
+	}
+	candidate := filepath.Join(dir, base+ext)
+	if p, err := tryReserve(candidate); err == nil {
+		return p, nil
+	} else if !os.IsExist(err) {
+		return "", err
 	}
 	for i := 1; i < 10_000; i++ {
 		candidate = filepath.Join(dir, fmt.Sprintf("%s_%d%s", base, i, ext))
-		if _, err := os.Stat(candidate); os.IsNotExist(err) {
-			return candidate, nil
+		if p, err := tryReserve(candidate); err == nil {
+			return p, nil
+		} else if !os.IsExist(err) {
+			return "", err
 		}
 	}
 	return "", fmt.Errorf("could not allocate unique export file name")

@@ -18,6 +18,36 @@ async function openExportDialog(page: import("@playwright/test").Page) {
   await expect(page.getByTestId("gallery-export-dialog")).toBeVisible();
 }
 
+const CROP_ALIGN_TOL_PX = 1;
+
+async function assertCropMatchesImageFit(
+  page: import("@playwright/test").Page,
+  mode: "full" | "1:1-max",
+) {
+  const fit = page.getByTestId("gallery-export-preview-img-fit");
+  const crop = page.getByTestId("gallery-export-crop-box");
+  await expect(fit).toBeVisible();
+  await expect(crop).toBeVisible();
+  const fb = await fit.boundingBox();
+  const cb = await crop.boundingBox();
+  expect(fb && cb).toBeTruthy();
+  if (!fb || !cb) return;
+  const close = (a: number, b: number) => Math.abs(a - b) <= CROP_ALIGN_TOL_PX;
+  if (mode === "full") {
+    expect(close(fb.x, cb.x)).toBe(true);
+    expect(close(fb.y, cb.y)).toBe(true);
+    expect(close(fb.width, cb.width)).toBe(true);
+    expect(close(fb.height, cb.height)).toBe(true);
+  } else {
+    expect(close(fb.y, cb.y)).toBe(true);
+    expect(close(fb.y + fb.height, cb.y + cb.height)).toBe(true);
+    expect(close(fb.height, cb.height)).toBe(true);
+    expect(Math.abs(cb.width - cb.height)).toBeLessThanOrEqual(
+      CROP_ALIGN_TOL_PX,
+    );
+  }
+}
+
 async function assertFooterInViewport(page: import("@playwright/test").Page) {
   const cancel = page.getByTestId("gallery-export-cancel");
   const submit = page.getByTestId("gallery-export-submit");
@@ -237,6 +267,25 @@ test.describe("Gallery export dialog", () => {
     expect(scrollAfter).toBe(scrollBefore);
     await page.screenshot({
       path: "/opt/cursor/artifacts/export-dialog-1280-crop-focused.png",
+      fullPage: false,
+    });
+  });
+
+  test("1280 crop box aligns with rendered image at max crop", async ({
+    page,
+  }) => {
+    await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
+    await page.setViewportSize(VIEWPORT_1280);
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    await page.getByTestId("gallery-export-ratio-16:9").click();
+    await page.waitForTimeout(250);
+    await assertCropMatchesImageFit(page, "full");
+    await page.getByTestId("gallery-export-ratio-1:1").click();
+    await page.waitForTimeout(250);
+    await assertCropMatchesImageFit(page, "1:1-max");
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/export-dialog-1280-crop-alignment.png",
       fullPage: false,
     });
   });

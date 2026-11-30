@@ -72,3 +72,33 @@ export function cropMaskPercentages(
     "--crop-h": pct(box.height, containerH),
   };
 }
+
+/** Mask clip coords relative to the rendered image box (not the outer stack). */
+export function cropMaskPercentagesInFit(
+  crop: ScreenshotExportCropDTO,
+  layout: LetterboxedPreviewLayout,
+): Record<string, string> {
+  const { scale, displayW, displayH } = layout;
+  if (displayW <= 0 || displayH <= 0) return {};
+  const pct = (v: number, total: number) => `${(v / total) * 100}%`;
+  return {
+    "--crop-x": pct(crop.x * scale, displayW),
+    "--crop-y": pct(crop.y * scale, displayH),
+    "--crop-w": pct(crop.width * scale, displayW),
+    "--crop-h": pct(crop.height * scale, displayH),
+  };
+}
+
+export function imageFitBoxStyle(
+  layout: LetterboxedPreviewLayout,
+): Record<string, string> {
+  if (layout.displayW <= 0 || layout.displayH <= 0) {
+    return { visibility: "hidden", width: "0", height: "0" };
+  }
+  return {
+    left: `${layout.offsetX}px`,
+    top: `${layout.offsetY}px`,
+    width: `${layout.displayW}px`,
+    height: `${layout.displayH}px`,
+  };
+}

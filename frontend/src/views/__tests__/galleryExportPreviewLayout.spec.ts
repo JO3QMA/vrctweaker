@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  cropMaskPercentages,
+  cropMaskPercentagesInFit,
   cropOverlayPx,
+  imageFitBoxStyle,
   letterboxedImageLayout,
 } from "../galleryExportPreviewLayout";
 
@@ -29,13 +30,32 @@ describe("galleryExportPreviewLayout", () => {
     expect(crop.top).toBeCloseTo(0, 5);
   });
 
-  it("emits mask percentages inside container", () => {
+  it("emits mask percentages relative to rendered image box", () => {
     const layout = letterboxedImageLayout(800, 450, 1920, 1080);
-    const vars = cropMaskPercentages(
+    const vars = cropMaskPercentagesInFit(
       { x: 960, y: 540, width: 480, height: 270 },
       layout,
     );
     expect(vars["--crop-x"]).toMatch(/%$/);
     expect(parseFloat(vars["--crop-w"]!)).toBeGreaterThan(0);
+  });
+
+  it("positions image fit box inside letterbox offsets", () => {
+    const layout = letterboxedImageLayout(640, 360, 1080, 1920);
+    const style = imageFitBoxStyle(layout);
+    expect(parseFloat(style.left!)).toBeGreaterThan(0);
+    expect(parseFloat(style.top!)).toBeCloseTo(0, 5);
+    expect(parseFloat(style.width!)).toBeLessThan(640);
+    expect(parseFloat(style.height!)).toBeCloseTo(360, 1);
+  });
+
+  it("full-frame crop overlay matches image fit for 16:9 source", () => {
+    const layout = letterboxedImageLayout(640, 360, 1920, 1080);
+    const crop = { x: 0, y: 0, width: 1920, height: 1080 };
+    const box = cropOverlayPx(crop, layout);
+    expect(box.left).toBeCloseTo(layout.offsetX, 5);
+    expect(box.top).toBeCloseTo(layout.offsetY, 5);
+    expect(box.width).toBeCloseTo(layout.displayW, 1);
+    expect(box.height).toBeCloseTo(layout.displayH, 1);
   });
 });

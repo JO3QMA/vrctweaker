@@ -26,7 +26,10 @@ func (a *App) resolveScreenshotExportPath(id string) (string, error) {
 	path := filepath.Clean(s.FilePath)
 	root := a.resolveVRChatPictureWatchRoot()
 	prefix := media.PictureFolderPathPrefix(root)
-	if prefix != "" && !strings.HasPrefix(filepath.ToSlash(path), filepath.ToSlash(prefix)) {
+	if prefix == "" {
+		return "", fmt.Errorf("gallery scope is unresolved")
+	}
+	if !strings.HasPrefix(filepath.ToSlash(path), filepath.ToSlash(prefix)) {
 		return "", fmt.Errorf("screenshot is out of gallery scope")
 	}
 	info, err := os.Stat(path)

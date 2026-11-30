@@ -23,25 +23,28 @@
             role="presentation"
             data-testid="gallery-export-preview"
           >
-            <div
-              ref="previewStackRef"
-              class="gallery-export-preview-img-stack"
-              :style="previewFrameStyle"
-            >
-              <img
-                v-if="previewDisplaySrc"
-                :src="previewDisplaySrc"
-                alt=""
-                class="gallery-export-preview-img"
-                data-testid="gallery-export-preview-img"
-                draggable="false"
-                @load="onPreviewImgLoad"
-              />
+            <div ref="previewStackRef" class="gallery-export-preview-img-stack">
               <div
-                v-if="showCropOverlay"
-                class="gallery-export-crop-mask"
-                aria-hidden="true"
-              />
+                v-if="previewDisplaySrc"
+                class="gallery-export-preview-img-fit"
+                :style="imageFitStyle"
+                data-testid="gallery-export-preview-img-fit"
+              >
+                <img
+                  :src="previewDisplaySrc"
+                  alt=""
+                  class="gallery-export-preview-img"
+                  data-testid="gallery-export-preview-img"
+                  draggable="false"
+                  @load="onPreviewImgLoad"
+                />
+                <div
+                  v-if="showCropOverlay"
+                  class="gallery-export-crop-mask"
+                  :style="cropMaskStyle"
+                  aria-hidden="true"
+                />
+              </div>
               <div
                 v-if="showCropOverlay"
                 ref="cropBoxRef"
@@ -181,8 +184,9 @@ import {
 } from "../views/galleryExportTypes";
 import { Z_INDEX_TOAST } from "../constants/elementPlusStack";
 import {
-  cropMaskPercentages,
+  cropMaskPercentagesInFit,
   cropOverlayPx,
+  imageFitBoxStyle,
   letterboxedImageLayout,
 } from "../views/galleryExportPreviewLayout";
 
@@ -247,7 +251,7 @@ let dragState:
 let enterKeyHandler: ((e: KeyboardEvent) => void) | null = null;
 
 const showCropOverlay = computed(
-  () => form.cropRatio !== "original" && sourceW.value > 0,
+  () => form.cropRatio !== "original" && sourceW.value > 0 && sourceH.value > 0,
 );
 
 const previewLayout = computed(() =>
@@ -261,11 +265,11 @@ const previewLayout = computed(() =>
 
 const previewScale = computed(() => previewLayout.value.scale || 1);
 
-const previewFrameStyle = computed(() => {
-  if (!showCropOverlay.value || sourceW.value <= 0 || sourceH.value <= 0) {
-    return {};
-  }
-  return cropMaskPercentages(form.crop, previewLayout.value);
+const imageFitStyle = computed(() => imageFitBoxStyle(previewLayout.value));
+
+const cropMaskStyle = computed(() => {
+  if (!showCropOverlay.value) return {};
+  return cropMaskPercentagesInFit(form.crop, previewLayout.value);
 });
 
 const cropOverlayStyle = computed(() => {
@@ -708,16 +712,24 @@ onBeforeUnmount(() => {
   height: calc(100% - 16px);
   margin: 8px;
   overflow: visible;
+  background: transparent;
+}
+
+.gallery-export-preview-img-fit {
+  position: absolute;
+  overflow: visible;
   background: #141c28;
 }
 
 .gallery-export-preview-img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: fill;
   display: block;
   user-select: none;
   pointer-events: none;
+  vertical-align: top;
+  background: transparent;
 }
 
 .gallery-export-crop-mask {
@@ -889,12 +901,17 @@ onBeforeUnmount(() => {
     justify-content: center;
   }
 
+  .gallery-export-preview-img-fit {
+    position: relative;
+    max-height: 40vh;
+  }
+
   .gallery-export-preview-img {
     max-height: 40vh;
     max-width: 100%;
-    width: auto;
-    height: auto;
-    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
   }
 
   .gallery-export-settings {
