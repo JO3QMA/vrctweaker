@@ -512,6 +512,24 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
           ),
         OpenScreenshotExternally: () => Promise.resolve(),
         RevealScreenshotInFileManager: () => Promise.resolve(),
+        GetScreenshotImageDimensions: () =>
+          Promise.resolve({ width: 1920, height: 1080 }),
+        EstimateScreenshotExport: (_id, _opts) =>
+          Promise.resolve({
+            width: 1920,
+            height: 1080,
+            byteSize: 800_000,
+            jpegQuality: 85,
+          }),
+        ExportScreenshotForSharing: (_id, _opts) =>
+          Promise.resolve({
+            outputPath: "/tmp/vrctweaker-exports/mock_export.jpg",
+            width: 1920,
+            height: 1080,
+            byteSize: 800_000,
+            jpegQuality: 85,
+          }),
+        RevealExportedFile: () => Promise.resolve(),
         ScanScreenshotDir: function() {
           return Promise.resolve(0).then(function(count) {
             setTimeout(function() {

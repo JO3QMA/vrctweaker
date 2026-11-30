@@ -293,6 +293,15 @@
         >
           {{ t("gallery.openFolder") }}
         </VtButton>
+        <VtButton
+          variant="secondary"
+          class="detail-panel-action-btn"
+          data-testid="gallery-detail-export"
+          :aria-label="t('gallery.export')"
+          @click="onExportClick"
+        >
+          {{ t("gallery.export") }}
+        </VtButton>
         <VtAlert
           v-if="joinError"
           variant="danger"
@@ -302,6 +311,7 @@
         <VtButton
           variant="primary"
           class="detail-panel-action-btn detail-panel-action-btn--last"
+          data-testid="gallery-detail-join"
           :disabled="!canJoin"
           :title="joinButtonTitle"
           @click="onJoin"
@@ -310,6 +320,8 @@
         </VtButton>
       </el-card>
     </div>
+
+    <GalleryExportDialog v-model="exportDialogOpen" :screenshot="selected" />
   </div>
 </template>
 
@@ -320,6 +332,7 @@ import VtAlert from "../components/VtAlert.vue";
 import VtButton from "../components/VtButton.vue";
 import VtIcon from "../components/VtIcon.vue";
 import VrcInstanceKeyLabel from "../components/VrcInstanceKeyLabel.vue";
+import GalleryExportDialog from "../components/GalleryExportDialog.vue";
 import {
   ref,
   onMounted,
@@ -355,6 +368,8 @@ import {
 import { formatEncounteredAt } from "../utils/formatEncounteredAt";
 import { navigateToUserProfile } from "../utils/userProfileNavigation";
 import { appLocaleToBcp47 } from "../i18n";
+import { showToast } from "../utils/showToast";
+import { galleryExportWithin8KCap } from "./galleryExport8KCap";
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -385,6 +400,7 @@ const transparentPixelDataUrl =
 
 const list = ref<ScreenshotDTO[]>([]);
 const selected = ref<ScreenshotDTO | null>(null);
+const exportDialogOpen = ref(false);
 const loading = ref(false);
 const scanning = ref(false);
 const scanProgress = ref<ScanProgressPayload | null>(null);
@@ -1155,6 +1171,30 @@ async function openParticipantProfile(
 }
 
 const joinError = ref<string | null>(null);
+
+let exportClickInFlight = false;
+
+async function onExportClick(): Promise<void> {
+  const shot = selected.value;
+  if (!shot || exportClickInFlight) return;
+  exportClickInFlight = true;
+  try {
+    const dims = await App.getScreenshotImageDimensions(shot.id);
+    if (selected.value?.id !== shot.id) return;
+    if (!galleryExportWithin8KCap(dims.width, dims.height)) {
+      showToast.error(
+        t("gallery.exportOver8KCap", { w: dims.width, h: dims.height }),
+      );
+      return;
+    }
+    if (selected.value?.id !== shot.id) return;
+    exportDialogOpen.value = true;
+  } catch {
+    showToast.error(t("gallery.exportFailed"));
+  } finally {
+    exportClickInFlight = false;
+  }
+}
 
 async function onJoin(): Promise<void> {
   if (!canJoin.value || !selected.value) return;

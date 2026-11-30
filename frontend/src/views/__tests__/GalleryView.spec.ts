@@ -42,7 +42,11 @@ const {
   mockScreenshotThumbnailDataURL,
   mockOpenScreenshotExternally,
   mockRevealScreenshotInFileManager,
+  mockGetScreenshotImageDimensions,
+  mockEstimateScreenshotExport,
+  mockExportScreenshotForSharing,
   mockNavigateToUserProfile,
+  mockShowToastError,
 } = vi.hoisted(() => ({
   mockScreenshots: vi.fn(),
   mockSearchScreenshots: vi.fn(),
@@ -54,7 +58,19 @@ const {
   mockScreenshotThumbnailDataURL: vi.fn(),
   mockOpenScreenshotExternally: vi.fn(),
   mockRevealScreenshotInFileManager: vi.fn(),
+  mockGetScreenshotImageDimensions: vi.fn(),
+  mockEstimateScreenshotExport: vi.fn(),
+  mockExportScreenshotForSharing: vi.fn(),
   mockNavigateToUserProfile: vi.fn().mockResolvedValue(undefined),
+  mockShowToastError: vi.fn(),
+}));
+
+vi.mock("../../utils/showToast", () => ({
+  showToast: {
+    error: mockShowToastError,
+    success: vi.fn(),
+    warning: vi.fn(),
+  },
 }));
 
 vi.mock("vue-router", () => ({
@@ -81,6 +97,11 @@ vi.mock("../../wails/app", async (importOriginal) => {
       screenshotThumbnailDataURL: mockScreenshotThumbnailDataURL,
       openScreenshotExternally: mockOpenScreenshotExternally,
       revealScreenshotInFileManager: mockRevealScreenshotInFileManager,
+      getScreenshotImageDimensions: mockGetScreenshotImageDimensions,
+      estimateScreenshotExport: mockEstimateScreenshotExport,
+      exportScreenshotForSharing: mockExportScreenshotForSharing,
+      revealExportedFile: vi.fn(),
+      openDirectoryDialog: vi.fn().mockResolvedValue(""),
     },
   };
 });
@@ -154,6 +175,23 @@ describe("GalleryView", () => {
     );
     mockOpenScreenshotExternally.mockResolvedValue(undefined);
     mockRevealScreenshotInFileManager.mockResolvedValue(undefined);
+    mockGetScreenshotImageDimensions.mockResolvedValue({
+      width: 1920,
+      height: 1080,
+    });
+    mockEstimateScreenshotExport.mockResolvedValue({
+      width: 1920,
+      height: 1080,
+      byteSize: 500_000,
+      jpegQuality: 85,
+    });
+    mockExportScreenshotForSharing.mockResolvedValue({
+      outputPath: "C:/VRChat/vrctweaker-exports/shot_export.jpg",
+      width: 1920,
+      height: 1080,
+      byteSize: 500_000,
+      jpegQuality: 85,
+    });
   });
 
   afterEach(() => {
@@ -905,5 +943,28 @@ describe("GalleryView", () => {
       pruneSpy.mockRestore();
       vi.useRealTimers();
     }
+  });
+
+  it("shows over-8K toast and does not open export dialog", async () => {
+    mockGetScreenshotImageDimensions.mockResolvedValue({
+      width: 8000,
+      height: 8000,
+    });
+    const wrapper = mount(GalleryView, { attachTo: host });
+    await flushPromises();
+    await flushPromises();
+
+    await wrapper.find(".grid-item").trigger("click");
+    await flushPromises();
+
+    const exportBtn = wrapper.find("[data-testid='gallery-detail-export']");
+    await exportBtn.trigger("click");
+    await flushPromises();
+
+    expect(mockGetScreenshotImageDimensions).toHaveBeenCalled();
+    expect(mockShowToastError).toHaveBeenCalled();
+    expect(wrapper.find("[data-testid='gallery-export-dialog']").exists()).toBe(
+      false,
+    );
   });
 });

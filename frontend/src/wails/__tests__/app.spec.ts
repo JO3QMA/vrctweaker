@@ -54,6 +54,33 @@ describe("isWailsRuntime", () => {
   });
 });
 
+describe("gallery export fallbacks", () => {
+  let prevGo: typeof window.go;
+
+  beforeEach(() => {
+    prevGo = window.go;
+    window.go = undefined;
+  });
+
+  afterEach(() => {
+    window.go = prevGo;
+  });
+
+  it("estimateScreenshotExport fallback includes banner fields", async () => {
+    const res = await App.estimateScreenshotExport("id", {
+      format: "jpeg",
+      maxLongEdge: 0,
+      jpegQuality: 0,
+      autoMode: true,
+      targetMaxBytes: 5_000_000,
+    });
+    expect(res.unadjustedByteSize).toBe(0);
+    expect(res.autoReducedQuality).toBe(false);
+    expect(res.autoReducedLongEdge).toBe(false);
+    expect(res.outputPath).toBe("");
+  });
+});
+
 describe("callApp", () => {
   let mockBindings: ReturnType<typeof mockWithProbe>;
   let prevGo: typeof window.go;
