@@ -251,11 +251,3 @@ func enrichResultFromRow(row *media.ScreenshotEnrichment) *EnrichScreenshotResul
 func trimID(id string) string {
 	return strings.TrimSpace(id)
 }
-
-// GetScreenshotEnrichment returns persisted enrichment for UI.
-func (uc *MediaUseCase) GetScreenshotEnrichment(ctx context.Context, screenshotID string) (*media.ScreenshotEnrichment, error) {
-	if uc.enrichment == nil {
-		return nil, nil
-	}
-	return uc.enrichment.GetByScreenshotID(ctx, trimID(screenshotID))
-}

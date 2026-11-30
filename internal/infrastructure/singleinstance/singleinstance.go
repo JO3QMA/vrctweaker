@@ -29,11 +29,6 @@ type Guard struct {
 	platform    platformGuard
 }
 
-// New returns a Guard using the default application identifier.
-func New() *Guard {
-	return NewNamed(defaultName)
-}
-
 // NewWithWindowTitle returns a Guard and stores the window title for platform fallbacks.
 func NewWithWindowTitle(windowTitle string) *Guard {
 	return NewNamedWithWindowTitle(defaultName, windowTitle)
