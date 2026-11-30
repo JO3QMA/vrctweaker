@@ -1180,12 +1180,14 @@ async function onExportClick(): Promise<void> {
   exportClickInFlight = true;
   try {
     const dims = await App.getScreenshotImageDimensions(shot.id);
+    if (selected.value?.id !== shot.id) return;
     if (!galleryExportWithin8KCap(dims.width, dims.height)) {
       showToast.error(
         t("gallery.exportOver8KCap", { w: dims.width, h: dims.height }),
       );
       return;
     }
+    if (selected.value?.id !== shot.id) return;
     exportDialogOpen.value = true;
   } catch {
     showToast.error(t("gallery.exportFailed"));

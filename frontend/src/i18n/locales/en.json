@@ -327,6 +327,7 @@
     "exportTimelineHint": "Aspect ratios from 2:1 to 3:4 display without cropping on the X timeline",
     "exportRatio916Warn": "9:16 is outside the range; top and bottom may be cropped on the timeline",
     "exportFailed": "Export failed",
+    "exportOpenFolderFailed": "Could not open the folder",
     "exportPreviewAlt": "Resize & crop preview",
     "exportPreviewMoveHint": "Drag the frame, arrow keys to move, Shift+arrows to resize",
     "exportNoOverwrite": "The original image is never overwritten; a new file is saved",

@@ -327,6 +327,7 @@
     "exportTimelineHint": "2:1至3:4宽高比在时间线上可完整显示",
     "exportRatio916Warn": "9:16超出范围，时间线上可能裁切上下",
     "exportFailed": "导出失败",
+    "exportOpenFolderFailed": "无法打开文件夹",
     "exportPreviewAlt": "调整大小与裁剪预览",
     "exportPreviewMoveHint": "拖动框或使用方向键移动",
     "exportNoOverwrite": "不会覆盖原图，将以新文件名保存",

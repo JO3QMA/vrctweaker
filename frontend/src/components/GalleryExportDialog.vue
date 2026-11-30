@@ -6,6 +6,7 @@
     width="min(1080px, 96vw)"
     destroy-on-close
     :close-on-click-modal="false"
+    :close-on-press-escape="!exporting"
     data-testid="gallery-export-dialog"
     @closed="onClosed"
   >
@@ -240,6 +241,7 @@ const previewStackRef = ref<HTMLElement | null>(null);
 let estimateTimer: ReturnType<typeof setTimeout> | null = null;
 let previewResizeObserver: ResizeObserver | null = null;
 let estimateGen = 0;
+let dialogLoadGen = 0;
 let estimateInFlight: Promise<void> | null = null;
 let dragState:
   | {
@@ -331,7 +333,7 @@ function showExportSuccessToast(outputPath: string) {
           "data-testid": "gallery-export-toast-open-folder",
           onClick: () => {
             void App.revealExportedFile(outputPath).catch(() => {
-              showToast.error(t("gallery.exportFailed"));
+              showToast.error(t("gallery.exportOpenFolderFailed"));
             });
           },
         },
@@ -348,7 +350,12 @@ function onPreviewImgLoad() {
   void loadHiResPreview();
 }
 
+function dialogLoadStillCurrent(gen: number, shotId: string): boolean {
+  return gen === dialogLoadGen && props.screenshot?.id === shotId;
+}
+
 async function loadDialogData() {
+  const gen = ++dialogLoadGen;
   loadError.value = null;
   estimate.value = null;
   estimateAttempted.value = false;
@@ -361,21 +368,27 @@ async function loadDialogData() {
   previewFrameH.value = 0;
   const shot = props.screenshot;
   if (!shot) {
+    if (gen !== dialogLoadGen) return;
     loadError.value = t("gallery.exportFailed");
     return;
   }
+  const shotId = shot.id;
   try {
-    const dims = await App.getScreenshotImageDimensions(shot.id);
+    const dims = await App.getScreenshotImageDimensions(shotId);
+    if (!dialogLoadStillCurrent(gen, shotId)) return;
     sourceW.value = dims.width;
     sourceH.value = dims.height;
     Object.assign(form, defaultGalleryExportForm(dims.width, dims.height));
-    previewPlaceholderSrc.value = await App.screenshotThumbnailDataURL(shot.id);
+    previewPlaceholderSrc.value = await App.screenshotThumbnailDataURL(shotId);
+    if (!dialogLoadStillCurrent(gen, shotId)) return;
     scheduleEstimate();
     await nextTick();
+    if (!dialogLoadStillCurrent(gen, shotId)) return;
     syncPreviewFrameSize();
     attachPreviewResizeObserver();
     cropBoxRef.value?.focus();
   } catch {
+    if (!dialogLoadStillCurrent(gen, shotId)) return;
     loadError.value = t("gallery.exportFailed");
   }
 }
@@ -637,6 +650,7 @@ function onClosed() {
   if (estimateTimer) clearTimeout(estimateTimer);
   estimateTimer = null;
   estimateGen++;
+  dialogLoadGen++;
   estimating.value = false;
   exporting.value = false;
   estimateInFlight = null;
