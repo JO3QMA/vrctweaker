@@ -183,7 +183,6 @@ import {
   type GalleryExportFormState,
   type GalleryExportPreset,
 } from "../views/galleryExportTypes";
-import { Z_INDEX_TOAST } from "../constants/elementPlusStack";
 import {
   cropMaskPercentagesInFit,
   cropOverlayPx,
@@ -339,7 +338,6 @@ function showExportSuccessToast(outputPath: string) {
         label,
       ),
     ]),
-    zIndex: Z_INDEX_TOAST,
     duration: 8000,
     showClose: true,
   });
