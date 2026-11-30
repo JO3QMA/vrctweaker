@@ -29,24 +29,30 @@ function jpegDataUrl(fileName: string): string {
   return `data:image/jpeg;base64,${buf.toString("base64")}`;
 }
 
-export const GALLERY_EXPORT_OK_THUMB = jpegDataUrl("ok-1920x1080.jpg");
+export const GALLERY_EXPORT_OK_THUMB = jpegDataUrl("ok-1920x1080-thumb.jpg");
+export const GALLERY_EXPORT_OK_PREVIEW = jpegDataUrl("ok-1920x1080.jpg");
 export const GALLERY_EXPORT_OVER_THUMB = jpegDataUrl("over-3840x2160.jpg");
+export const GALLERY_EXPORT_OVER_PREVIEW = jpegDataUrl("over-3840x2160.jpg");
 
 /** Browser init script: wire mock Wails export APIs to Go-derived fixture estimates. */
 export function galleryExportFixtureInitScript(
   mode: "ok1920" | "over3840",
-  opts?: { estimateDelayMs?: number },
+  opts?: { estimateDelayMs?: number; thumbOnlyPreview?: boolean },
 ): string {
   const delay = opts?.estimateDelayMs ?? 0;
+  const thumbOnlyPreview = opts?.thumbOnlyPreview ?? false;
   const dims =
     mode === "ok1920"
       ? { width: 1920, height: 1080 }
       : { width: 3840, height: 2160 };
   const thumb =
     mode === "ok1920" ? GALLERY_EXPORT_OK_THUMB : GALLERY_EXPORT_OVER_THUMB;
+  const preview =
+    mode === "ok1920" ? GALLERY_EXPORT_OK_PREVIEW : GALLERY_EXPORT_OVER_PREVIEW;
   const estimate = GALLERY_EXPORT_E2E_ESTIMATES[mode];
   const dimsJson = JSON.stringify(dims);
   const thumbJson = JSON.stringify(thumb);
+  const previewJson = JSON.stringify(preview);
   const estimateJson = JSON.stringify(estimate);
 
   return `(() => {
@@ -54,10 +60,15 @@ export function galleryExportFixtureInitScript(
     if (!app) return;
     const dims = ${dimsJson};
     const thumb = ${thumbJson};
+    const preview = ${previewJson};
+    const thumbOnlyPreview = ${thumbOnlyPreview};
     const estimate = ${estimateJson};
     app.GetScreenshotImageDimensions = () => Promise.resolve(dims);
     app.ScreenshotThumbnailDataURL = () => Promise.resolve(thumb);
-    app.ScreenshotExportPreviewDataURL = () => Promise.resolve(thumb);
+    app.ScreenshotExportPreviewDataURL = () => {
+      if (thumbOnlyPreview) return new Promise(() => {});
+      return Promise.resolve(preview);
+    };
     const estimateDelay = ${delay};
     app.EstimateScreenshotExport = (_id, opts) => {
       const run = () => {

@@ -109,7 +109,6 @@
       }}</span>
       <div
         class="gallery-export-readout text-body-sm"
-        :class="{ 'gallery-export-readout--dim': estimating && qualityValue }"
         data-testid="gallery-export-quality-readout"
       >
         {{
@@ -154,7 +153,9 @@
           class="gallery-export-result-px text-body-sm"
           data-testid="gallery-export-result-dims"
         >
-          {{ sourceW }}×{{ sourceH }} → {{ resultWidth }}×{{ resultHeight }}
+          {{ sourceW }}×{{ sourceH }} → {{ projected.width }}×{{
+            projected.height
+          }}
         </p>
         <p
           v-if="estimate"
@@ -280,16 +281,6 @@ const projected = computed(() =>
   ),
 );
 
-const resultWidth = computed(() => {
-  if (props.estimating && props.estimate) return props.estimate.width;
-  return projected.value.width;
-});
-
-const resultHeight = computed(() => {
-  if (props.estimating && props.estimate) return props.estimate.height;
-  return projected.value.height;
-});
-
 const qualityValue = computed(() => {
   if (props.form.preset === "x" && props.estimate?.jpegQuality) {
     return props.estimate.jpegQuality;
@@ -349,15 +340,10 @@ function onFormatChange(v: string) {
   min-height: 0;
 }
 
-.gallery-export-result-field--x .gallery-export-over-banner-slot {
-  min-height: 52px;
-}
-
 .gallery-export-result {
   min-height: 2.75rem;
 }
 
-.gallery-export-result--estimating .gallery-export-result-px,
 .gallery-export-result--estimating .gallery-export-result-size {
   opacity: 0.5;
 }

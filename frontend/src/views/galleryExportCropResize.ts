@@ -52,50 +52,57 @@ export function resizeCropByHandle(
   cropRatio: GalleryExportCropRatio,
 ): ScreenshotExportCropDTO {
   const aspect = cropRatio === "free" ? null : cropAspectRatio(cropRatio);
-  let { x, y, width, height } = crop;
+  let proposedW = crop.width;
+  let proposedH = crop.height;
+  let x = crop.x;
+  let y = crop.y;
 
   if (handle === "se") {
-    width += deltaX;
-    height += deltaY;
+    proposedW += deltaX;
+    proposedH += deltaY;
   } else if (handle === "sw") {
     x += deltaX;
-    width -= deltaX;
-    height += deltaY;
+    proposedW -= deltaX;
+    proposedH += deltaY;
   } else if (handle === "ne") {
     y += deltaY;
-    width += deltaX;
-    height -= deltaY;
+    proposedW += deltaX;
+    proposedH -= deltaY;
   } else if (handle === "nw") {
     x += deltaX;
     y += deltaY;
-    width -= deltaX;
-    height -= deltaY;
+    proposedW -= deltaX;
+    proposedH -= deltaY;
   } else if (handle === "e") {
-    width += deltaX;
+    proposedW += deltaX;
   } else if (handle === "w") {
     x += deltaX;
-    width -= deltaX;
+    proposedW -= deltaX;
   } else if (handle === "s") {
-    height += deltaY;
+    proposedH += deltaY;
   } else if (handle === "n") {
     y += deltaY;
-    height -= deltaY;
+    proposedH -= deltaY;
   }
 
   if (aspect != null && isCornerHandle(handle)) {
-    const anchored = applyFixedAspectFromHandle(
-      { x, y, width, height },
-      handle,
-      aspect,
+    return fitFixedAspectResize(
       crop,
+      handle,
+      proposedW,
+      proposedH,
+      aspect,
+      sourceW,
+      sourceH,
     );
-    x = anchored.x;
-    y = anchored.y;
-    width = anchored.width;
-    height = anchored.height;
   }
 
-  return clampCrop({ x, y, width, height }, sourceW, sourceH, MIN_CROP_EDGE);
+  return clampCrop(
+    { x, y, width: proposedW, height: proposedH },
+    sourceW,
+    sourceH,
+    MIN_CROP_EDGE,
+  );
 }
 
 function isCornerHandle(handle: CropResizeHandle): boolean {
@@ -104,25 +111,109 @@ function isCornerHandle(handle: CropResizeHandle): boolean {
   );
 }
 
-function applyFixedAspectFromHandle(
-  proposed: ScreenshotExportCropDTO,
-  handle: CropResizeHandle,
-  aspect: number,
+function fitFixedAspectResize(
   original: ScreenshotExportCropDTO,
+  handle: CropResizeHandle,
+  proposedW: number,
+  proposedH: number,
+  aspect: number,
+  sourceW: number,
+  sourceH: number,
 ): ScreenshotExportCropDTO {
-  const anchor = anchorForHandle(handle, original);
-  let width = Math.abs(proposed.width);
-  let height = Math.abs(proposed.height);
-  const dw = Math.abs(proposed.width - original.width);
-  const dh = Math.abs(proposed.height - original.height);
+  let width = Math.max(MIN_CROP_EDGE, Math.abs(proposedW));
+  let height = Math.max(MIN_CROP_EDGE, Math.abs(proposedH));
+  const dw = Math.abs(proposedW - original.width);
+  const dh = Math.abs(proposedH - original.height);
   if (dw >= dh) {
-    width = Math.max(MIN_CROP_EDGE, Math.round(width));
     height = Math.max(MIN_CROP_EDGE, Math.round(width / aspect));
   } else {
-    height = Math.max(MIN_CROP_EDGE, Math.round(height));
     width = Math.max(MIN_CROP_EDGE, Math.round(height * aspect));
   }
-  return rectFromAnchor(handle, anchor, width, height);
+  const anchor = anchorForHandle(handle, original);
+  return constrainFixedAspect(
+    rectFromAnchor(handle, anchor, width, height),
+    handle,
+    aspect,
+    sourceW,
+    sourceH,
+  );
+}
+
+/** Shrink rect to fit inside source while keeping aspect (limiting axis). */
+export function constrainFixedAspect(
+  crop: ScreenshotExportCropDTO,
+  handle: CropResizeHandle,
+  aspect: number,
+  sourceW: number,
+  sourceH: number,
+): ScreenshotExportCropDTO {
+  let x = crop.x;
+  let y = crop.y;
+  let width = Math.max(MIN_CROP_EDGE, crop.width);
+  let height = Math.max(MIN_CROP_EDGE, Math.round(width / aspect));
+  if (Math.abs(width / height - aspect) > 0.02) {
+    height = Math.max(MIN_CROP_EDGE, height);
+    width = Math.max(MIN_CROP_EDGE, Math.round(height * aspect));
+  }
+
+  switch (handle) {
+    case "se": {
+      const maxW = sourceW - x;
+      const maxH = sourceH - y;
+      width = Math.min(width, maxW);
+      height = Math.round(width / aspect);
+      if (height > maxH) {
+        height = maxH;
+        width = Math.round(height * aspect);
+      }
+      break;
+    }
+    case "nw": {
+      const brX = x + width;
+      const brY = y + height;
+      width = Math.min(width, brX);
+      height = Math.round(width / aspect);
+      if (height > brY) {
+        height = brY;
+        width = Math.round(height * aspect);
+      }
+      x = brX - width;
+      y = brY - height;
+      break;
+    }
+    case "ne": {
+      const brY = y + height;
+      const maxW = sourceW - x;
+      width = Math.min(width, maxW);
+      height = Math.round(width / aspect);
+      if (height > brY) {
+        height = brY;
+        width = Math.round(height * aspect);
+      }
+      y = brY - height;
+      break;
+    }
+    case "sw": {
+      const brX = x + width;
+      const maxH = sourceH - y;
+      width = Math.min(width, brX);
+      height = Math.round(width / aspect);
+      if (height > maxH) {
+        height = maxH;
+        width = Math.round(height * aspect);
+      }
+      x = brX - width;
+      break;
+    }
+    default:
+      break;
+  }
+
+  width = Math.max(MIN_CROP_EDGE, width);
+  height = Math.max(MIN_CROP_EDGE, Math.round(width / aspect));
+  x = Math.max(0, Math.min(x, sourceW - width));
+  y = Math.max(0, Math.min(y, sourceH - height));
+  return { x, y, width, height };
 }
 
 type Anchor = { x: number; y: number };

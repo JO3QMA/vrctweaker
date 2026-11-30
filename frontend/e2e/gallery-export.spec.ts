@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, devices } from "@playwright/test";
 import { getMockWailsInitScript } from "./fixtures/mock-wails";
 import {
   galleryExportFixtureInitScript,
@@ -244,7 +244,7 @@ test.describe("Gallery export dialog", () => {
     await waitForExportDialogReady(page);
     await page.getByTestId("gallery-export-ratio-1:1").click();
     const dim = page.getByTestId("gallery-export-crop-dim");
-    const start = await dim.textContent();
+    await expect(dim).toHaveText("1080×1080");
     const handle = page.locator('[data-handle="se"]');
     const hb = await handle.boundingBox();
     expect(hb).toBeTruthy();
@@ -253,11 +253,18 @@ test.describe("Gallery export dialog", () => {
     const cy = hb.y + hb.height / 2;
     await page.mouse.move(cx, cy);
     await page.mouse.down();
-    await page.mouse.move(cx + 50, cy - 50);
+    await page.mouse.move(cx + 120, cy + 120);
     await page.mouse.up();
     await page.waitForTimeout(200);
-    const after = await dim.textContent();
-    expect(after).not.toBe(start);
+    await expect(dim).toHaveText("1080×1080");
+    const parsed = await dim.textContent();
+    const m = parsed?.match(/^(\d+)×(\d+)$/);
+    expect(m).toBeTruthy();
+    if (m) {
+      const w = Number(m[1]);
+      const h = Number(m[2]);
+      expect(w).toBe(h);
+    }
     await page.screenshot({
       path: "/opt/cursor/artifacts/export-dialog-1280-crop-1x1-enlarged.png",
       fullPage: false,
@@ -287,6 +294,151 @@ test.describe("Gallery export dialog", () => {
       path: "/opt/cursor/artifacts/export-dialog-1280-free-resize.png",
       fullPage: false,
     });
+  });
+
+  test("export waits for estimate then shows loading", async ({ page }) => {
+    await page.addInitScript(
+      galleryExportFixtureInitScript("ok1920", { estimateDelayMs: 2200 }),
+    );
+    await page.setViewportSize(VIEWPORT_1280);
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    await page.getByTestId("gallery-export-ratio-1:1").click();
+    await expect(
+      page.getByTestId("gallery-export-estimating-badge"),
+    ).toBeVisible();
+    const submit = page.getByTestId("gallery-export-submit");
+    await expect(submit).toBeEnabled();
+    await submit.click();
+    await expect
+      .poll(async () => {
+        const cls = await submit.getAttribute("class");
+        return cls?.includes("is-loading") ?? false;
+      })
+      .toBe(true);
+    await expect(page.getByTestId("gallery-export-dialog")).toBeHidden({
+      timeout: 20_000,
+    });
+  });
+
+  test("crop at top edge keeps handles visible", async ({ page }) => {
+    await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
+    await page.setViewportSize(VIEWPORT_1280);
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    await page.getByTestId("gallery-export-ratio-1:1").click();
+    const crop = page.getByTestId("gallery-export-crop-box");
+    await crop.click();
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press("ArrowUp");
+    }
+    const nw = page.locator('[data-handle="nw"]');
+    const nb = await nw.boundingBox();
+    const preview = await page
+      .getByTestId("gallery-export-preview")
+      .boundingBox();
+    expect(nb && preview).toBeTruthy();
+    if (nb && preview) {
+      expect(nb.y).toBeGreaterThanOrEqual(preview.y - 1);
+      expect(nb.y + nb.height).toBeLessThanOrEqual(
+        preview.y + preview.height + 1,
+      );
+    }
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/export-dialog-crop-top-handles.png",
+      fullPage: false,
+    });
+  });
+
+  test("sharp preview vs thumb-only comparison", async ({ browser }) => {
+    const ctxOpts = {
+      ...devices["Desktop Chrome"],
+      viewport: VIEWPORT_1280,
+      deviceScaleFactor: 2,
+    };
+    const cropRegion = async (page: import("@playwright/test").Page) => {
+      const img = page.getByTestId("gallery-export-preview-img");
+      await img.waitFor({ state: "visible" });
+      const box = await img.boundingBox();
+      expect(box).toBeTruthy();
+      if (!box) return Buffer.from("");
+      const clip = {
+        x: box.x + box.width * 0.35,
+        y: box.y + box.height * 0.22,
+        width: Math.min(140, box.width * 0.28),
+        height: Math.min(140, box.height * 0.28),
+      };
+      return await page.screenshot({ clip, type: "png" });
+    };
+
+    const sharpCtx = await browser.newContext(ctxOpts);
+    const sharpPage = await sharpCtx.newPage();
+    await sharpPage.emulateMedia({ reducedMotion: "reduce" });
+    await sharpPage.addInitScript(getMockWailsInitScript());
+    await sharpPage.addInitScript(galleryExportFixtureInitScript("ok1920"));
+    await openExportDialog(sharpPage);
+    await waitForExportDialogReady(sharpPage);
+    const img = sharpPage.getByTestId("gallery-export-preview-img");
+    await expect
+      .poll(async () => {
+        return img.evaluate((el: HTMLImageElement) => el.naturalWidth);
+      })
+      .toBeGreaterThan(500);
+    const sharpBuf = await cropRegion(sharpPage);
+    await sharpCtx.close();
+
+    const thumbCtx = await browser.newContext(ctxOpts);
+    const thumbPage = await thumbCtx.newPage();
+    await thumbPage.emulateMedia({ reducedMotion: "reduce" });
+    await thumbPage.addInitScript(getMockWailsInitScript());
+    await thumbPage.addInitScript(
+      galleryExportFixtureInitScript("ok1920", { thumbOnlyPreview: true }),
+    );
+    await openExportDialog(thumbPage);
+    await waitForExportDialogReady(thumbPage);
+    await thumbPage.waitForTimeout(400);
+    const thumbBuf = await cropRegion(thumbPage);
+    await thumbCtx.close();
+
+    const stitchPage = await browser.newPage();
+    const combined = await stitchPage.evaluate(
+      async ({ left, right }) => {
+        const load = (b64: string) =>
+          new Promise<HTMLImageElement>((resolve, reject) => {
+            const i = new Image();
+            i.onload = () => resolve(i);
+            i.onerror = reject;
+            i.src = `data:image/png;base64,${b64}`;
+          });
+        const l = await load(left);
+        const r = await load(right);
+        const h = Math.max(l.height, r.height);
+        const w = l.width + r.width + 12;
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h + 36;
+        const ctx = c.getContext("2d")!;
+        ctx.fillStyle = "#0b1018";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = "#c8d0dc";
+        ctx.font = "14px sans-serif";
+        ctx.fillText("sharp preview (hi-res)", 8, 18);
+        ctx.fillText("thumb stretched (legacy)", l.width + 20, 18);
+        ctx.drawImage(l, 0, 28);
+        ctx.drawImage(r, l.width + 12, 28);
+        return c.toDataURL("image/png").split(",")[1]!;
+      },
+      {
+        left: sharpBuf.toString("base64"),
+        right: thumbBuf.toString("base64"),
+      },
+    );
+    await stitchPage.close();
+    const fs = await import("node:fs");
+    fs.writeFileSync(
+      "/opt/cursor/artifacts/export-preview-sharp-vs-thumb-2x.png",
+      Buffer.from(combined, "base64"),
+    );
   });
 
   test("estimating state layout", async ({ page }) => {

@@ -20,64 +20,74 @@
         <div class="gallery-export-preview-stage">
           <div
             class="gallery-export-preview-frame"
-            :style="previewFrameStyle"
             role="presentation"
             data-testid="gallery-export-preview"
           >
-            <img
-              v-if="previewDisplaySrc"
-              :src="previewDisplaySrc"
-              alt=""
-              class="gallery-export-preview-img"
-              data-testid="gallery-export-preview-img"
-              draggable="false"
-              @load="onPreviewImgLoad"
-            />
             <div
-              v-if="showCropOverlay"
-              class="gallery-export-crop-mask"
-              aria-hidden="true"
-            />
-            <div
-              v-if="showCropOverlay"
-              ref="cropBoxRef"
-              class="gallery-export-crop-box"
-              :style="cropOverlayStyle"
-              tabindex="0"
-              role="application"
-              :aria-label="t('gallery.exportPreviewAlt')"
-              data-testid="gallery-export-crop-box"
-              @pointerdown.prevent="onCropBoxPointerDown"
-              @keydown="onCropKeydown"
-              @keyup="onCropKeyup"
+              class="gallery-export-preview-img-stack"
+              :style="previewFrameStyle"
             >
-              <button
-                v-for="handle in cornerHandles"
-                :key="handle"
-                type="button"
-                class="gallery-export-crop-handle"
-                :class="`gallery-export-crop-handle--${handle}`"
-                :data-handle="handle"
-                :aria-label="handle"
-                @pointerdown.stop.prevent="onHandlePointerDown(handle, $event)"
+              <img
+                v-if="previewDisplaySrc"
+                :src="previewDisplaySrc"
+                alt=""
+                class="gallery-export-preview-img"
+                data-testid="gallery-export-preview-img"
+                draggable="false"
+                @load="onPreviewImgLoad"
               />
-              <button
-                v-for="handle in edgeHandles"
-                v-show="form.cropRatio === 'free'"
-                :key="`e-${handle}`"
-                type="button"
-                class="gallery-export-crop-handle gallery-export-crop-handle--edge"
-                :class="`gallery-export-crop-handle--${handle}`"
-                :data-handle="handle"
-                :aria-label="handle"
-                @pointerdown.stop.prevent="onHandlePointerDown(handle, $event)"
+              <div
+                v-if="showCropOverlay"
+                class="gallery-export-crop-mask"
+                aria-hidden="true"
               />
-              <span
-                class="gallery-export-crop-dim"
-                data-testid="gallery-export-crop-dim"
+              <div
+                v-if="showCropOverlay"
+                ref="cropBoxRef"
+                class="gallery-export-crop-box"
+                :style="cropOverlayStyle"
+                tabindex="0"
+                role="application"
+                :aria-label="t('gallery.exportPreviewAlt')"
+                data-testid="gallery-export-crop-box"
+                @pointerdown.prevent="onCropBoxPointerDown"
+                @keydown="onCropKeydown"
+                @keyup="onCropKeyup"
               >
-                {{ form.crop.width }}×{{ form.crop.height }}
-              </span>
+                <button
+                  v-for="handle in cornerHandles"
+                  :key="handle"
+                  type="button"
+                  class="gallery-export-crop-handle"
+                  :class="`gallery-export-crop-handle--${handle}`"
+                  :data-handle="handle"
+                  :aria-label="handle"
+                  tabindex="-1"
+                  @pointerdown.stop.prevent="
+                    onHandlePointerDown(handle, $event)
+                  "
+                />
+                <button
+                  v-for="handle in edgeHandles"
+                  v-show="form.cropRatio === 'free'"
+                  :key="`e-${handle}`"
+                  type="button"
+                  class="gallery-export-crop-handle gallery-export-crop-handle--edge"
+                  :class="`gallery-export-crop-handle--${handle}`"
+                  :data-handle="handle"
+                  :aria-label="handle"
+                  tabindex="-1"
+                  @pointerdown.stop.prevent="
+                    onHandlePointerDown(handle, $event)
+                  "
+                />
+                <span
+                  class="gallery-export-crop-dim"
+                  data-testid="gallery-export-crop-dim"
+                >
+                  {{ form.crop.width }}×{{ form.crop.height }}
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -113,7 +123,7 @@
           variant="primary"
           data-testid="gallery-export-submit"
           :loading="exporting"
-          :disabled="!!loadError || estimating"
+          :disabled="!!loadError"
           @click="runExport"
         >
           {{ t("gallery.exportSubmit") }}
@@ -201,6 +211,7 @@ const form = reactive<GalleryExportFormState>(defaultGalleryExportForm(1, 1));
 const cropBoxRef = ref<HTMLElement | null>(null);
 let estimateTimer: ReturnType<typeof setTimeout> | null = null;
 let estimateGen = 0;
+let estimateInFlight: Promise<void> | null = null;
 let dragState:
   | {
       kind: "move";
@@ -378,20 +389,41 @@ async function refreshEstimate() {
   const shot = props.screenshot;
   if (!shot || loadError.value) return;
   const gen = ++estimateGen;
-  estimating.value = true;
-  try {
-    const opts = toExportOptions(form);
-    if (form.cropRatio === "original") {
-      opts.crop = undefined;
+  const run = async () => {
+    estimating.value = true;
+    try {
+      const opts = toExportOptions(form);
+      if (form.cropRatio === "original") {
+        opts.crop = undefined;
+      }
+      const res = await App.estimateScreenshotExport(shot.id, opts);
+      if (gen !== estimateGen) return;
+      estimate.value = res;
+    } catch {
+      if (gen !== estimateGen) return;
+      estimate.value = null;
+    } finally {
+      if (gen === estimateGen) estimating.value = false;
     }
-    const res = await App.estimateScreenshotExport(shot.id, opts);
-    if (gen !== estimateGen) return;
-    estimate.value = res;
-  } catch {
-    if (gen !== estimateGen) return;
-    estimate.value = null;
-  } finally {
-    if (gen === estimateGen) estimating.value = false;
+  };
+  const p = run();
+  estimateInFlight = p;
+  await p;
+  if (estimateInFlight === p) estimateInFlight = null;
+}
+
+async function awaitEstimateFresh() {
+  const hadPendingDebounce = estimateTimer != null;
+  if (estimateTimer) {
+    clearTimeout(estimateTimer);
+    estimateTimer = null;
+  }
+  if (estimating.value && estimateInFlight) {
+    await estimateInFlight;
+    return;
+  }
+  if (hadPendingDebounce) {
+    await refreshEstimate();
   }
 }
 
@@ -400,6 +432,7 @@ async function runExport() {
   if (!shot || exporting.value) return;
   exporting.value = true;
   try {
+    await awaitEstimateFresh();
     const opts = toExportOptions(form);
     if (form.cropRatio === "original") {
       opts.crop = undefined;
@@ -608,12 +641,23 @@ onBeforeUnmount(() => {
 
 .gallery-export-preview-frame {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: min(100%, calc(52vh * 16 / 9));
   max-width: 100%;
   aspect-ratio: 16 / 9;
   background: #0b1018;
-  overflow: hidden;
+  overflow: visible;
   outline: none;
+}
+
+.gallery-export-preview-img-stack {
+  position: relative;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  margin: 8px;
+  overflow: visible;
 }
 
 .gallery-export-preview-img {
@@ -656,7 +700,7 @@ onBeforeUnmount(() => {
 
 .gallery-export-crop-box:focus-visible {
   outline: 2px solid var(--color-brand);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .gallery-export-crop-handle {
@@ -669,6 +713,15 @@ onBeforeUnmount(() => {
   background: rgba(20, 28, 40, 0.9);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
   touch-action: none;
+}
+
+.gallery-export-crop-handle:focus,
+.gallery-export-crop-handle:focus-visible,
+.gallery-export-crop-handle:active {
+  outline: none;
+  border-color: #fff;
+  background: rgba(20, 28, 40, 0.9);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
 }
 
 .gallery-export-crop-handle--nw {
