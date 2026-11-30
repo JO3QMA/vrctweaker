@@ -298,7 +298,7 @@
           class="detail-panel-action-btn"
           data-testid="gallery-detail-export"
           :aria-label="t('gallery.export')"
-          @click="exportDialogOpen = true"
+          @click="onExportClick"
         >
           {{ t("gallery.export") }}
         </VtButton>
@@ -368,6 +368,8 @@ import {
 import { formatEncounteredAt } from "../utils/formatEncounteredAt";
 import { navigateToUserProfile } from "../utils/userProfileNavigation";
 import { appLocaleToBcp47 } from "../i18n";
+import { showToast } from "../utils/showToast";
+import { galleryExportWithin8KCap } from "./galleryExport8KCap";
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -1169,6 +1171,28 @@ async function openParticipantProfile(
 }
 
 const joinError = ref<string | null>(null);
+
+let exportClickInFlight = false;
+
+async function onExportClick(): Promise<void> {
+  const shot = selected.value;
+  if (!shot || exportClickInFlight) return;
+  exportClickInFlight = true;
+  try {
+    const dims = await App.getScreenshotImageDimensions(shot.id);
+    if (!galleryExportWithin8KCap(dims.width, dims.height)) {
+      showToast.error(
+        t("gallery.exportOver8KCap", { w: dims.width, h: dims.height }),
+      );
+      return;
+    }
+    exportDialogOpen.value = true;
+  } catch {
+    showToast.error(t("gallery.exportFailed"));
+  } finally {
+    exportClickInFlight = false;
+  }
+}
 
 async function onJoin(): Promise<void> {
   if (!canJoin.value || !selected.value) return;

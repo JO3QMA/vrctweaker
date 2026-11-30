@@ -536,4 +536,34 @@ test.describe("Gallery export dialog", () => {
       fullPage: false,
     });
   });
+
+  test("1280 estimate failed with dialog fully open", async ({ page }) => {
+    await page.addInitScript(galleryExportFixtureInitScript("ok1920"));
+    await page.addInitScript(() => {
+      const app = window.go?.wailsapp?.App;
+      if (!app) return;
+      let calls = 0;
+      const ok = app.EstimateScreenshotExport;
+      app.EstimateScreenshotExport = (id, opts) => {
+        calls += 1;
+        if (calls === 1) {
+          return ok.call(app, id, opts);
+        }
+        return Promise.reject(new Error("e2e estimate failed"));
+      };
+    });
+    await page.setViewportSize(VIEWPORT_1280);
+    await openExportDialog(page);
+    await waitForExportDialogReady(page);
+    await page.getByTestId("gallery-export-ratio-1:1").click();
+    await expect(page.getByTestId("gallery-export-estimate-failed")).toBeVisible(
+      { timeout: 15_000 },
+    );
+    await expect(page.getByTestId("gallery-export-dialog")).toBeVisible();
+    await page.waitForTimeout(400);
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/export-dialog-1280-estimate-failed.png",
+      fullPage: false,
+    });
+  });
 });

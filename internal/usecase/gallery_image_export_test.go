@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -246,15 +247,54 @@ func TestEstimateGalleryExport_pngAutoUnadjustedUsesPngEncoder(t *testing.T) {
 	}
 }
 
-func TestEstimateGalleryExport_rejectsExcessivePixelCount(t *testing.T) {
+func TestValidateGalleryExportDimensions_8KCap(t *testing.T) {
+	cases := []struct {
+		w, h int
+		ok   bool
+	}{
+		{7680, 4320, true},
+		{4320, 7680, true},
+		{7681, 4320, false},
+		{8000, 8000, false},
+	}
+	for _, tc := range cases {
+		err := validateGalleryExportDimensions(tc.w, tc.h)
+		if tc.ok && err != nil {
+			t.Fatalf("%dx%d: expected ok, got %v", tc.w, tc.h, err)
+		}
+		if !tc.ok {
+			if err == nil {
+				t.Fatalf("%dx%d: expected error", tc.w, tc.h)
+			}
+			if !errors.Is(err, ErrGalleryExportDimensionsTooLarge) {
+				t.Fatalf("%dx%d: expected sentinel, got %v", tc.w, tc.h, err)
+			}
+		}
+	}
+}
+
+func TestImageFileDimensions_rejectsOver8KCap(t *testing.T) {
 	dir := t.TempDir()
-	src := filepath.Join(dir, "huge.png")
-	galleryWriteTestJPEG(t, src, 10200, 10200)
+	src := filepath.Join(dir, "over8k.jpg")
+	galleryWriteTestJPEG(t, src, 7681, 4320)
+	_, _, err := ImageFileDimensions(src)
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	if !errors.Is(err, ErrGalleryExportDimensionsTooLarge) {
+		t.Fatalf("unexpected: %v", err)
+	}
+}
+
+func TestEstimateGalleryExport_rejectsOver8KCapOnDecode(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "over8k-est.jpg")
+	galleryWriteTestJPEG(t, src, 7681, 4320)
 	_, err := EstimateGalleryExport(src, GalleryExportOptions{Format: "jpeg"})
 	if err == nil {
-		t.Fatal("expected dimensions error")
+		t.Fatal("expected error")
 	}
-	if !strings.Contains(err.Error(), "dimensions too large") {
+	if !errors.Is(err, ErrGalleryExportDimensionsTooLarge) {
 		t.Fatalf("unexpected: %v", err)
 	}
 }

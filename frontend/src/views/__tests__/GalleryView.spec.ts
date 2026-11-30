@@ -46,6 +46,7 @@ const {
   mockEstimateScreenshotExport,
   mockExportScreenshotForSharing,
   mockNavigateToUserProfile,
+  mockShowToastError,
 } = vi.hoisted(() => ({
   mockScreenshots: vi.fn(),
   mockSearchScreenshots: vi.fn(),
@@ -61,6 +62,15 @@ const {
   mockEstimateScreenshotExport: vi.fn(),
   mockExportScreenshotForSharing: vi.fn(),
   mockNavigateToUserProfile: vi.fn().mockResolvedValue(undefined),
+  mockShowToastError: vi.fn(),
+}));
+
+vi.mock("../../utils/showToast", () => ({
+  showToast: {
+    error: mockShowToastError,
+    success: vi.fn(),
+    warning: vi.fn(),
+  },
 }));
 
 vi.mock("vue-router", () => ({
@@ -933,5 +943,28 @@ describe("GalleryView", () => {
       pruneSpy.mockRestore();
       vi.useRealTimers();
     }
+  });
+
+  it("shows over-8K toast and does not open export dialog", async () => {
+    mockGetScreenshotImageDimensions.mockResolvedValue({
+      width: 8000,
+      height: 8000,
+    });
+    const wrapper = mount(GalleryView, { attachTo: host });
+    await flushPromises();
+    await flushPromises();
+
+    await wrapper.find(".grid-item").trigger("click");
+    await flushPromises();
+
+    const exportBtn = wrapper.find("[data-testid='gallery-detail-export']");
+    await exportBtn.trigger("click");
+    await flushPromises();
+
+    expect(mockGetScreenshotImageDimensions).toHaveBeenCalled();
+    expect(mockShowToastError).toHaveBeenCalled();
+    expect(wrapper.find("[data-testid='gallery-export-dialog']").exists()).toBe(
+      false,
+    );
   });
 });

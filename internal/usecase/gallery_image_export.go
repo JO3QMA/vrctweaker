@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/jpeg"
@@ -16,13 +17,14 @@ import (
 
 const (
 	// XExportTargetBytes is X (Twitter) still-image upload limit (5,000,000 bytes).
-	XExportTargetBytes     int64 = 5_000_000
-	galleryExportSubdir          = "vrctweaker-exports"
-	galleryExportMaxSource       = 40 << 20
-	galleryExportMaxPixels       = 100_000_000
-	jpegQualityHigh              = 95
-	jpegQualityLow               = 60
-	minExportLongEdge            = 480
+	XExportTargetBytes        int64 = 5_000_000
+	galleryExportSubdir             = "vrctweaker-exports"
+	galleryExportMaxSource          = 40 << 20
+	galleryExportMaxLongEdge        = 7680 // VRChat camera / screenshot long edge
+	galleryExportMaxShortEdge       = 4320 // VRChat camera / screenshot short edge
+	jpegQualityHigh                 = 95
+	jpegQualityLow                  = 60
+	minExportLongEdge               = 480
 )
 
 // ImageCropRect is a crop region in source-image pixel coordinates.
@@ -56,7 +58,24 @@ type GalleryExportResult struct {
 var (
 	// galleryExportRename is os.Rename; tests may stub it.
 	galleryExportRename = os.Rename
+
+	// ErrGalleryExportDimensionsTooLarge is returned when source pixels exceed the 8K cap.
+	ErrGalleryExportDimensionsTooLarge = errors.New("gallery export image dimensions exceed 8K cap")
 )
+
+func validateGalleryExportDimensions(w, h int) error {
+	if w <= 0 || h <= 0 {
+		return fmt.Errorf("invalid image dimensions")
+	}
+	long, short := w, h
+	if short > long {
+		long, short = short, long
+	}
+	if long > galleryExportMaxLongEdge || short > galleryExportMaxShortEdge {
+		return ErrGalleryExportDimensionsTooLarge
+	}
+	return nil
+}
 
 // ImageFileDimensions reads width and height without full decode.
 func ImageFileDimensions(path string) (int, int, error) {
@@ -68,6 +87,9 @@ func ImageFileDimensions(path string) (int, int, error) {
 	cfg, _, err := image.DecodeConfig(f)
 	if err != nil {
 		return 0, 0, fmt.Errorf("decode image config: %w", err)
+	}
+	if err := validateGalleryExportDimensions(cfg.Width, cfg.Height); err != nil {
+		return 0, 0, err
 	}
 	return cfg.Width, cfg.Height, nil
 }
@@ -200,8 +222,8 @@ func decodeGallerySourceImage(path string) (image.Image, error) {
 	if err != nil {
 		return nil, fmt.Errorf("decode image config: %w", err)
 	}
-	if int64(cfg.Width)*int64(cfg.Height) > galleryExportMaxPixels {
-		return nil, fmt.Errorf("image dimensions too large")
+	if dimErr := validateGalleryExportDimensions(cfg.Width, cfg.Height); dimErr != nil {
+		return nil, dimErr
 	}
 	if _, seekErr := f.Seek(0, io.SeekStart); seekErr != nil {
 		return nil, fmt.Errorf("rewind source: %w", seekErr)

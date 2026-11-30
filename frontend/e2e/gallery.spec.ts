@@ -56,6 +56,36 @@ test.describe("Gallery", () => {
     await expect(grid.locator(".grid-item")).toHaveCount(1);
   });
 
+  test("1280 over 8K export shows toast and does not open dialog", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+      const app = window.go?.wailsapp?.App;
+      if (!app) return;
+      app.GetScreenshotImageDimensions = () =>
+        Promise.resolve({ width: 8000, height: 8000 });
+    });
+    await page.goto("/#/gallery");
+    const grid = page.getByTestId("gallery-grid-scroll");
+    await expect(grid).toBeVisible({ timeout: 15_000 });
+    await grid.locator(".grid-item").first().click();
+    await page.getByTestId("gallery-detail-export").click();
+    await expect(page.getByTestId("gallery-export-dialog")).toBeHidden();
+    const toast = page.locator(".el-message--error").last();
+    await expect(toast).toBeVisible({ timeout: 10_000 });
+    await expect(toast).toContainText(
+      "8K（7680×4320）より大きい画像はリサイズ・クロップできません",
+    );
+    await expect(toast).toContainText("8000×8000");
+    await toast.waitFor({ state: "visible" });
+    await page.waitForTimeout(400);
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/gallery-1280-over-8k-toast.png",
+      fullPage: false,
+    });
+  });
+
   test("selecting first screenshot shows detail preview", async ({ page }) => {
     await page.goto("/#/gallery");
     const grid = page.getByTestId("gallery-grid-scroll");
