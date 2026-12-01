@@ -59,10 +59,20 @@ type GalleryExportResult struct {
 var (
 	// galleryExportRename is os.Rename; tests may stub it.
 	galleryExportRename = os.Rename
+	// galleryPNGEncode is encodePNG; tests may stub it to count encode passes.
+	galleryPNGEncode = encodePNG
 
 	// ErrGalleryExportDimensionsTooLarge is returned when source pixels exceed the 8K cap.
 	ErrGalleryExportDimensionsTooLarge = errors.New("gallery export image dimensions exceed 8K cap")
 )
+
+// pngAutoFirstPass carries the AutoMode nominal PNG encode for reuse in the size loop.
+type pngAutoFirstPass struct {
+	edge    int
+	data    []byte
+	w, h    int
+	quality int
+}
 
 func validateGalleryExportDimensions(w, h int) error {
 	if w <= 0 || h <= 0 {
@@ -152,6 +162,7 @@ func encodeGalleryExport(sourcePath string, opts GalleryExportOptions) (GalleryE
 		nomW, nomH         int
 		autoReduceQuality  bool
 		autoReduceLongEdge bool
+		pngFirst           *pngAutoFirstPass
 	)
 	if opts.AutoMode {
 		longEdge := longEdgePixels(img)
@@ -162,18 +173,33 @@ func encodeGalleryExport(sourcePath string, opts GalleryExportOptions) (GalleryE
 		scaled := resizeMaxLongEdge(img, maxEdge)
 		nomW, nomH = scaled.Bounds().Dx(), scaled.Bounds().Dy()
 		if opts.Format == "png" {
-			if nominal, _, nomErr := encodePNG(scaled); nomErr == nil {
+			if nominal, q, nomErr := galleryPNGEncode(scaled); nomErr == nil {
 				unadjusted = int64(len(nominal))
+				target := opts.TargetMaxBytes
+				if target <= 0 {
+					target = XExportTargetBytes
+				}
+				if unadjusted <= target {
+					return GalleryExportResult{
+						Width:              nomW,
+						Height:             nomH,
+						UnadjustedByteSize: unadjusted,
+						JPEGQuality:        q,
+					}, nominal, nil
+				}
+				pngFirst = &pngAutoFirstPass{
+					edge: maxEdge, data: append([]byte(nil), nominal...), w: nomW, h: nomH, quality: q,
+				}
 			}
 		} else if nominal, _, nomErr := encodeJPEG(scaled, jpegQualityHigh); nomErr == nil {
 			unadjusted = int64(len(nominal))
 		}
 	}
-	data, quality, w, h, err := encodeGalleryImageFit(img, opts)
+	data, quality, w, h, err := encodeGalleryImageFit(img, opts, pngFirst)
 	if err != nil {
 		return GalleryExportResult{}, nil, err
 	}
-	if opts.AutoMode && unadjusted > XExportTargetBytes {
+	if opts.AutoMode && unadjusted > opts.TargetMaxBytes {
 		autoReduceLongEdge = w < nomW || h < nomH
 		autoReduceQuality = opts.Format == "jpeg" && quality < jpegQualityHigh
 	}
@@ -266,14 +292,14 @@ func cropImage(img image.Image, crop ImageCropRect) image.Image {
 	return sub
 }
 
-func encodeGalleryImageFit(img image.Image, opts GalleryExportOptions) (data []byte, quality, w, h int, err error) {
+func encodeGalleryImageFit(img image.Image, opts GalleryExportOptions, pngFirst *pngAutoFirstPass) (data []byte, quality, w, h int, err error) {
 	longEdge := longEdgePixels(img)
 	maxEdge := opts.MaxLongEdge
 	if maxEdge <= 0 {
 		maxEdge = longEdge
 	}
 	if opts.AutoMode || opts.TargetMaxBytes > 0 {
-		return encodeWithSizeAndQualityLoop(img, opts, maxEdge)
+		return encodeWithSizeAndQualityLoop(img, opts, maxEdge, pngFirst)
 	}
 	scaled := resizeMaxLongEdge(img, maxEdge)
 	w, h = scaled.Bounds().Dx(), scaled.Bounds().Dy()
@@ -281,7 +307,7 @@ func encodeGalleryImageFit(img image.Image, opts GalleryExportOptions) (data []b
 	return data, quality, w, h, err
 }
 
-func encodeWithSizeAndQualityLoop(img image.Image, opts GalleryExportOptions, startMaxEdge int) ([]byte, int, int, int, error) {
+func encodeWithSizeAndQualityLoop(img image.Image, opts GalleryExportOptions, startMaxEdge int, pngFirst *pngAutoFirstPass) ([]byte, int, int, int, error) {
 	target := opts.TargetMaxBytes
 	if target <= 0 && opts.AutoMode {
 		target = XExportTargetBytes
@@ -300,31 +326,40 @@ func encodeWithSizeAndQualityLoop(img image.Image, opts GalleryExportOptions, st
 		}
 	}
 	for edge >= loopMin || (explicitLongEdgeBelowMin && edge >= startMaxEdge) {
-		scaled := resizeMaxLongEdge(img, edge)
-		w, h := scaled.Bounds().Dx(), scaled.Bounds().Dy()
 		var data []byte
 		var q int
+		var w, h int
 		var err error
-		if opts.Format == "png" {
-			data, q, err = encodePNG(scaled)
-			if err != nil {
-				return nil, 0, 0, 0, err
-			}
+		if opts.Format == "png" && pngFirst != nil && edge == pngFirst.edge {
+			data, q, w, h = pngFirst.data, pngFirst.quality, pngFirst.w, pngFirst.h
+			pngFirst = nil
 			if target <= 0 || int64(len(data)) <= target {
 				return data, q, w, h, nil
 			}
 		} else {
-			fixedQ := opts.JPEGQuality
-			if opts.AutoMode || fixedQ <= 0 {
-				data, q, err = jpegBinarySearch(scaled, target, jpegQualityHigh, jpegQualityLow)
+			scaled := resizeMaxLongEdge(img, edge)
+			w, h = scaled.Bounds().Dx(), scaled.Bounds().Dy()
+			if opts.Format == "png" {
+				data, q, err = galleryPNGEncode(scaled)
+				if err != nil {
+					return nil, 0, 0, 0, err
+				}
+				if target <= 0 || int64(len(data)) <= target {
+					return data, q, w, h, nil
+				}
 			} else {
-				data, q, err = encodeJPEG(scaled, fixedQ)
-			}
-			if err != nil {
-				return nil, 0, 0, 0, err
-			}
-			if target <= 0 || int64(len(data)) <= target {
-				return data, q, w, h, nil
+				fixedQ := opts.JPEGQuality
+				if opts.AutoMode || fixedQ <= 0 {
+					data, q, err = jpegBinarySearch(scaled, target, jpegQualityHigh, jpegQualityLow)
+				} else {
+					data, q, err = encodeJPEG(scaled, fixedQ)
+				}
+				if err != nil {
+					return nil, 0, 0, 0, err
+				}
+				if target <= 0 || int64(len(data)) <= target {
+					return data, q, w, h, nil
+				}
 			}
 		}
 		next := int(float64(edge) * 0.85)
@@ -366,7 +401,7 @@ func jpegBinarySearch(img image.Image, target int64, high, low int) ([]byte, int
 
 func encodeStillImage(img image.Image, format string, jpegQ int) ([]byte, int, error) {
 	if format == "png" {
-		return encodePNG(img)
+		return galleryPNGEncode(img)
 	}
 	if jpegQ <= 0 {
 		jpegQ = jpegQualityHigh
