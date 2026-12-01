@@ -247,6 +247,105 @@ func TestEstimateGalleryExport_pngAutoUnadjustedUsesPngEncoder(t *testing.T) {
 	}
 }
 
+func TestEstimateGalleryExport_pngAutoUnderTargetSingleEncode(t *testing.T) {
+	real := galleryPNGEncode
+	var calls int
+	galleryPNGEncode = func(img image.Image) ([]byte, int, error) {
+		calls++
+		return real(img)
+	}
+	t.Cleanup(func() { galleryPNGEncode = real })
+
+	dir := t.TempDir()
+	src := filepath.Join(dir, "shot.jpg")
+	galleryWriteTestJPEG(t, src, 640, 480)
+	res, err := EstimateGalleryExport(src, GalleryExportOptions{
+		Format:         "png",
+		TargetMaxBytes: XExportTargetBytes,
+		AutoMode:       true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.ByteSize != res.UnadjustedByteSize {
+		t.Fatalf("byte size %d != unadjusted %d", res.ByteSize, res.UnadjustedByteSize)
+	}
+	if calls != 1 {
+		t.Fatalf("expected 1 PNG encode for under-target auto estimate, got %d", calls)
+	}
+}
+
+func TestEstimateGalleryExport_pngAutoOverTargetReusesNominalAtFirstEdge(t *testing.T) {
+	real := galleryPNGEncode
+	var calls int
+	galleryPNGEncode = func(img image.Image) ([]byte, int, error) {
+		calls++
+		return real(img)
+	}
+	t.Cleanup(func() { galleryPNGEncode = real })
+
+	dir := t.TempDir()
+	src := filepath.Join(dir, "big.jpg")
+	galleryWriteNoisyJPEG(t, src, 3200, 1800)
+	const tightTarget = 500_000
+	res, err := EstimateGalleryExport(src, GalleryExportOptions{
+		Format:         "png",
+		MaxLongEdge:    3200,
+		TargetMaxBytes: tightTarget,
+		AutoMode:       true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.ByteSize > tightTarget {
+		t.Fatalf("byte size %d exceeds target", res.ByteSize)
+	}
+	if res.UnadjustedByteSize <= tightTarget {
+		t.Fatal("expected unadjusted above target")
+	}
+	if res.ByteSize >= res.UnadjustedByteSize {
+		t.Fatal("expected fitted size below unadjusted")
+	}
+	imgFile, err := os.Open(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, _, err := image.Decode(imgFile)
+	_ = imgFile.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantEncodes := countPNGAutoLoopEncodes(decoded, 3200, tightTarget)
+	if wantEncodes < 2 {
+		t.Fatalf("sanity: expected loop encodes >= 2, got %d", wantEncodes)
+	}
+	if calls != wantEncodes {
+		t.Fatalf("expected %d PNG encodes (nominal reused at first edge), got %d", wantEncodes, calls)
+	}
+}
+
+func countPNGAutoLoopEncodes(img image.Image, startEdge int, target int64) int {
+	edge := startEdge
+	n := 0
+	for edge >= minExportLongEdge {
+		scaled := resizeMaxLongEdge(img, edge)
+		data, _, err := encodePNG(scaled)
+		if err != nil {
+			break
+		}
+		n++
+		if int64(len(data)) <= target {
+			return n
+		}
+		next := int(float64(edge) * 0.85)
+		if next >= edge {
+			next = edge - 1
+		}
+		edge = next
+	}
+	return n
+}
+
 func TestValidateGalleryExportDimensions_8KCap(t *testing.T) {
 	cases := []struct {
 		w, h int
