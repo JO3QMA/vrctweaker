@@ -286,13 +286,18 @@ func encodeWithSizeAndQualityLoop(img image.Image, opts GalleryExportOptions, st
 	}
 	edge := startMaxEdge
 	loopMin := 1
-	if opts.AutoMode && startMaxEdge <= 0 {
-		if edge < minExportLongEdge {
-			edge = minExportLongEdge
-		}
+	explicitLongEdgeBelowMin := false
+	if opts.AutoMode {
 		loopMin = minExportLongEdge
+		if startMaxEdge <= 0 {
+			if edge < minExportLongEdge {
+				edge = minExportLongEdge
+			}
+		} else if startMaxEdge < minExportLongEdge {
+			explicitLongEdgeBelowMin = true
+		}
 	}
-	for edge >= loopMin {
+	for edge >= loopMin || (explicitLongEdgeBelowMin && edge >= startMaxEdge) {
 		scaled := resizeMaxLongEdge(img, edge)
 		w, h := scaled.Bounds().Dx(), scaled.Bounds().Dy()
 		var data []byte
