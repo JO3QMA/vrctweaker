@@ -53,3 +53,11 @@ func TestValidateExportedRevealPath_rejectsOutsideExportSubdir(t *testing.T) {
 		t.Fatal("expected path outside export subdir")
 	}
 }
+
+func TestValidateExportedRevealPath_rejectsDotDotOutsideGalleryAfterClean(t *testing.T) {
+	prefix := `/Pictures/VRChat/`
+	raw := filepath.Join(`/Pictures/VRChat/x/..`, `..`, `..`, `tmp`, usecase.GalleryExportSubdir, `a.jpg`)
+	if err := validateExportedRevealPath(raw, prefix); err == nil {
+		t.Fatal("expected rejection when clean path escapes gallery scope")
+	}
+}

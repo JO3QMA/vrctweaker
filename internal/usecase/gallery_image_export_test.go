@@ -140,7 +140,7 @@ func TestExportGalleryImage_RemovesReservedFileOnWriteFailure(t *testing.T) {
 		t.Fatal("expected write failure")
 	}
 
-	exportDir := filepath.Join(dir, galleryExportSubdir)
+	exportDir := filepath.Join(dir, GalleryExportSubdir)
 	entries, readErr := os.ReadDir(exportDir)
 	if readErr != nil {
 		if os.IsNotExist(readErr) {

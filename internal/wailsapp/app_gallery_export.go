@@ -12,6 +12,7 @@ import (
 )
 
 func validateExportedRevealPath(path, galleryPrefix string) error {
+	path = filepath.Clean(path)
 	if err := usecase.ValidateGalleryExportedOutputPath(path); err != nil {
 		return err
 	}
@@ -169,6 +170,7 @@ func (a *App) RevealExportedFile(path string) error {
 	if path == "" {
 		return fmt.Errorf("path is empty")
 	}
+	path = filepath.Clean(path)
 	root := a.resolveVRChatPictureWatchRoot()
 	prefix := media.PictureFolderPathPrefix(root)
 	if err := validateExportedRevealPath(path, prefix); err != nil {
