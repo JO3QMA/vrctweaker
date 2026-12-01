@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { e2eScheduledMaintenanceWindow } from "./fixtures/maintenance-window";
 import { getMockWailsInitScript } from "./fixtures/mock-wails";
 
 // window.go モックを全テストで注入（addInitScript はページ読み込み前に実行される）
@@ -35,8 +36,8 @@ test.describe("VRChat Tweaker", () => {
 
   test.describe("Dashboard", () => {
     test("displays localized server maintenance details", async ({ page }) => {
-      const scheduledFor = new Date(2026, 11, 1, 10, 0, 0).toISOString();
-      const scheduledUntil = new Date(2026, 11, 1, 14, 0, 0).toISOString();
+      const { scheduledFor, scheduledUntil, localStart } =
+        e2eScheduledMaintenanceWindow();
       await page.addInitScript(
         getMockWailsInitScript({
           serverStatus: {
@@ -66,8 +67,12 @@ test.describe("VRChat Tweaker", () => {
       await expect(lines).toHaveCount(2);
       await expect(lines.nth(0)).toContainText("定期メンテナンス");
       const mappedLine = (await lines.nth(0).textContent()) ?? "";
+      const month = localStart.getMonth() + 1;
+      const day = localStart.getDate();
       expect(mappedLine).toMatch(
-        /・12\/1\(.\) 10:00〜14:00 [A-Z]{3,5}([+-]\d{1,2})?$/,
+        new RegExp(
+          `・${month}/${day}\\(.\\) 10:00〜14:00 [A-Z]{3,5}([+-]\\d{1,2})?$`,
+        ),
       );
       expect(mappedLine.match(/JST|UTC|GMT/g)?.length).toBe(1);
       await expect(lines.nth(1)).toContainText("Partner API rollout");
