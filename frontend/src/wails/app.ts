@@ -1,7 +1,7 @@
 // Wails app bindings - calls Go backend methods
 // When running in Wails, window.go.wailsapp.App is injected
 
-import {
+import type {
   activity,
   automation,
   launcher,
@@ -77,10 +77,11 @@ export class WailsBindingsUnavailableError extends Error {
   }
 }
 
+/** Plain object is enough for Wails IPC; avoid runtime import of gitignored `wailsjs/`. */
 function toWailsScreenshotExportOptions(
   opts: ScreenshotExportOptionsDTO,
 ): wailsapp.ScreenshotExportOptionsDTO {
-  return new wailsapp.ScreenshotExportOptionsDTO(opts);
+  return { ...opts } as wailsapp.ScreenshotExportOptionsDTO;
 }
 
 /** Like `bindGo`, but rejects when `window.go.wailsapp.App` is missing (no silent DTO fallback). */
