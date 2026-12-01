@@ -115,6 +115,7 @@ func ExportGalleryImage(sourcePath string, opts GalleryExportOptions) (GalleryEx
 		return GalleryExportResult{}, err
 	}
 	if err := writeExportFileAtomic(outPath, data); err != nil {
+		_ = os.Remove(outPath)
 		return GalleryExportResult{}, err
 	}
 	res.OutputPath = outPath
