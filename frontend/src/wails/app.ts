@@ -68,16 +68,34 @@ export type CookieLinkageStatusDTO = WailsDTO<usecase.CookieLinkageStatus>;
 export type AppUpdateStatusDTO = WailsDTO<usecase.AppUpdateStatus>;
 export type StartupInitStatusDTO = WailsDTO<wailsapp.StartupInitStatus>;
 
-function emptyScreenshotExportResult(): ScreenshotExportResultDTO {
-  return {
-    outputPath: "",
-    width: 0,
-    height: 0,
-    byteSize: 0,
-    jpegQuality: 0,
-    unadjustedByteSize: 0,
-    autoReducedQuality: false,
-    autoReducedLongEdge: false,
+const CALL_APP_BINDINGS_MISSING = Symbol("callAppBindingsMissing");
+
+export class WailsBindingsUnavailableError extends Error {
+  constructor() {
+    super("Wails App bindings are unavailable");
+    this.name = "WailsBindingsUnavailableError";
+  }
+}
+
+function toWailsScreenshotExportOptions(
+  opts: ScreenshotExportOptionsDTO,
+): wailsapp.ScreenshotExportOptionsDTO {
+  return new wailsapp.ScreenshotExportOptionsDTO(opts);
+}
+
+/** Like `bindGo`, but rejects when `window.go.wailsapp.App` is missing (no silent DTO fallback). */
+function bindGoRequiresBindings<TArgs extends unknown[], TResult>(
+  invoke: (app: AppBindings, ...args: TArgs) => Promise<TResult>,
+): (...args: TArgs) => Promise<TResult> {
+  return async (...args) => {
+    const result = await callApp(
+      (a) => invoke(a, ...args),
+      CALL_APP_BINDINGS_MISSING as unknown as TResult,
+    );
+    if (result === CALL_APP_BINDINGS_MISSING) {
+      throw new WailsBindingsUnavailableError();
+    }
+    return result;
   };
 }
 
@@ -708,21 +726,13 @@ export const App = {
     (a, id: string) => a.GetScreenshotImageDimensions(id),
     { width: 0, height: 0 },
   ),
-  estimateScreenshotExport: bindGo(
+  estimateScreenshotExport: bindGoRequiresBindings(
     (a, id: string, opts: ScreenshotExportOptionsDTO) =>
-      a.EstimateScreenshotExport(
-        id,
-        opts as unknown as wailsapp.ScreenshotExportOptionsDTO,
-      ),
-    emptyScreenshotExportResult(),
+      a.EstimateScreenshotExport(id, toWailsScreenshotExportOptions(opts)),
   ),
-  exportScreenshotForSharing: bindGo(
+  exportScreenshotForSharing: bindGoRequiresBindings(
     (a, id: string, opts: ScreenshotExportOptionsDTO) =>
-      a.ExportScreenshotForSharing(
-        id,
-        opts as unknown as wailsapp.ScreenshotExportOptionsDTO,
-      ),
-    emptyScreenshotExportResult(),
+      a.ExportScreenshotForSharing(id, toWailsScreenshotExportOptions(opts)),
   ),
   revealExportedFile: bindGo(
     (a, path: string) => a.RevealExportedFile(path),
