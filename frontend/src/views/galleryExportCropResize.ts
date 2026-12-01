@@ -111,6 +111,11 @@ function isCornerHandle(handle: CropResizeHandle): boolean {
   );
 }
 
+/** Negative proposed sizes mean the handle crossed the anchor; clamp instead of abs-flip growth. */
+function proposedEdgeFromDrag(proposed: number): number {
+  return proposed < MIN_CROP_EDGE ? MIN_CROP_EDGE : proposed;
+}
+
 function fitFixedAspectResize(
   original: ScreenshotExportCropDTO,
   handle: CropResizeHandle,
@@ -120,8 +125,8 @@ function fitFixedAspectResize(
   sourceW: number,
   sourceH: number,
 ): ScreenshotExportCropDTO {
-  let width = Math.max(MIN_CROP_EDGE, Math.abs(proposedW));
-  let height = Math.max(MIN_CROP_EDGE, Math.abs(proposedH));
+  let width = proposedEdgeFromDrag(proposedW);
+  let height = proposedEdgeFromDrag(proposedH);
   const dw = Math.abs(proposedW - original.width);
   const dh = Math.abs(proposedH - original.height);
   if (dw >= dh) {
