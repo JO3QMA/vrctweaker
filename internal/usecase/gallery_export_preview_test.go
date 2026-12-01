@@ -42,6 +42,14 @@ func TestExportPreviewJPEG_respectsMaxLongEdge(t *testing.T) {
 	}
 }
 
+func resetExportPreviewJPEGCacheForTest(maxEntries int) func() {
+	prev := exportPreviewJPEGCache.Load()
+	exportPreviewJPEGCache.Store(newExportPreviewJPEGCacheStore(maxEntries))
+	return func() {
+		exportPreviewJPEGCache.Store(prev)
+	}
+}
+
 func TestExportPreviewJPEG_cacheLRUEvictsOldest(t *testing.T) {
 	root := filepath.Join("..", "..", "frontend", "e2e", "fixtures", "gallery-export")
 	src := filepath.Join(root, "ok-1920x1080.jpg")
@@ -57,23 +65,25 @@ func TestExportPreviewJPEG_cacheLRUEvictsOldest(t *testing.T) {
 	if _, _, _, err := ExportPreviewJPEG(src, 500); err != nil {
 		t.Fatal(err)
 	}
-	if exportPreviewJPEGCache.lenForTest() != 2 {
-		t.Fatalf("cache len = %d, want 2", exportPreviewJPEGCache.lenForTest())
+	cache := activeExportPreviewJPEGCache()
+	if cache.len() != 2 {
+		t.Fatalf("cache len = %d, want 2", cache.len())
 	}
 	if _, _, _, err := ExportPreviewJPEG(src, 600); err != nil {
 		t.Fatal(err)
 	}
-	if exportPreviewJPEGCache.lenForTest() != 2 {
-		t.Fatalf("cache len after insert = %d, want 2", exportPreviewJPEGCache.lenForTest())
+	cache = activeExportPreviewJPEGCache()
+	if cache.len() != 2 {
+		t.Fatalf("cache len after insert = %d, want 2", cache.len())
 	}
-	if _, ok := exportPreviewJPEGCache.get(exportPreviewCacheKey{
-		path: src, maxEdge: 400, modUnix: mustFileModUnixNano(t, src), sourceSz: mustFileSize(t, src),
+	if _, ok := cache.get(exportPreviewCacheKey{
+		path: src, maxEdge: 400, modUnixNano: mustFileModUnixNano(t, src), sourceSz: mustFileSize(t, src),
 	}); ok {
 		t.Fatal("expected oldest entry (maxEdge 400) to be evicted")
 	}
 	for _, edge := range []int{500, 600} {
-		if _, ok := exportPreviewJPEGCache.get(exportPreviewCacheKey{
-			path: src, maxEdge: edge, modUnix: mustFileModUnixNano(t, src), sourceSz: mustFileSize(t, src),
+		if _, ok := cache.get(exportPreviewCacheKey{
+			path: src, maxEdge: edge, modUnixNano: mustFileModUnixNano(t, src), sourceSz: mustFileSize(t, src),
 		}); !ok {
 			t.Fatalf("expected maxEdge %d to remain cached", edge)
 		}
