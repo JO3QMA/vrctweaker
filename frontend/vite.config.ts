@@ -52,6 +52,10 @@ export default defineConfig(({ command, mode }) => ({
   server: {
     port: 5173,
     strictPort: true,
+    // `wailsjs/` is generated (gitignored). Vite 8 refuses to serve gitignored URLs unless allowlisted.
+    fs: {
+      allow: [repoRoot, path.resolve(__dirname, "wailsjs")],
+    },
     proxy: {
       // WebSocket IPC must match `window.location.host + "/wails/ipc"` (see wails ipc_websocket).
       "/wails/ipc": {
@@ -59,10 +63,18 @@ export default defineConfig(({ command, mode }) => ({
         changeOrigin: true,
         ws: true,
       },
+      // Prefix `/wails` also matches `/wailsjs/*` (generated TS bindings). Those must be
+      // served by Vite from disk, not proxied to the Wails dev server (E2E / vite only).
       "/wails": {
         target: defaultWailsDevTarget,
         changeOrigin: true,
         ws: true,
+        bypass(req) {
+          const url = req.url ?? "";
+          if (url.startsWith("/wailsjs")) {
+            return false;
+          }
+        },
       },
     },
   },
