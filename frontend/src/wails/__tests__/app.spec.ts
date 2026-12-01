@@ -54,7 +54,7 @@ describe("isWailsRuntime", () => {
   });
 });
 
-describe("gallery export fallbacks", () => {
+describe("gallery export without bindings", () => {
   let prevGo: typeof window.go;
 
   beforeEach(() => {
@@ -66,18 +66,24 @@ describe("gallery export fallbacks", () => {
     window.go = prevGo;
   });
 
-  it("estimateScreenshotExport fallback includes banner fields", async () => {
-    const res = await App.estimateScreenshotExport("id", {
-      format: "jpeg",
-      maxLongEdge: 0,
-      jpegQuality: 0,
-      autoMode: true,
-      targetMaxBytes: 5_000_000,
-    });
-    expect(res.unadjustedByteSize).toBe(0);
-    expect(res.autoReducedQuality).toBe(false);
-    expect(res.autoReducedLongEdge).toBe(false);
-    expect(res.outputPath).toBe("");
+  const sampleOpts = {
+    format: "jpeg",
+    maxLongEdge: 0,
+    jpegQuality: 0,
+    autoMode: true,
+    targetMaxBytes: 5_000_000,
+  } as const;
+
+  it("estimateScreenshotExport rejects when bindings are missing", async () => {
+    await expect(
+      App.estimateScreenshotExport("id", sampleOpts),
+    ).rejects.toThrow("Wails App bindings are unavailable");
+  });
+
+  it("exportScreenshotForSharing rejects when bindings are missing", async () => {
+    await expect(
+      App.exportScreenshotForSharing("id", sampleOpts),
+    ).rejects.toThrow("Wails App bindings are unavailable");
   });
 });
 
