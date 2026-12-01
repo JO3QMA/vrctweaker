@@ -218,6 +218,25 @@ func TestEstimateGalleryExport_NoWrite(t *testing.T) {
 	}
 }
 
+func TestValidateGalleryExportedOutputPath_requiresExportSubdir(t *testing.T) {
+	dir := t.TempDir()
+	ok := filepath.Join(dir, GalleryExportSubdir, "shot_export.jpg")
+	if err := ValidateGalleryExportedOutputPath(ok); err != nil {
+		t.Fatalf("expected ok for export path: %v", err)
+	}
+	bad := filepath.Join(dir, "shot_export.jpg")
+	err := ValidateGalleryExportedOutputPath(bad)
+	if err == nil {
+		t.Fatal("expected error for path outside export subdir")
+	}
+	if !errors.Is(err, ErrGalleryExportPathNotInExportDir) {
+		t.Fatalf("expected ErrGalleryExportPathNotInExportDir, got %v", err)
+	}
+	if err := ValidateGalleryExportedOutputPath(""); err == nil {
+		t.Fatal("expected error for empty path")
+	}
+}
+
 func TestResolveExportOutputDir_rejectsCustomOverride(t *testing.T) {
 	dir := t.TempDir()
 	src := filepath.Join(dir, "shot.jpg")

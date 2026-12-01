@@ -11,6 +11,13 @@ import (
 	"vrchat-tweaker/internal/usecase"
 )
 
+func validateExportedRevealPath(path, galleryPrefix string) error {
+	if err := usecase.ValidateGalleryExportedOutputPath(path); err != nil {
+		return err
+	}
+	return screenshotPathInGalleryScope(path, galleryPrefix)
+}
+
 func screenshotPathInGalleryScope(path, prefix string) error {
 	if prefix == "" {
 		return fmt.Errorf("gallery scope is unresolved")
@@ -161,6 +168,11 @@ func (a *App) RevealExportedFile(path string) error {
 	path = strings.TrimSpace(path)
 	if path == "" {
 		return fmt.Errorf("path is empty")
+	}
+	root := a.resolveVRChatPictureWatchRoot()
+	prefix := media.PictureFolderPathPrefix(root)
+	if err := validateExportedRevealPath(path, prefix); err != nil {
+		return err
 	}
 	return desktop.RevealInFileManager(path)
 }
