@@ -7,9 +7,14 @@ import (
 	"image/jpeg"
 	"os"
 	"sync"
+
+	lru "github.com/hashicorp/golang-lru/v2"
 )
 
-const exportPreviewJPEGQuality = 90
+const (
+	exportPreviewJPEGQuality         = 90
+	exportPreviewJPEGCacheMaxEntries = 32
+)
 
 type exportPreviewCacheKey struct {
 	path     string
@@ -24,7 +29,49 @@ type exportPreviewCacheVal struct {
 	h    int
 }
 
-var exportPreviewJPEGCache sync.Map
+type exportPreviewJPEGCacheStore struct {
+	mu    sync.Mutex
+	cache *lru.Cache[exportPreviewCacheKey, exportPreviewCacheVal]
+}
+
+func newExportPreviewJPEGCacheStore(maxEntries int) *exportPreviewJPEGCacheStore {
+	if maxEntries < 1 {
+		maxEntries = 1
+	}
+	c, err := lru.New[exportPreviewCacheKey, exportPreviewCacheVal](maxEntries)
+	if err != nil {
+		panic(fmt.Sprintf("export preview jpeg cache: %v", err))
+	}
+	return &exportPreviewJPEGCacheStore{cache: c}
+}
+
+func (s *exportPreviewJPEGCacheStore) get(key exportPreviewCacheKey) (exportPreviewCacheVal, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cache.Get(key)
+}
+
+func (s *exportPreviewJPEGCacheStore) add(key exportPreviewCacheKey, val exportPreviewCacheVal) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.cache.Add(key, val)
+}
+
+func (s *exportPreviewJPEGCacheStore) lenForTest() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cache.Len()
+}
+
+var exportPreviewJPEGCache = newExportPreviewJPEGCacheStore(exportPreviewJPEGCacheMaxEntries)
+
+func resetExportPreviewJPEGCacheForTest(maxEntries int) func() {
+	prev := exportPreviewJPEGCache
+	exportPreviewJPEGCache = newExportPreviewJPEGCacheStore(maxEntries)
+	return func() {
+		exportPreviewJPEGCache = prev
+	}
+}
 
 // ExportPreviewJPEG encodes a preview JPEG from the source file scaled to maxLongEdge (CatmullRom).
 // Returns JPEG bytes and output dimensions. Decoded image is cached per path+mtime+maxEdge.
@@ -41,15 +88,12 @@ func ExportPreviewJPEG(sourcePath string, maxLongEdge int) ([]byte, int, int, er
 	}
 	key := exportPreviewCacheKey{
 		path:     sourcePath,
-		modUnix:  info.ModTime().Unix(),
+		modUnix:  info.ModTime().UnixNano(),
 		maxEdge:  maxLongEdge,
 		sourceSz: info.Size(),
 	}
-	if v, ok := exportPreviewJPEGCache.Load(key); ok {
-		cv, ok := v.(exportPreviewCacheVal)
-		if ok {
-			return cv.jpeg, cv.w, cv.h, nil
-		}
+	if cv, ok := exportPreviewJPEGCache.get(key); ok {
+		return cv.jpeg, cv.w, cv.h, nil
 	}
 	img, err := decodeGallerySourceImage(sourcePath)
 	if err != nil {
@@ -63,7 +107,7 @@ func ExportPreviewJPEG(sourcePath string, maxLongEdge int) ([]byte, int, int, er
 	}
 	jpegBytes := buf.Bytes()
 	w, h := b.Dx(), b.Dy()
-	exportPreviewJPEGCache.Store(key, exportPreviewCacheVal{jpeg: jpegBytes, w: w, h: h})
+	exportPreviewJPEGCache.add(key, exportPreviewCacheVal{jpeg: jpegBytes, w: w, h: h})
 	return jpegBytes, w, h, nil
 }
 
