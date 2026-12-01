@@ -140,7 +140,7 @@ func TestExportGalleryImage_RemovesReservedFileOnWriteFailure(t *testing.T) {
 		t.Fatal("expected write failure")
 	}
 
-	exportDir := filepath.Join(dir, galleryExportSubdir)
+	exportDir := filepath.Join(dir, GalleryExportSubdir)
 	entries, readErr := os.ReadDir(exportDir)
 	if readErr != nil {
 		if os.IsNotExist(readErr) {
@@ -215,6 +215,25 @@ func TestEstimateGalleryExport_NoWrite(t *testing.T) {
 	}
 	if len(entries) != 1 {
 		t.Fatalf("expected only source file, got %d entries", len(entries))
+	}
+}
+
+func TestValidateGalleryExportedOutputPath_requiresExportSubdir(t *testing.T) {
+	dir := t.TempDir()
+	ok := filepath.Join(dir, GalleryExportSubdir, "shot_export.jpg")
+	if err := ValidateGalleryExportedOutputPath(ok); err != nil {
+		t.Fatalf("expected ok for export path: %v", err)
+	}
+	bad := filepath.Join(dir, "shot_export.jpg")
+	err := ValidateGalleryExportedOutputPath(bad)
+	if err == nil {
+		t.Fatal("expected error for path outside export subdir")
+	}
+	if !errors.Is(err, ErrGalleryExportPathNotInExportDir) {
+		t.Fatalf("expected ErrGalleryExportPathNotInExportDir, got %v", err)
+	}
+	if err := ValidateGalleryExportedOutputPath(""); err == nil {
+		t.Fatal("expected error for empty path")
 	}
 }
 

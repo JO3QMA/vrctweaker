@@ -17,14 +17,15 @@ import (
 
 const (
 	// XExportTargetBytes is X (Twitter) still-image upload limit (5,000,000 bytes).
-	XExportTargetBytes        int64 = 5_000_000
-	galleryExportSubdir             = "vrctweaker-exports"
-	galleryExportMaxSource          = 40 << 20
-	galleryExportMaxLongEdge        = 7680 // VRChat camera / screenshot long edge
-	galleryExportMaxShortEdge       = 4320 // VRChat camera / screenshot short edge
-	jpegQualityHigh                 = 95
-	jpegQualityLow                  = 60
-	minExportLongEdge               = 480
+	XExportTargetBytes int64 = 5_000_000
+	// GalleryExportSubdir is the folder beside a screenshot where exports are written.
+	GalleryExportSubdir       = "vrctweaker-exports"
+	galleryExportMaxSource    = 40 << 20
+	galleryExportMaxLongEdge  = 7680 // VRChat camera / screenshot long edge
+	galleryExportMaxShortEdge = 4320 // VRChat camera / screenshot short edge
+	jpegQualityHigh           = 95
+	jpegQualityLow            = 60
+	minExportLongEdge         = 480
 )
 
 // ImageCropRect is a crop region in source-image pixel coordinates.
@@ -444,7 +445,24 @@ func resolveExportOutputDir(sourcePath, override string) (string, error) {
 		return "", fmt.Errorf("custom output dir is not supported")
 	}
 	parent := filepath.Dir(filepath.Clean(sourcePath))
-	return filepath.Join(parent, galleryExportSubdir), nil
+	return filepath.Join(parent, GalleryExportSubdir), nil
+}
+
+// ErrGalleryExportPathNotInExportDir is returned when a path is not under GalleryExportSubdir.
+var ErrGalleryExportPathNotInExportDir = errors.New("gallery export path is not under export directory")
+
+// ValidateGalleryExportedOutputPath ensures path is under the default export folder beside a screenshot.
+func ValidateGalleryExportedOutputPath(path string) error {
+	path = strings.TrimSpace(path)
+	if path == "" {
+		return fmt.Errorf("path is empty")
+	}
+	path = filepath.Clean(path)
+	parent := filepath.Dir(path)
+	if filepath.Base(parent) != GalleryExportSubdir {
+		return fmt.Errorf("%w", ErrGalleryExportPathNotInExportDir)
+	}
+	return nil
 }
 
 func exportFileExt(format string) string {
