@@ -119,6 +119,44 @@ func TestExportGalleryImage_CropBoundsValidation(t *testing.T) {
 	}
 }
 
+func TestExportGalleryImage_RemovesReservedFileOnWriteFailure(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "shot.jpg")
+	galleryWriteTestJPEG(t, src, 640, 480)
+
+	origRename := galleryExportRename
+	t.Cleanup(func() { galleryExportRename = origRename })
+	galleryExportRename = func(oldpath, newpath string) error {
+		return errors.New("forced rename failure")
+	}
+
+	_, err := ExportGalleryImage(src, GalleryExportOptions{
+		Format:         "jpeg",
+		MaxLongEdge:    640,
+		TargetMaxBytes: XExportTargetBytes,
+		AutoMode:       true,
+	})
+	if err == nil {
+		t.Fatal("expected write failure")
+	}
+
+	exportDir := filepath.Join(dir, galleryExportSubdir)
+	entries, readErr := os.ReadDir(exportDir)
+	if readErr != nil {
+		if os.IsNotExist(readErr) {
+			return
+		}
+		t.Fatal(readErr)
+	}
+	if len(entries) != 0 {
+		names := make([]string, 0, len(entries))
+		for _, e := range entries {
+			names = append(names, e.Name())
+		}
+		t.Fatalf("expected no leftover export files, got %v", names)
+	}
+}
+
 func TestUniqueExportPath_CollisionNaming(t *testing.T) {
 	dir := t.TempDir()
 	base := filepath.Join(dir, "shot_export.jpg")
@@ -230,6 +268,51 @@ func TestEstimateGalleryExport_respectsExplicitLowMaxLongEdge(t *testing.T) {
 	}
 }
 
+func longEdgeOfGalleryResult(w, h int) int {
+	if h > w {
+		return h
+	}
+	return w
+}
+
+func TestEstimateGalleryExport_autoModeDoesNotStepBelowMinLongEdgeWithUserMax(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "huge.jpg")
+	// Large noisy JPEG so AutoMode must step down long edge from user MaxLongEdge.
+	galleryWriteNoisyJPEG(t, src, 4000, 2250)
+	res, err := EstimateGalleryExport(src, GalleryExportOptions{
+		Format:         "jpeg",
+		MaxLongEdge:    3840,
+		TargetMaxBytes: XExportTargetBytes,
+		AutoMode:       true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	long := longEdgeOfGalleryResult(res.Width, res.Height)
+	if long < minExportLongEdge {
+		t.Fatalf("expected long edge >= %d after auto step-down, got %dx%d", minExportLongEdge, res.Width, res.Height)
+	}
+	if res.ByteSize > XExportTargetBytes {
+		t.Fatalf("byte size %d exceeds target", res.ByteSize)
+	}
+}
+
+func TestEstimateGalleryExport_autoModeErrorsWhenTargetUnreachableAtMinLongEdge(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "huge.jpg")
+	galleryWriteNoisyJPEG(t, src, 4000, 2250)
+	_, err := EstimateGalleryExport(src, GalleryExportOptions{
+		Format:         "jpeg",
+		MaxLongEdge:    400,
+		TargetMaxBytes: 1000,
+		AutoMode:       true,
+	})
+	if err == nil {
+		t.Fatal("expected error when target cannot be met without stepping below min long edge")
+	}
+}
+
 func TestEstimateGalleryExport_pngAutoUnadjustedUsesPngEncoder(t *testing.T) {
 	dir := t.TempDir()
 	src := filepath.Join(dir, "shot.jpg")
@@ -326,8 +409,10 @@ func TestEstimateGalleryExport_pngAutoOverTargetReusesNominalAtFirstEdge(t *test
 
 func countPNGAutoLoopEncodes(img image.Image, startEdge int, target int64) int {
 	edge := startEdge
+	loopMin := minExportLongEdge
+	explicitLongEdgeBelowMin := startEdge > 0 && startEdge < minExportLongEdge
 	n := 0
-	for edge >= minExportLongEdge {
+	for edge >= loopMin || (explicitLongEdgeBelowMin && edge >= startEdge) {
 		scaled := resizeMaxLongEdge(img, edge)
 		data, _, err := encodePNG(scaled)
 		if err != nil {

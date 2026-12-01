@@ -125,6 +125,7 @@ func ExportGalleryImage(sourcePath string, opts GalleryExportOptions) (GalleryEx
 		return GalleryExportResult{}, err
 	}
 	if err := writeExportFileAtomic(outPath, data); err != nil {
+		_ = os.Remove(outPath)
 		return GalleryExportResult{}, err
 	}
 	res.OutputPath = outPath
@@ -182,10 +183,11 @@ func encodeGalleryExport(sourcePath string, opts GalleryExportOptions) (GalleryE
 						Width:              nomW,
 						Height:             nomH,
 						UnadjustedByteSize: unadjusted,
+						JPEGQuality:        q,
 					}, nominal, nil
 				}
 				pngFirst = &pngAutoFirstPass{
-					edge: maxEdge, data: nominal, w: nomW, h: nomH, quality: q,
+					edge: maxEdge, data: append([]byte(nil), nominal...), w: nomW, h: nomH, quality: q,
 				}
 			}
 		} else if nominal, _, nomErr := encodeJPEG(scaled, jpegQualityHigh); nomErr == nil {
@@ -196,7 +198,7 @@ func encodeGalleryExport(sourcePath string, opts GalleryExportOptions) (GalleryE
 	if err != nil {
 		return GalleryExportResult{}, nil, err
 	}
-	if opts.AutoMode && unadjusted > XExportTargetBytes {
+	if opts.AutoMode && unadjusted > opts.TargetMaxBytes {
 		autoReduceLongEdge = w < nomW || h < nomH
 		autoReduceQuality = opts.Format == "jpeg" && quality < jpegQualityHigh
 	}
@@ -311,13 +313,18 @@ func encodeWithSizeAndQualityLoop(img image.Image, opts GalleryExportOptions, st
 	}
 	edge := startMaxEdge
 	loopMin := 1
-	if opts.AutoMode && startMaxEdge <= 0 {
-		if edge < minExportLongEdge {
-			edge = minExportLongEdge
-		}
+	explicitLongEdgeBelowMin := false
+	if opts.AutoMode {
 		loopMin = minExportLongEdge
+		if startMaxEdge <= 0 {
+			if edge < minExportLongEdge {
+				edge = minExportLongEdge
+			}
+		} else if startMaxEdge < minExportLongEdge {
+			explicitLongEdgeBelowMin = true
+		}
 	}
-	for edge >= loopMin {
+	for edge >= loopMin || (explicitLongEdgeBelowMin && edge >= startMaxEdge) {
 		var data []byte
 		var q int
 		var w, h int

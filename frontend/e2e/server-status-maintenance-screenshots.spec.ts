@@ -1,8 +1,8 @@
 import { test } from "@playwright/test";
+import { e2eScheduledMaintenanceWindow } from "./fixtures/maintenance-window";
 import { getMockWailsInitScript } from "./fixtures/mock-wails";
 
-const scheduledFor = new Date(2026, 11, 1, 10, 0, 0).toISOString();
-const scheduledUntil = new Date(2026, 11, 1, 14, 0, 0).toISOString();
+const { scheduledFor, scheduledUntil } = e2eScheduledMaintenanceWindow();
 
 const initScript = getMockWailsInitScript({
   serverStatus: {

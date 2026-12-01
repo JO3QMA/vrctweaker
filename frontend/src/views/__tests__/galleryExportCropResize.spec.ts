@@ -83,6 +83,47 @@ describe("galleryExportCropResize", () => {
     expect(limited.width).toBe(limited.height);
     expect(limited.width).toBe(1080);
   });
+
+  it("1:1 SE handle strong inward drag clamps to minimum without expanding", () => {
+    const base = { x: 560, y: 140, width: 800, height: 800 };
+    const shrunk = resizeCropByHandle(base, "se", -2000, -2000, SW, SH, "1:1");
+    expect(shrunk.width).toBeLessThanOrEqual(base.width);
+    expect(shrunk.height).toBeLessThanOrEqual(base.height);
+    expect(shrunk.width).toBe(shrunk.height);
+    expect(shrunk.width).toBe(MIN_CROP_EDGE);
+    expect(shrunk.x).toBe(base.x);
+    expect(shrunk.y).toBe(base.y);
+  });
+
+  it("16:9 NW handle past anchor shrinks to minimum with fixed top-right anchor", () => {
+    const base = cropForRatio(SW, SH, "16:9");
+    const brX = base.x + base.width;
+    const brY = base.y + base.height;
+    const shrunk = resizeCropByHandle(base, "nw", 2000, 2000, SW, SH, "16:9");
+    expect(shrunk.width).toBeLessThanOrEqual(base.width);
+    expect(shrunk.width / shrunk.height).toBeCloseTo(16 / 9, 1);
+    expect(shrunk.x + shrunk.width).toBe(brX);
+    expect(shrunk.y + shrunk.height).toBe(brY);
+    expect(shrunk.width).toBeGreaterThanOrEqual(MIN_CROP_EDGE);
+  });
+
+  it("1:1 NE handle strong inward drag keeps bottom-left corner fixed", () => {
+    const base = { x: 200, y: 100, width: 500, height: 500 };
+    const shrunk = resizeCropByHandle(base, "ne", -900, -900, SW, SH, "1:1");
+    expect(shrunk.width).toBe(MIN_CROP_EDGE);
+    expect(shrunk.height).toBe(MIN_CROP_EDGE);
+    expect(shrunk.x).toBe(base.x);
+    expect(shrunk.y + shrunk.height).toBe(base.y + base.height);
+  });
+
+  it("1:1 SW handle strong inward drag keeps top-right corner fixed", () => {
+    const base = { x: 300, y: 200, width: 600, height: 600 };
+    const shrunk = resizeCropByHandle(base, "sw", 900, -900, SW, SH, "1:1");
+    expect(shrunk.width).toBe(MIN_CROP_EDGE);
+    expect(shrunk.height).toBe(MIN_CROP_EDGE);
+    expect(shrunk.x + shrunk.width).toBe(base.x + base.width);
+    expect(shrunk.y).toBe(base.y);
+  });
 });
 
 function baseFree() {
