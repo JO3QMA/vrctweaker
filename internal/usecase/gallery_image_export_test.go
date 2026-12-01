@@ -119,6 +119,44 @@ func TestExportGalleryImage_CropBoundsValidation(t *testing.T) {
 	}
 }
 
+func TestExportGalleryImage_RemovesReservedFileOnWriteFailure(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "shot.jpg")
+	galleryWriteTestJPEG(t, src, 640, 480)
+
+	origRename := galleryExportRename
+	t.Cleanup(func() { galleryExportRename = origRename })
+	galleryExportRename = func(oldpath, newpath string) error {
+		return errors.New("forced rename failure")
+	}
+
+	_, err := ExportGalleryImage(src, GalleryExportOptions{
+		Format:         "jpeg",
+		MaxLongEdge:    640,
+		TargetMaxBytes: XExportTargetBytes,
+		AutoMode:       true,
+	})
+	if err == nil {
+		t.Fatal("expected write failure")
+	}
+
+	exportDir := filepath.Join(dir, galleryExportSubdir)
+	entries, readErr := os.ReadDir(exportDir)
+	if readErr != nil {
+		if os.IsNotExist(readErr) {
+			return
+		}
+		t.Fatal(readErr)
+	}
+	if len(entries) != 0 {
+		names := make([]string, 0, len(entries))
+		for _, e := range entries {
+			names = append(names, e.Name())
+		}
+		t.Fatalf("expected no leftover export files, got %v", names)
+	}
+}
+
 func TestUniqueExportPath_CollisionNaming(t *testing.T) {
 	dir := t.TempDir()
 	base := filepath.Join(dir, "shot_export.jpg")
