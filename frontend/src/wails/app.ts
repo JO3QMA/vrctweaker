@@ -64,6 +64,7 @@ export type AutomationRunLogEntryDTO = WailsDTO<automation.RunLogEntry>;
 export type AutomationRuntimeStatusDTO = WailsDTO<automation.RuntimeStatus>;
 export type DetectedPowerPlanDTO = WailsDTO<automation.DetectedPowerPlan>;
 export type VRChatConfigDTO = WailsDTO<wailsapp.VRChatConfigDTO>;
+export type DirectoryDiskUsageDTO = WailsDTO<usecase.DirectoryDiskUsageDTO>;
 export type CookieLinkageStatusDTO = WailsDTO<usecase.CookieLinkageStatus>;
 export type AppUpdateStatusDTO = WailsDTO<usecase.AppUpdateStatus>;
 export type StartupInitStatusDTO = WailsDTO<wailsapp.StartupInitStatus>;
@@ -859,6 +860,9 @@ export const App = {
   ),
   deleteVRChatConfig: bindGo((a) => a.DeleteVRChatConfig(), undefined),
   defaultVRChatPictureFolder: bindGo((a) => a.DefaultVRChatPictureFolder(), ""),
+  getVRChatConfigDiskUsage: bindGoRequiresBindings((a, kind: string) =>
+    a.GetVRChatConfigDiskUsage(kind),
+  ),
   openExternalURL: (rawUrl: string) =>
     callApp((a) => a.OpenExternalURL(rawUrl), undefined),
 };

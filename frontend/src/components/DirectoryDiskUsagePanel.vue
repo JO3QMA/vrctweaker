@@ -1,0 +1,291 @@
+<template>
+  <div
+    class="directory-disk-usage-panel"
+    :data-testid="`disk-usage-panel-${kind}`"
+  >
+    <div class="disk-usage-toolbar">
+      <el-text
+        v-if="showResolvedPath"
+        class="text-body-sm disk-usage-path"
+        tag="p"
+      >
+        {{ resolvedPathLabel }}
+      </el-text>
+      <VtButton
+        v-if="!loading"
+        variant="tertiary"
+        size="small"
+        class="disk-usage-refresh"
+        :loading="refreshing"
+        :aria-label="t('config.diskUsage.refreshAria')"
+        :data-testid="`disk-usage-refresh-${kind}`"
+        @click="refresh"
+      >
+        <VtIcon size="compact"><Refresh /></VtIcon>
+      </VtButton>
+    </div>
+
+    <div
+      v-if="loading"
+      class="disk-usage-loading"
+      data-testid="disk-usage-loading"
+    >
+      <el-skeleton animated :rows="kind === 'cache' ? 2 : 1" />
+    </div>
+
+    <VtAlert
+      v-else-if="errorText"
+      variant="danger"
+      :title="errorText"
+      class="disk-usage-alert"
+      :data-testid="`disk-usage-error-${kind}`"
+    />
+
+    <template v-else-if="data">
+      <div
+        v-if="kind === 'cache' && cacheLimitTotal > 0"
+        class="disk-usage-bar-block"
+        data-testid="disk-usage-cache-limit"
+      >
+        <div class="disk-usage-bar-head">
+          <span class="text-body-sm disk-usage-bar-title">{{
+            t("config.diskUsage.cacheLimitTitle")
+          }}</span>
+          <span
+            class="text-body-sm disk-usage-pct"
+            :data-testid="`cache-limit-pct-${kind}`"
+            >{{ cacheLimitPct }}%</span
+          >
+        </div>
+        <el-progress
+          :percentage="cacheLimitPct"
+          :stroke-width="8"
+          :text-inside="false"
+          :status="cacheLimitStatus"
+          :color="cacheLimitColor"
+          class="disk-usage-progress"
+        />
+        <p class="text-body-sm disk-usage-caption">
+          {{
+            t("config.diskUsage.cacheLimitCaption", {
+              used: formatGbAmount(data.directoryBytes),
+              limit: formatGbAmount(cacheLimitTotal),
+            })
+          }}
+        </p>
+      </div>
+
+      <div
+        v-else-if="kind === 'picture'"
+        class="disk-usage-picture-size text-body-sm"
+        data-testid="disk-usage-picture-size"
+      >
+        {{
+          t("config.diskUsage.directoryInUse", {
+            size: formatGbAmount(data.directoryBytes),
+          })
+        }}
+      </div>
+
+      <div class="disk-usage-bar-block" data-testid="disk-usage-drive">
+        <div class="disk-usage-bar-head">
+          <span class="text-body-sm disk-usage-bar-title">{{
+            t("config.diskUsage.driveTitle")
+          }}</span>
+          <span
+            class="text-body-sm disk-usage-pct"
+            :data-testid="`drive-pct-${kind}`"
+            >{{ drivePct }}%</span
+          >
+        </div>
+        <el-progress
+          :percentage="drivePct"
+          :stroke-width="8"
+          :text-inside="false"
+          :status="driveStatus"
+          :color="driveColor"
+          class="disk-usage-progress"
+        />
+        <p class="text-body-sm disk-usage-caption">
+          {{
+            t("config.diskUsage.driveFreeTotal", {
+              free: formatGbAmount(data.volumeFreeBytes),
+              total: formatGbAmount(data.volumeTotalBytes),
+            })
+          }}
+        </p>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { Refresh } from "@element-plus/icons-vue";
+import VtButton from "./VtButton.vue";
+import VtAlert from "./VtAlert.vue";
+import VtIcon from "./VtIcon.vue";
+import { App, type DirectoryDiskUsageDTO } from "../wails/app";
+import { formatDiskUsageError } from "../utils/diskUsageErrors";
+import { formatGbAmount } from "../utils/diskUsageFormat";
+import {
+  driveUsedBytes,
+  elProgressStatus,
+  progressBarColor,
+  toneForCacheLimitPercent,
+  toneForDrivePercent,
+  usagePercent,
+} from "../utils/diskUsageProgress";
+
+const props = defineProps<{
+  kind: "cache" | "picture";
+}>();
+
+const { t } = useI18n();
+
+const loading = ref(true);
+const refreshing = ref(false);
+const errorText = ref("");
+const data = ref<DirectoryDiskUsageDTO | null>(null);
+
+const cacheLimitTotal = computed(() => data.value?.limitBytes ?? 0);
+
+const cacheLimitPct = computed(() => {
+  if (!data.value?.limitBytes) return 0;
+  return usagePercent(data.value.directoryBytes, data.value.limitBytes);
+});
+
+const cacheLimitTone = computed(() =>
+  toneForCacheLimitPercent(cacheLimitPct.value),
+);
+
+const cacheLimitStatus = computed(() => elProgressStatus(cacheLimitTone.value));
+const cacheLimitColor = computed(() => progressBarColor(cacheLimitTone.value));
+
+const driveUsed = computed(() => {
+  if (!data.value) return 0;
+  return driveUsedBytes(
+    data.value.volumeTotalBytes,
+    data.value.volumeFreeBytes,
+  );
+});
+
+const drivePct = computed(() => {
+  if (!data.value) return 0;
+  return usagePercent(driveUsed.value, data.value.volumeTotalBytes);
+});
+
+const driveTone = computed(() => toneForDrivePercent(drivePct.value));
+const driveStatus = computed(() => elProgressStatus(driveTone.value));
+const driveColor = computed(() => progressBarColor(driveTone.value));
+
+const showResolvedPath = computed(
+  () => Boolean(data.value?.resolvedPath) && !errorText.value,
+);
+
+const resolvedPathLabel = computed(() =>
+  t("config.diskUsage.resolvedPath", { path: data.value?.resolvedPath ?? "" }),
+);
+
+async function load(isRefresh: boolean) {
+  if (isRefresh) {
+    refreshing.value = true;
+  } else {
+    loading.value = true;
+    data.value = null;
+    errorText.value = "";
+  }
+  try {
+    const dto = await App.getVRChatConfigDiskUsage(props.kind);
+    data.value = dto;
+    errorText.value = "";
+  } catch (err) {
+    data.value = null;
+    errorText.value = formatDiskUsageError(err, t);
+  } finally {
+    loading.value = false;
+    refreshing.value = false;
+  }
+}
+
+function refresh() {
+  void load(true);
+}
+
+onMounted(() => {
+  void load(false);
+});
+</script>
+
+<style scoped>
+.directory-disk-usage-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-form-field);
+  margin-top: var(--space-form-field);
+}
+
+.disk-usage-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-action-group);
+}
+
+.disk-usage-path {
+  color: var(--color-text-secondary);
+  margin: 0;
+  word-break: break-all;
+}
+
+.disk-usage-refresh {
+  flex-shrink: 0;
+}
+
+.disk-usage-bar-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-inline-tight);
+}
+
+.disk-usage-bar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-action-group);
+}
+
+.disk-usage-bar-title {
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.disk-usage-pct {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-600);
+  margin: 0;
+}
+
+.disk-usage-caption {
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.disk-usage-picture-size {
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.disk-usage-progress :deep(.el-progress-bar__outer) {
+  background-color: var(--color-bg-muted);
+}
+
+.disk-usage-progress :deep(.el-progress__text) {
+  display: none;
+}
+
+.disk-usage-alert {
+  margin: 0;
+}
+</style>

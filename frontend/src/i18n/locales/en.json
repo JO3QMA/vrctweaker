@@ -722,7 +722,21 @@
     "errDelete": "Failed to delete",
     "browsePhotoFolder": "Choose photo output folder",
     "browseCacheDir": "Choose cache directory",
-    "deleteConfirm": "Delete config.json. Continue?"
+    "deleteConfirm": "Delete config.json. Continue?",
+    "diskUsage": {
+      "refreshAria": "Refresh disk usage",
+      "cacheLimitTitle": "Cache usage",
+      "cacheLimitCaption": "{used} GB / {limit} GB",
+      "directoryInUse": "{size} GB in use",
+      "driveTitle": "Drive usage",
+      "driveFreeTotal": "Free {free} GB / Total {total} GB",
+      "resolvedPath": "Target: {path}",
+      "errMissing": "Directory does not exist.",
+      "errNotDir": "Path is not a directory.",
+      "errPermission": "Permission denied reading disk information.",
+      "errResolve": "Could not resolve path.",
+      "errGeneric": "Failed to load disk usage."
+    }
   },
   "userDetail": {
     "favorite": "Favorite",

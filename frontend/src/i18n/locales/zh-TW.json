@@ -722,7 +722,21 @@
     "errDelete": "刪除失敗",
     "browsePhotoFolder": "選擇相片輸出資料夾",
     "browseCacheDir": "選擇快取目錄",
-    "deleteConfirm": "要刪除 config.json 嗎？"
+    "deleteConfirm": "要刪除 config.json 嗎？",
+    "diskUsage": {
+      "refreshAria": "重新取得磁碟使用量",
+      "cacheLimitTitle": "快取使用量",
+      "cacheLimitCaption": "{used} GB / {limit} GB",
+      "directoryInUse": "{size} GB使用中",
+      "driveTitle": "磁碟區使用量",
+      "driveFreeTotal": "可用{free} GB / 合計{total} GB",
+      "resolvedPath": "目標：{path}",
+      "errMissing": "目錄不存在。",
+      "errNotDir": "路徑不是目錄。",
+      "errPermission": "沒有讀取磁碟資訊的權限。",
+      "errResolve": "無法解析路徑。",
+      "errGeneric": "取得磁碟使用量失敗。"
+    }
   },
   "userDetail": {
     "favorite": "最愛",

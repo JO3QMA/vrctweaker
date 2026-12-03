@@ -723,7 +723,21 @@
     "errDelete": "삭제 실패",
     "browsePhotoFolder": "사진 출력 폴더 선택",
     "browseCacheDir": "캐시 디렉터리 선택",
-    "deleteConfirm": "config.json을 삭제할까요?"
+    "deleteConfirm": "config.json을 삭제할까요?",
+    "diskUsage": {
+      "refreshAria": "디스크 사용량 새로고침",
+      "cacheLimitTitle": "캐시 사용량",
+      "cacheLimitCaption": "{used} GB / {limit} GB",
+      "directoryInUse": "{size} GB 사용 중",
+      "driveTitle": "드라이브 사용량",
+      "driveFreeTotal": "여유 {free} GB / 전체 {total} GB",
+      "resolvedPath": "대상: {path}",
+      "errMissing": "디렉터리가 없습니다.",
+      "errNotDir": "경로가 디렉터리가 아닙니다.",
+      "errPermission": "디스크 정보를 읽을 권한이 없습니다.",
+      "errResolve": "경로를 확인할 수 없습니다.",
+      "errGeneric": "디스크 사용량을 가져오지 못했습니다."
+    }
   },
   "userDetail": {
     "favorite": "즐겨찾기",

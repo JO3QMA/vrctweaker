@@ -722,7 +722,21 @@
     "errDelete": "删除失败",
     "browsePhotoFolder": "选择照片输出文件夹",
     "browseCacheDir": "选择缓存目录",
-    "deleteConfirm": "要删除 config.json 吗？"
+    "deleteConfirm": "要删除 config.json 吗？",
+    "diskUsage": {
+      "refreshAria": "刷新磁盘使用量",
+      "cacheLimitTitle": "缓存使用量",
+      "cacheLimitCaption": "{used} GB / {limit} GB",
+      "directoryInUse": "{size} GB使用中",
+      "driveTitle": "驱动器使用量",
+      "driveFreeTotal": "可用{free} GB / 合计{total} GB",
+      "resolvedPath": "目标：{path}",
+      "errMissing": "目录不存在。",
+      "errNotDir": "路径不是目录。",
+      "errPermission": "没有读取磁盘信息的权限。",
+      "errResolve": "无法解析路径。",
+      "errGeneric": "获取磁盘使用量失败。"
+    }
   },
   "userDetail": {
     "favorite": "收藏",

@@ -17,5 +17,7 @@ test.describe("Config", () => {
 
     await page.getByTestId("camera-preset-fhd").click();
     await expect(page.getByTestId("picture-output-folder-input")).toBeVisible();
+    await expect(page.getByTestId("disk-usage-panel-cache")).toBeVisible();
+    await expect(page.getByTestId("disk-usage-panel-picture")).toBeVisible();
   });
 });

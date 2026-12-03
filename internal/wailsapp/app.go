@@ -28,6 +28,7 @@ type App struct {
 	presenceChange   *usecase.PresenceChangeUseCase
 	dbMaintenance    *usecase.DBMaintenanceUseCase
 	assetCache       *usecase.VRChatAssetCacheUseCase
+	diskUsage        *usecase.DirectoryDiskUsageUseCase
 	ytdlp            *usecase.YTDLPMaintainUseCase
 	appUpdate        *usecase.AppUpdateUseCase
 	cookieLinkage    *usecase.CookieLinkageUseCase
