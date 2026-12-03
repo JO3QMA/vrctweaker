@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  formatPercentLabel,
   toneForCacheLimitPercent,
   toneForDrivePercent,
   usagePercent,
@@ -32,5 +33,13 @@ describe("toneForCacheLimitPercent", () => {
 describe("usagePercent", () => {
   it("caps at 100", () => {
     expect(usagePercent(200, 100)).toBe(100);
+  });
+});
+
+describe("formatPercentLabel", () => {
+  it("always uses one decimal place", () => {
+    expect(formatPercentLabel(96)).toBe("96.0%");
+    expect(formatPercentLabel(27.34)).toBe("27.3%");
+    expect(formatPercentLabel(100)).toBe("100.0%");
   });
 });

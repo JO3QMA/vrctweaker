@@ -97,7 +97,7 @@ describe("DirectoryDiskUsagePanel", () => {
     const alert = wrapper.find('[data-testid="disk-usage-error-cache"]');
     expect(alert.exists()).toBe(true);
     expect(alert.text()).toContain(path);
-    expect(alert.text()).toMatch(/キャッシュフォルダ/);
+    expect(alert.text()).toMatch(/キャッシュディレクトリ/);
     expect(
       wrapper.find('[data-testid="disk-usage-refresh-cache"]').exists(),
     ).toBe(true);

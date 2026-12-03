@@ -155,6 +155,32 @@ test("config disk usage error ja @ 1280px (both panels)", async ({
   await context.close();
 });
 
+test("config disk usage error en @ 1280px (cache panel)", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    locale: "en-US",
+  });
+  const page = await context.newPage();
+  await page.addInitScript(getMockWailsInitScript());
+  await page.addInitScript(
+    getDiskUsagePairOverrideScript(DISK_USAGE_MOCK_ERROR),
+  );
+  await setUiLocale(page, "en");
+  await gotoConfigEditor(page);
+  await waitForPanelLoaded(page, "cache");
+  await expect(page.getByTestId("disk-usage-error-cache")).toContainText(
+    "Cache directory",
+  );
+  await screenshotPanelCard(
+    page,
+    "cache",
+    "/opt/cursor/artifacts/config-disk-usage-error-en-1280-cache.png",
+  );
+  await context.close();
+});
+
 test("config disk usage refresh tooltip ja @ 1280px", async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
@@ -222,8 +248,8 @@ test("config disk usage threshold drive warning 90-94% ja @ 1280px", async ({
   await gotoConfigEditor(page);
   await waitForBothPanelsLoaded(page);
   const cacheDrivePct = page.getByTestId("drive-pct-cache");
-  await expect(cacheDrivePct).toContainText("92");
-  await expect(page.getByTestId("drive-pct-picture")).toContainText("92");
+  await expect(cacheDrivePct).toContainText("92.0%");
+  await expect(page.getByTestId("drive-pct-picture")).toContainText("92.0%");
   await captureBothPanels(
     page,
     "config-disk-usage-threshold-drive-warning-ja-1280",
@@ -245,8 +271,8 @@ test("config disk usage threshold drive danger >=95% ja @ 1280px", async ({
   );
   await gotoConfigEditor(page);
   await waitForBothPanelsLoaded(page);
-  await expect(page.getByTestId("drive-pct-cache")).toContainText("96");
-  await expect(page.getByTestId("drive-pct-picture")).toContainText("96");
+  await expect(page.getByTestId("drive-pct-cache")).toContainText("96.0%");
+  await expect(page.getByTestId("drive-pct-picture")).toContainText("96.0%");
   await captureBothPanels(
     page,
     "config-disk-usage-threshold-drive-danger-ja-1280",

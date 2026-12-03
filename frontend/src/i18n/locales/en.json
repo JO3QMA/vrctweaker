@@ -732,12 +732,12 @@
       "driveTitle": "Drive usage",
       "driveFreeTotal": "Free {free} GB / Total {total} GB",
       "resolvedPath": "Target: {path}",
-      "errMissingPicture": "Directory does not exist: {path}. Create the folder or change the output folder.",
-      "errMissingCache": "Directory does not exist: {path}. Create the folder or change the cache folder.",
-      "errNotDirPicture": "Path is not a directory: {path}. Change the output folder.",
-      "errNotDirCache": "Path is not a directory: {path}. Change the cache folder.",
-      "errPermissionPicture": "Permission denied reading disk information: {path}. Check folder permissions or change the output folder.",
-      "errPermissionCache": "Permission denied reading disk information: {path}. Check folder permissions or change the cache folder.",
+      "errMissingPicture": "Directory does not exist: {path}. Create the folder or change the {fieldLabel}.",
+      "errMissingCache": "Directory does not exist: {path}. Create the folder or change the {fieldLabel}.",
+      "errNotDirPicture": "Path is not a directory: {path}. Change the {fieldLabel}.",
+      "errNotDirCache": "Path is not a directory: {path}. Change the {fieldLabel}.",
+      "errPermissionPicture": "Permission denied reading disk information: {path}. Check folder permissions or change the {fieldLabel}.",
+      "errPermissionCache": "Permission denied reading disk information: {path}. Check folder permissions or change the {fieldLabel}.",
       "errResolve": "Could not resolve path.",
       "errGeneric": "Failed to load disk usage."
     }

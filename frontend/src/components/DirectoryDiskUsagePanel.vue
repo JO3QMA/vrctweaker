@@ -15,6 +15,7 @@
       <el-tooltip
         :content="t('config.diskUsage.refreshTooltip')"
         placement="top"
+        effect="dark"
       >
         <span
           class="disk-usage-refresh-tooltip-anchor"
@@ -64,7 +65,7 @@
           <span
             class="text-body-sm disk-usage-pct"
             :data-testid="`cache-limit-pct-${kind}`"
-            >{{ cacheLimitPct }}%</span
+            >{{ formatPercentLabel(cacheLimitPct) }}</span
           >
         </div>
         <el-progress
@@ -105,7 +106,7 @@
           <span
             class="text-body-sm disk-usage-pct"
             :data-testid="`drive-pct-${kind}`"
-            >{{ drivePct }}%</span
+            >{{ formatPercentLabel(drivePct) }}</span
           >
         </div>
         <el-progress
@@ -145,6 +146,7 @@ import { formatGbAmount } from "../utils/diskUsageFormat";
 import {
   driveUsedBytes,
   elProgressStatus,
+  formatPercentLabel,
   progressBarColor,
   toneForCacheLimitPercent,
   toneForDrivePercent,

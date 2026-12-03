@@ -732,12 +732,12 @@
       "driveTitle": "磁碟區使用量",
       "driveFreeTotal": "可用{free} GB / 合計{total} GB",
       "resolvedPath": "目標：{path}",
-      "errMissingPicture": "目錄不存在：{path}。請建立資料夾或變更輸出資料夾。",
-      "errMissingCache": "目錄不存在：{path}。請建立資料夾或變更快取資料夾。",
-      "errNotDirPicture": "路徑不是目錄：{path}。請變更輸出資料夾。",
-      "errNotDirCache": "路徑不是目錄：{path}。請變更快取資料夾。",
-      "errPermissionPicture": "沒有讀取磁碟資訊的權限：{path}。請檢查資料夾權限或變更輸出資料夾。",
-      "errPermissionCache": "沒有讀取磁碟資訊的權限：{path}。請檢查資料夾權限或變更快取資料夾。",
+      "errMissingPicture": "目錄不存在：{path}。請建立資料夾或變更{fieldLabel}。",
+      "errMissingCache": "目錄不存在：{path}。請建立資料夾或變更{fieldLabel}。",
+      "errNotDirPicture": "路徑不是目錄：{path}。請變更{fieldLabel}。",
+      "errNotDirCache": "路徑不是目錄：{path}。請變更{fieldLabel}。",
+      "errPermissionPicture": "沒有讀取磁碟資訊的權限：{path}。請檢查資料夾權限或變更{fieldLabel}。",
+      "errPermissionCache": "沒有讀取磁碟資訊的權限：{path}。請檢查資料夾權限或變更{fieldLabel}。",
       "errResolve": "無法解析路徑。",
       "errGeneric": "取得磁碟使用量失敗。"
     }

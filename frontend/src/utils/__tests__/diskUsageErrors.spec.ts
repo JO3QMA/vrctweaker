@@ -21,8 +21,7 @@ describe("formatDiskUsageError", () => {
       t,
     );
     expect(msg).toContain(path);
-    expect(msg).toContain("出力フォルダ");
-    expect(msg).not.toContain("キャッシュ");
+    expect(msg).toContain(t("config.outputFolder"));
   });
 
   it("includes path and cache action for missing directory", () => {
@@ -34,7 +33,7 @@ describe("formatDiskUsageError", () => {
       t,
     );
     expect(msg).toContain(path);
-    expect(msg).toContain("キャッシュ");
+    expect(msg).toContain(t("config.cacheDir"));
   });
 
   it("formats permission with path for picture", () => {

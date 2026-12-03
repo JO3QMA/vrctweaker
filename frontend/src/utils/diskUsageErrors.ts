@@ -19,19 +19,21 @@ export function formatDiskUsageError(
   t: (key: string, args?: Record<string, unknown>) => string,
 ): string {
   const path = resolvedPath.trim();
+  const fieldLabel =
+    kind === "cache" ? t("config.cacheDir") : t("config.outputFolder");
   switch (code) {
     case DiskUsageErr.PATH_MISSING:
       return kind === "cache"
-        ? t("config.diskUsage.errMissingCache", { path })
-        : t("config.diskUsage.errMissingPicture", { path });
+        ? t("config.diskUsage.errMissingCache", { path, fieldLabel })
+        : t("config.diskUsage.errMissingPicture", { path, fieldLabel });
     case DiskUsageErr.NOT_DIRECTORY:
       return kind === "cache"
-        ? t("config.diskUsage.errNotDirCache", { path })
-        : t("config.diskUsage.errNotDirPicture", { path });
+        ? t("config.diskUsage.errNotDirCache", { path, fieldLabel })
+        : t("config.diskUsage.errNotDirPicture", { path, fieldLabel });
     case DiskUsageErr.PERMISSION:
       return kind === "cache"
-        ? t("config.diskUsage.errPermissionCache", { path })
-        : t("config.diskUsage.errPermissionPicture", { path });
+        ? t("config.diskUsage.errPermissionCache", { path, fieldLabel })
+        : t("config.diskUsage.errPermissionPicture", { path, fieldLabel });
     case DiskUsageErr.RESOLVE_FAILED:
       return t("config.diskUsage.errResolve");
     case DiskUsageErr.INVALID_KIND:

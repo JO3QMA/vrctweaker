@@ -733,12 +733,12 @@
       "driveTitle": "드라이브 사용량",
       "driveFreeTotal": "여유 {free} GB / 전체 {total} GB",
       "resolvedPath": "대상: {path}",
-      "errMissingPicture": "디렉터리가 없습니다: {path}. 폴더를 만들거나 출력 폴더를 변경하세요.",
-      "errMissingCache": "디렉터리가 없습니다: {path}. 폴더를 만들거나 캐시 폴더를 변경하세요.",
-      "errNotDirPicture": "경로가 디렉터리가 아닙니다: {path}. 출력 폴더를 변경하세요.",
-      "errNotDirCache": "경로가 디렉터리가 아닙니다: {path}. 캐시 폴더를 변경하세요.",
-      "errPermissionPicture": "디스크 정보를 읽을 권한이 없습니다: {path}. 권한을 확인하거나 출력 폴더를 변경하세요.",
-      "errPermissionCache": "디스크 정보를 읽을 권한이 없습니다: {path}. 권한을 확인하거나 캐시 폴더를 변경하세요.",
+      "errMissingPicture": "디렉터리가 없습니다: {path}. 폴더를 만들거나 {fieldLabel}을(를) 변경하세요.",
+      "errMissingCache": "디렉터리가 없습니다: {path}. 폴더를 만들거나 {fieldLabel}을(를) 변경하세요.",
+      "errNotDirPicture": "경로가 디렉터리가 아닙니다: {path}. {fieldLabel}을(를) 변경하세요.",
+      "errNotDirCache": "경로가 디렉터리가 아닙니다: {path}. {fieldLabel}을(를) 변경하세요.",
+      "errPermissionPicture": "디스크 정보를 읽을 권한이 없습니다: {path}. 권한을 확인하거나 {fieldLabel}을(를) 변경하세요.",
+      "errPermissionCache": "디스크 정보를 읽을 권한이 없습니다: {path}. 권한을 확인하거나 {fieldLabel}을(를) 변경하세요.",
       "errResolve": "경로를 확인할 수 없습니다.",
       "errGeneric": "디스크 사용량을 가져오지 못했습니다."
     }

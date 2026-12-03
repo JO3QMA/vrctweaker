@@ -35,3 +35,9 @@ export function progressBarColor(tone: DiskUsageBarTone): string | undefined {
   if (tone === "brand") return "var(--color-brand)";
   return undefined;
 }
+
+/** UI label beside progress bars (always one decimal). */
+export function formatPercentLabel(value: number): string {
+  if (!Number.isFinite(value)) return "0.0%";
+  return `${value.toFixed(1)}%`;
+}
