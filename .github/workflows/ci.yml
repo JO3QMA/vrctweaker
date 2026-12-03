@@ -118,7 +118,7 @@ jobs:
           wails generate module
 
       - name: Install
-        run: cd frontend && pnpm install --frozen-lockfile --ignore-scripts && pnpm rebuild esbuild
+        run: cd frontend && pnpm install --frozen-lockfile --ignore-scripts && pnpm rebuild esbuild && pnpm run licenses:generate
 
       - name: Prettier (check)
         run: cd frontend && pnpm exec prettier --check .
