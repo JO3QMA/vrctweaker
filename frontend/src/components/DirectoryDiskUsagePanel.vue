@@ -15,7 +15,8 @@
       <el-tooltip
         :content="t('config.diskUsage.refreshTooltip')"
         placement="top"
-        effect="dark"
+        effect="light"
+        popper-class="disk-usage-refresh-tooltip"
       >
         <span
           class="disk-usage-refresh-tooltip-anchor"
@@ -326,5 +327,20 @@ onMounted(() => {
 
 .disk-usage-alert {
   margin: 0;
+}
+</style>
+
+<!-- EP `effect=dark` uses --el-text-color-primary as tooltip fill (light on html.dark). -->
+<style>
+.disk-usage-refresh-tooltip.el-popper.is-light {
+  --el-popper-bg-color-light: #2b3a4f;
+  background-color: #2b3a4f;
+  color: #e5eaf0;
+  border-color: var(--color-border);
+}
+
+.disk-usage-refresh-tooltip.el-popper.is-light > .el-popper__arrow::before {
+  background: #2b3a4f;
+  border-color: var(--color-border);
 }
 </style>

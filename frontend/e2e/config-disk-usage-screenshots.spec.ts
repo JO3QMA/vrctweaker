@@ -48,6 +48,22 @@ async function waitForBothPanelsLoaded(page: Page) {
   await page.waitForTimeout(350);
 }
 
+async function assertRefreshTooltipDarkStyles(page: Page) {
+  const tooltip = page.locator(".disk-usage-refresh-tooltip.el-popper").last();
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveClass(/is-light/);
+  const colors = await tooltip.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      backgroundColor: style.backgroundColor,
+      color: style.color,
+    };
+  });
+  expect(colors.backgroundColor).toBe("rgb(43, 58, 79)");
+  expect(colors.color).toBe("rgb(229, 234, 240)");
+  return colors;
+}
+
 async function screenshotPanelCard(
   page: Page,
   kind: PanelKind,
@@ -190,17 +206,36 @@ test("config disk usage refresh tooltip ja @ 1280px", async ({ browser }) => {
   await page.addInitScript(getMockWailsInitScript());
   await gotoConfigEditor(page);
   await waitForBothPanelsLoaded(page);
-  const refresh = page.getByTestId("disk-usage-refresh-picture");
-  await refresh.scrollIntoViewIfNeeded();
-  await refresh.hover();
-  await expect(page.getByRole("tooltip")).toContainText("再取得", {
+
+  const refreshPicture = page.getByTestId("disk-usage-refresh-picture");
+  await refreshPicture.scrollIntoViewIfNeeded();
+  await refreshPicture.hover();
+  const tooltipLocator = page.locator(".disk-usage-refresh-tooltip.el-popper");
+  await expect(tooltipLocator.last()).toContainText("再取得", {
     timeout: 5000,
   });
+  await assertRefreshTooltipDarkStyles(page);
   await page.waitForTimeout(300);
   await screenshotPanelCard(
     page,
     "picture",
     "/opt/cursor/artifacts/config-disk-usage-tooltip-ja-1280-picture.png",
+  );
+
+  await page.mouse.move(0, 0);
+  await expect(tooltipLocator).toHaveCount(0, { timeout: 5000 });
+  const refreshCache = page.getByTestId("disk-usage-refresh-cache");
+  await refreshCache.scrollIntoViewIfNeeded();
+  await refreshCache.hover();
+  await expect(tooltipLocator.last()).toContainText("再取得", {
+    timeout: 5000,
+  });
+  await assertRefreshTooltipDarkStyles(page);
+  await page.waitForTimeout(300);
+  await screenshotPanelCard(
+    page,
+    "cache",
+    "/opt/cursor/artifacts/config-disk-usage-tooltip-ja-1280-cache.png",
   );
   await context.close();
 });
