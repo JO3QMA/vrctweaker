@@ -56,6 +56,24 @@ describe("DirectoryDiskUsagePanel", () => {
     ).toBe(false);
   });
 
+  it("calls getVRChatConfigDiskUsage with panel kind", async () => {
+    const spy = vi.spyOn(App, "getVRChatConfigDiskUsage").mockResolvedValue({
+      resolvedPath: "/tmp/cache",
+      directoryBytes: 1,
+      limitBytes: 30_000_000_000,
+      volumeTotalBytes: 100,
+      volumeFreeBytes: 50,
+    });
+    mount(DirectoryDiskUsagePanel, { props: { kind: "cache" } });
+    await flushPromises();
+    expect(spy).toHaveBeenCalledWith("cache");
+
+    spy.mockClear();
+    mount(DirectoryDiskUsagePanel, { props: { kind: "picture" } });
+    await flushPromises();
+    expect(spy).toHaveBeenCalledWith("picture");
+  });
+
   it("shows error alert on failure", async () => {
     vi.spyOn(App, "getVRChatConfigDiskUsage").mockRejectedValue(
       new Error(DiskUsageErr.PATH_MISSING),

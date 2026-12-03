@@ -1,5 +1,14 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Locator } from "@playwright/test";
 import { getMockWailsInitScript } from "./fixtures/mock-wails";
+import {
+  DISK_USAGE_MOCK_CACHE_LIMIT_100,
+  DISK_USAGE_MOCK_DRIVE_DANGER,
+  DISK_USAGE_MOCK_DRIVE_WARNING,
+  getDiskUsageOverrideScript,
+  getDiskUsagePairOverrideScript,
+} from "./fixtures/disk-usage-mock";
+
+type PanelKind = "picture" | "cache";
 
 async function setUiLocale(page: Page, locale: "ja" | "en") {
   await page.goto("/#/settings/general");
@@ -13,50 +22,58 @@ async function setUiLocale(page: Page, locale: "ja" | "en") {
   await page.keyboard.press("Escape");
 }
 
-function diskUsageOverrideScript(
-  payload: Record<string, unknown>,
-  delayMs = 0,
-): string {
-  return `
-    (function () {
-      var app = window.go && window.go.wailsapp && window.go.wailsapp.App;
-      if (!app) return;
-      var base = ${JSON.stringify(payload)};
-      app.GetVRChatConfigDiskUsage = function (kind) {
-        return new Promise(function (resolve, reject) {
-          var run = function () {
-            if (base.reject) {
-              reject(new Error(base.reject));
-              return;
-            }
-            var dto = Object.assign({}, base.dto || base);
-            if (kind !== "cache") {
-              delete dto.limitBytes;
-            }
-            resolve(dto);
-          };
-          if (${delayMs} > 0) setTimeout(run, ${delayMs});
-          else run();
-        });
-      };
-    })();
-  `;
+function sectionCard(panel: Locator): Locator {
+  return panel.locator(
+    "xpath=ancestor::div[contains(@class,'section-card')][1]",
+  );
 }
 
-async function gotoConfigSections(page: Page) {
+async function gotoConfigEditor(page: Page) {
   await page.goto("/#/config");
   await expect(page.getByTestId("save-config-btn")).toBeVisible();
-  await expect(page.getByTestId("disk-usage-panel-cache")).toBeVisible({
-    timeout: 15_000,
+}
+
+async function waitForPanelLoaded(page: Page, kind: PanelKind) {
+  const panel = page.getByTestId(`disk-usage-panel-${kind}`);
+  await panel.scrollIntoViewIfNeeded();
+  await expect(panel).toBeVisible();
+  await expect(panel.getByTestId("disk-usage-loading")).toHaveCount(0, {
+    timeout: 20_000,
   });
-  await expect(
-    page.getByTestId("disk-usage-loading").first(),
-  ).toHaveCount(0, { timeout: 15_000 });
+}
+
+async function waitForBothPanelsLoaded(page: Page) {
+  await waitForPanelLoaded(page, "picture");
+  await waitForPanelLoaded(page, "cache");
+  await page.waitForTimeout(350);
+}
+
+async function screenshotPanelCard(
+  page: Page,
+  kind: PanelKind,
+  artifactPath: string,
+) {
+  const panel = page.getByTestId(`disk-usage-panel-${kind}`);
+  await panel.scrollIntoViewIfNeeded();
+  await sectionCard(panel).screenshot({ path: artifactPath });
+}
+
+async function captureBothPanels(page: Page, prefix: string, loaded = true) {
+  if (loaded) {
+    await waitForBothPanelsLoaded(page);
+  }
+  for (const kind of ["picture", "cache"] as const) {
+    await screenshotPanelCard(
+      page,
+      kind,
+      `/opt/cursor/artifacts/${prefix}-${kind}.png`,
+    );
+  }
 }
 
 for (const locale of ["ja", "en"] as const) {
   for (const width of [1280, 768] as const) {
-    test(`config disk usage normal ${locale} @ ${width}px`, async ({
+    test(`config disk usage normal ${locale} @ ${width}px (both panels)`, async ({
       browser,
     }) => {
       const context = await browser.newContext({
@@ -66,16 +83,19 @@ for (const locale of ["ja", "en"] as const) {
       const page = await context.newPage();
       await page.addInitScript(getMockWailsInitScript());
       if (locale === "en") await setUiLocale(page, "en");
-      await gotoConfigSections(page);
-      await page.locator(".config-editor").screenshot({
-        path: `/opt/cursor/artifacts/config-disk-usage-normal-${locale}-${width}.png`,
-      });
+      await gotoConfigEditor(page);
+      await captureBothPanels(
+        page,
+        `config-disk-usage-normal-${locale}-${width}`,
+      );
       await context.close();
     });
   }
 }
 
-test("config disk usage loading ja @ 1280px", async ({ browser }) => {
+test("config disk usage loading ja @ 1280px (both panels)", async ({
+  browser,
+}) => {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     locale: "ja-JP",
@@ -83,12 +103,18 @@ test("config disk usage loading ja @ 1280px", async ({ browser }) => {
   const page = await context.newPage();
   await page.addInitScript(getMockWailsInitScript());
   await page.addInitScript(
-    diskUsageOverrideScript(
+    getDiskUsagePairOverrideScript(
       {
-        dto: {
-          resolvedPath: "/mock/cache",
+        cache: {
+          resolvedPath: "C:\\VRChat\\Cache-WindowsPlayer",
           directoryBytes: 1,
           limitBytes: 30_000_000_000,
+          volumeTotalBytes: 100,
+          volumeFreeBytes: 50,
+        },
+        picture: {
+          resolvedPath: "C:\\Pictures\\VRChat",
+          directoryBytes: 1,
           volumeTotalBytes: 100,
           volumeFreeBytes: 50,
         },
@@ -96,17 +122,16 @@ test("config disk usage loading ja @ 1280px", async ({ browser }) => {
       120_000,
     ),
   );
-  await page.goto("/#/config");
-  await expect(page.getByTestId("save-config-btn")).toBeVisible();
+  await gotoConfigEditor(page);
   await expect(page.getByTestId("disk-usage-loading").first()).toBeVisible();
   await page.waitForTimeout(400);
-  await page.locator(".config-editor").screenshot({
-    path: "/opt/cursor/artifacts/config-disk-usage-loading-ja-1280.png",
-  });
+  await captureBothPanels(page, "config-disk-usage-loading-ja-1280", false);
   await context.close();
 });
 
-test("config disk usage error ja @ 1280px", async ({ browser }) => {
+test("config disk usage error ja @ 1280px (both panels)", async ({
+  browser,
+}) => {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     locale: "ja-JP",
@@ -114,39 +139,90 @@ test("config disk usage error ja @ 1280px", async ({ browser }) => {
   const page = await context.newPage();
   await page.addInitScript(getMockWailsInitScript());
   await page.addInitScript(
-    diskUsageOverrideScript({ reject: "disk usage path does not exist" }),
-  );
-  await gotoConfigSections(page);
-  await expect(page.getByTestId("disk-usage-error-cache")).toBeVisible();
-  await page.locator(".config-editor").screenshot({
-    path: "/opt/cursor/artifacts/config-disk-usage-error-ja-1280.png",
-  });
-  await context.close();
-});
-
-test("config disk usage threshold colors ja @ 1280px", async ({ browser }) => {
-  const context = await browser.newContext({
-    viewport: { width: 1280, height: 900 },
-    locale: "ja-JP",
-  });
-  const page = await context.newPage();
-  await page.addInitScript(getMockWailsInitScript());
-  await page.addInitScript(
-    diskUsageOverrideScript({
-      dto: {
-        resolvedPath: "/mock/cache",
-        directoryBytes: 30_000_000_000,
-        limitBytes: 30_000_000_000,
-        volumeTotalBytes: 100_000_000_000,
-        volumeFreeBytes: 4_000_000_000,
-      },
+    getDiskUsageOverrideScript({
+      cache: { reject: "disk usage path does not exist" },
+      picture: { reject: "disk usage path does not exist" },
     }),
   );
-  await gotoConfigSections(page);
-  await expect(page.getByTestId("drive-pct-cache")).toContainText("96");
-  await expect(page.getByTestId("cache-limit-pct-cache")).toContainText("100");
-  await page.locator(".config-editor").screenshot({
-    path: "/opt/cursor/artifacts/config-disk-usage-threshold-ja-1280.png",
+  await gotoConfigEditor(page);
+  await waitForBothPanelsLoaded(page);
+  await expect(page.getByTestId("disk-usage-error-cache")).toBeVisible();
+  await expect(page.getByTestId("disk-usage-error-picture")).toBeVisible();
+  await captureBothPanels(page, "config-disk-usage-error-ja-1280", true);
+  await context.close();
+});
+
+test("config disk usage threshold cache limit 100% ja @ 1280px", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    locale: "ja-JP",
   });
+  const page = await context.newPage();
+  await page.addInitScript(getMockWailsInitScript());
+  await page.addInitScript(
+    getDiskUsagePairOverrideScript(DISK_USAGE_MOCK_CACHE_LIMIT_100),
+  );
+  await gotoConfigEditor(page);
+  await waitForBothPanelsLoaded(page);
+  await expect(page.getByTestId("cache-limit-pct-cache")).toContainText("100");
+  await screenshotPanelCard(
+    page,
+    "cache",
+    "/opt/cursor/artifacts/config-disk-usage-threshold-cache-limit-100-ja-1280-cache.png",
+  );
+  await screenshotPanelCard(
+    page,
+    "picture",
+    "/opt/cursor/artifacts/config-disk-usage-threshold-cache-limit-100-ja-1280-picture.png",
+  );
+  await context.close();
+});
+
+test("config disk usage threshold drive warning 90-94% ja @ 1280px", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    locale: "ja-JP",
+  });
+  const page = await context.newPage();
+  await page.addInitScript(getMockWailsInitScript());
+  await page.addInitScript(
+    getDiskUsagePairOverrideScript(DISK_USAGE_MOCK_DRIVE_WARNING),
+  );
+  await gotoConfigEditor(page);
+  await waitForBothPanelsLoaded(page);
+  const cacheDrivePct = page.getByTestId("drive-pct-cache");
+  await expect(cacheDrivePct).toContainText("92");
+  await expect(page.getByTestId("drive-pct-picture")).toContainText("92");
+  await captureBothPanels(
+    page,
+    "config-disk-usage-threshold-drive-warning-ja-1280",
+  );
+  await context.close();
+});
+
+test("config disk usage threshold drive danger >=95% ja @ 1280px", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    locale: "ja-JP",
+  });
+  const page = await context.newPage();
+  await page.addInitScript(getMockWailsInitScript());
+  await page.addInitScript(
+    getDiskUsagePairOverrideScript(DISK_USAGE_MOCK_DRIVE_DANGER),
+  );
+  await gotoConfigEditor(page);
+  await waitForBothPanelsLoaded(page);
+  await expect(page.getByTestId("drive-pct-cache")).toContainText("96");
+  await expect(page.getByTestId("drive-pct-picture")).toContainText("96");
+  await captureBothPanels(
+    page,
+    "config-disk-usage-threshold-drive-danger-ja-1280",
+  );
   await context.close();
 });
