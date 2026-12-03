@@ -645,9 +645,14 @@ describe("ConfigView disk usage", () => {
   it("shows disk usage error in panel", async () => {
     vi.spyOn(App, "vrchatConfigExists").mockResolvedValue(false);
     vi.spyOn(App, "saveVRChatConfig").mockResolvedValue(undefined);
-    vi.spyOn(App, "getVRChatConfigDiskUsage").mockRejectedValue(
-      new Error("disk usage path does not exist"),
-    );
+    vi.spyOn(App, "getVRChatConfigDiskUsage").mockResolvedValue({
+      resolvedPath: "C:\\Missing\\Cache",
+      directoryBytes: 0,
+      limitBytes: 30_000_000_000,
+      volumeTotalBytes: 0,
+      volumeFreeBytes: 0,
+      error: "disk usage path does not exist",
+    });
     const wrapper = await mountEditor();
     await flushPromises();
     expect(

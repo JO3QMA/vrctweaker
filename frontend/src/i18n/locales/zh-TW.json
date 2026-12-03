@@ -725,15 +725,19 @@
     "deleteConfirm": "要刪除 config.json 嗎？",
     "diskUsage": {
       "refreshAria": "重新取得磁碟使用量",
+      "refreshTooltip": "重新取得",
       "cacheLimitTitle": "快取使用量",
       "cacheLimitCaption": "{used} GB / {limit} GB",
       "directoryInUse": "{size} GB使用中",
       "driveTitle": "磁碟區使用量",
       "driveFreeTotal": "可用{free} GB / 合計{total} GB",
       "resolvedPath": "目標：{path}",
-      "errMissing": "目錄不存在。",
-      "errNotDir": "路徑不是目錄。",
-      "errPermission": "沒有讀取磁碟資訊的權限。",
+      "errMissingPicture": "目錄不存在：{path}。請建立資料夾或變更輸出資料夾。",
+      "errMissingCache": "目錄不存在：{path}。請建立資料夾或變更快取資料夾。",
+      "errNotDirPicture": "路徑不是目錄：{path}。請變更輸出資料夾。",
+      "errNotDirCache": "路徑不是目錄：{path}。請變更快取資料夾。",
+      "errPermissionPicture": "沒有讀取磁碟資訊的權限：{path}。請檢查資料夾權限或變更輸出資料夾。",
+      "errPermissionCache": "沒有讀取磁碟資訊的權限：{path}。請檢查資料夾權限或變更快取資料夾。",
       "errResolve": "無法解析路徑。",
       "errGeneric": "取得磁碟使用量失敗。"
     }

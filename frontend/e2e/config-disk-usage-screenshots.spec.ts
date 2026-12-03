@@ -4,7 +4,7 @@ import {
   DISK_USAGE_MOCK_CACHE_LIMIT_100,
   DISK_USAGE_MOCK_DRIVE_DANGER,
   DISK_USAGE_MOCK_DRIVE_WARNING,
-  getDiskUsageOverrideScript,
+  DISK_USAGE_MOCK_ERROR,
   getDiskUsagePairOverrideScript,
 } from "./fixtures/disk-usage-mock";
 
@@ -139,16 +139,43 @@ test("config disk usage error ja @ 1280px (both panels)", async ({
   const page = await context.newPage();
   await page.addInitScript(getMockWailsInitScript());
   await page.addInitScript(
-    getDiskUsageOverrideScript({
-      cache: { reject: "disk usage path does not exist" },
-      picture: { reject: "disk usage path does not exist" },
-    }),
+    getDiskUsagePairOverrideScript(DISK_USAGE_MOCK_ERROR),
   );
   await gotoConfigEditor(page);
   await waitForBothPanelsLoaded(page);
   await expect(page.getByTestId("disk-usage-error-cache")).toBeVisible();
   await expect(page.getByTestId("disk-usage-error-picture")).toBeVisible();
+  await expect(
+    page.getByTestId("disk-usage-resolved-path-cache"),
+  ).toContainText("Cache-WindowsPlayer");
+  await expect(
+    page.getByTestId("disk-usage-resolved-path-picture"),
+  ).toContainText("Pictures");
   await captureBothPanels(page, "config-disk-usage-error-ja-1280", true);
+  await context.close();
+});
+
+test("config disk usage refresh tooltip ja @ 1280px", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    locale: "ja-JP",
+  });
+  const page = await context.newPage();
+  await page.addInitScript(getMockWailsInitScript());
+  await gotoConfigEditor(page);
+  await waitForBothPanelsLoaded(page);
+  const refresh = page.getByTestId("disk-usage-refresh-picture");
+  await refresh.scrollIntoViewIfNeeded();
+  await refresh.hover();
+  await expect(page.getByRole("tooltip")).toContainText("再取得", {
+    timeout: 5000,
+  });
+  await page.waitForTimeout(300);
+  await screenshotPanelCard(
+    page,
+    "picture",
+    "/opt/cursor/artifacts/config-disk-usage-tooltip-ja-1280-picture.png",
+  );
   await context.close();
 });
 

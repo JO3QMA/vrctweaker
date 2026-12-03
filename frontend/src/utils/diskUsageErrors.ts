@@ -10,18 +10,28 @@ export const DiskUsageErr = {
   RESOLVE_FAILED: "disk usage resolve failed",
 } as const;
 
+export type DiskUsagePanelKind = "cache" | "picture";
+
 export function formatDiskUsageError(
-  err: unknown,
-  t: (key: string) => string,
+  code: string,
+  kind: DiskUsagePanelKind,
+  resolvedPath: string,
+  t: (key: string, args?: Record<string, unknown>) => string,
 ): string {
-  const msg = err instanceof Error ? err.message : String(err);
-  switch (msg) {
+  const path = resolvedPath.trim();
+  switch (code) {
     case DiskUsageErr.PATH_MISSING:
-      return t("config.diskUsage.errMissing");
+      return kind === "cache"
+        ? t("config.diskUsage.errMissingCache", { path })
+        : t("config.diskUsage.errMissingPicture", { path });
     case DiskUsageErr.NOT_DIRECTORY:
-      return t("config.diskUsage.errNotDir");
+      return kind === "cache"
+        ? t("config.diskUsage.errNotDirCache", { path })
+        : t("config.diskUsage.errNotDirPicture", { path });
     case DiskUsageErr.PERMISSION:
-      return t("config.diskUsage.errPermission");
+      return kind === "cache"
+        ? t("config.diskUsage.errPermissionCache", { path })
+        : t("config.diskUsage.errPermissionPicture", { path });
     case DiskUsageErr.RESOLVE_FAILED:
       return t("config.diskUsage.errResolve");
     case DiskUsageErr.INVALID_KIND:
@@ -29,4 +39,14 @@ export function formatDiskUsageError(
     default:
       return t("config.diskUsage.errGeneric");
   }
+}
+
+/** Map Wails/rejected errors (pre-resolution failures) for tests and legacy paths. */
+export function formatDiskUsageThrownError(
+  err: unknown,
+  kind: DiskUsagePanelKind,
+  t: (key: string, args?: Record<string, unknown>) => string,
+): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  return formatDiskUsageError(msg, kind, "", t);
 }

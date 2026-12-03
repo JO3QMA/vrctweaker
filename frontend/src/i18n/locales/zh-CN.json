@@ -725,15 +725,19 @@
     "deleteConfirm": "要删除 config.json 吗？",
     "diskUsage": {
       "refreshAria": "刷新磁盘使用量",
+      "refreshTooltip": "刷新",
       "cacheLimitTitle": "缓存使用量",
       "cacheLimitCaption": "{used} GB / {limit} GB",
       "directoryInUse": "{size} GB使用中",
       "driveTitle": "驱动器使用量",
       "driveFreeTotal": "可用{free} GB / 合计{total} GB",
       "resolvedPath": "目标：{path}",
-      "errMissing": "目录不存在。",
-      "errNotDir": "路径不是目录。",
-      "errPermission": "没有读取磁盘信息的权限。",
+      "errMissingPicture": "目录不存在：{path}。请创建文件夹或更改输出文件夹。",
+      "errMissingCache": "目录不存在：{path}。请创建文件夹或更改缓存文件夹。",
+      "errNotDirPicture": "路径不是目录：{path}。请更改输出文件夹。",
+      "errNotDirCache": "路径不是目录：{path}。请更改缓存文件夹。",
+      "errPermissionPicture": "没有读取磁盘信息的权限：{path}。请检查文件夹权限或更改输出文件夹。",
+      "errPermissionCache": "没有读取磁盘信息的权限：{path}。请检查文件夹权限或更改缓存文件夹。",
       "errResolve": "无法解析路径。",
       "errGeneric": "获取磁盘使用量失败。"
     }

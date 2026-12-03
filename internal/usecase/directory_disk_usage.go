@@ -40,12 +40,14 @@ var (
 )
 
 // DirectoryDiskUsageDTO is returned to the Config UI.
+// When Error is set, ResolvedPath is still populated when path resolution succeeded.
 type DirectoryDiskUsageDTO struct {
 	ResolvedPath     string `json:"resolvedPath"`
 	DirectoryBytes   int64  `json:"directoryBytes"`
 	LimitBytes       *int64 `json:"limitBytes,omitempty"`
 	VolumeTotalBytes int64  `json:"volumeTotalBytes"`
 	VolumeFreeBytes  int64  `json:"volumeFreeBytes"`
+	Error            string `json:"error,omitempty"`
 }
 
 // DirByteSizer measures directory size on disk.
@@ -104,29 +106,27 @@ func (uc *DirectoryDiskUsageUseCase) Get(kind string) (DirectoryDiskUsageDTO, er
 		return DirectoryDiskUsageDTO{}, err
 	}
 
-	dirBytes, err := uc.dirSize.DirSize(resolved)
-	if err != nil {
-		return DirectoryDiskUsageDTO{}, mapDirSizeErr(err)
-	}
-	total, free, err := uc.volume.VolumeBytes(resolved)
-	if err != nil {
-		log.Printf("disk usage: volume for %s: %v", resolved, err)
-		if errors.Is(err, os.ErrPermission) {
-			return DirectoryDiskUsageDTO{}, ErrDiskUsagePermission
-		}
-		return DirectoryDiskUsageDTO{}, ErrDiskUsageFailed
-	}
-
-	dto := DirectoryDiskUsageDTO{
-		ResolvedPath:     resolved,
-		DirectoryBytes:   dirBytes,
-		VolumeTotalBytes: total,
-		VolumeFreeBytes:  free,
-	}
+	dto := DirectoryDiskUsageDTO{ResolvedPath: resolved}
 	if kind == DiskUsageKindCache {
 		limit := effectiveCacheLimitBytes(cfg)
 		dto.LimitBytes = &limit
 	}
+
+	dirBytes, err := uc.dirSize.DirSize(resolved)
+	if err != nil {
+		dto.Error = mapDirSizeErrCode(err)
+		return dto, nil
+	}
+	total, free, err := uc.volume.VolumeBytes(resolved)
+	if err != nil {
+		log.Printf("disk usage: volume for %s: %v", resolved, err)
+		dto.Error = volumeErrCode(err)
+		return dto, nil
+	}
+
+	dto.DirectoryBytes = dirBytes
+	dto.VolumeTotalBytes = total
+	dto.VolumeFreeBytes = free
 	return dto, nil
 }
 
@@ -175,20 +175,27 @@ func (uc *DirectoryDiskUsageUseCase) resolvePath(kind string, cfg *vrchatconfig.
 	return abs, nil
 }
 
-func mapDirSizeErr(err error) error {
+func mapDirSizeErrCode(err error) string {
 	if err == nil {
-		return nil
+		return ""
 	}
 	if errors.Is(err, os.ErrNotExist) {
-		return ErrDiskUsagePathMissing
+		return MsgDiskUsagePathMissing
 	}
 	if errors.Is(err, os.ErrPermission) {
-		return ErrDiskUsagePermission
+		return MsgDiskUsagePermission
 	}
 	msg := err.Error()
 	if strings.Contains(msg, "not a directory") {
-		return ErrDiskUsageNotDirectory
+		return MsgDiskUsageNotDirectory
 	}
 	log.Printf("disk usage: dir size: %v", err)
-	return ErrDiskUsageFailed
+	return MsgDiskUsageFailed
+}
+
+func volumeErrCode(err error) string {
+	if errors.Is(err, os.ErrPermission) {
+		return MsgDiskUsagePermission
+	}
+	return MsgDiskUsageFailed
 }

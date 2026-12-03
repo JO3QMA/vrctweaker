@@ -3,26 +3,36 @@
     class="directory-disk-usage-panel"
     :data-testid="`disk-usage-panel-${kind}`"
   >
-    <div class="disk-usage-toolbar">
+    <div v-if="!loading" class="disk-usage-toolbar">
       <el-text
-        v-if="showResolvedPath"
+        v-if="resolvedPathDisplay"
         class="text-body-sm disk-usage-path"
         tag="p"
+        :data-testid="`disk-usage-resolved-path-${kind}`"
       >
         {{ resolvedPathLabel }}
       </el-text>
-      <VtButton
-        v-if="!loading"
-        variant="tertiary"
-        size="small"
-        class="disk-usage-refresh"
-        :loading="refreshing"
-        :aria-label="t('config.diskUsage.refreshAria')"
-        :data-testid="`disk-usage-refresh-${kind}`"
-        @click="refresh"
+      <el-tooltip
+        :content="t('config.diskUsage.refreshTooltip')"
+        placement="top"
       >
-        <VtIcon size="compact"><Refresh /></VtIcon>
-      </VtButton>
+        <span
+          class="disk-usage-refresh-tooltip-anchor"
+          :data-testid="`disk-usage-refresh-tooltip-${kind}`"
+        >
+          <VtButton
+            variant="tertiary"
+            size="small"
+            class="disk-usage-refresh-btn"
+            :loading="refreshing"
+            :aria-label="t('config.diskUsage.refreshAria')"
+            :data-testid="`disk-usage-refresh-${kind}`"
+            @click="refresh"
+          >
+            <VtIcon size="compact"><Refresh /></VtIcon>
+          </VtButton>
+        </span>
+      </el-tooltip>
     </div>
 
     <div
@@ -41,7 +51,7 @@
       :data-testid="`disk-usage-error-${kind}`"
     />
 
-    <template v-else-if="data">
+    <template v-else-if="data && !data.error">
       <div
         v-if="kind === 'cache' && cacheLimitTotal > 0"
         class="disk-usage-bar-block"
@@ -127,7 +137,10 @@ import VtButton from "./VtButton.vue";
 import VtAlert from "./VtAlert.vue";
 import VtIcon from "./VtIcon.vue";
 import { App, type DirectoryDiskUsageDTO } from "../wails/app";
-import { formatDiskUsageError } from "../utils/diskUsageErrors";
+import {
+  formatDiskUsageError,
+  formatDiskUsageThrownError,
+} from "../utils/diskUsageErrors";
 import { formatGbAmount } from "../utils/diskUsageFormat";
 import {
   driveUsedBytes,
@@ -148,6 +161,16 @@ const loading = ref(true);
 const refreshing = ref(false);
 const errorText = ref("");
 const data = ref<DirectoryDiskUsageDTO | null>(null);
+
+const resolvedPathDisplay = computed(() =>
+  Boolean(data.value?.resolvedPath?.trim()),
+);
+
+const resolvedPathLabel = computed(() =>
+  t("config.diskUsage.resolvedPath", {
+    path: data.value?.resolvedPath ?? "",
+  }),
+);
 
 const cacheLimitTotal = computed(() => data.value?.limitBytes ?? 0);
 
@@ -180,14 +203,6 @@ const driveTone = computed(() => toneForDrivePercent(drivePct.value));
 const driveStatus = computed(() => elProgressStatus(driveTone.value));
 const driveColor = computed(() => progressBarColor(driveTone.value));
 
-const showResolvedPath = computed(
-  () => Boolean(data.value?.resolvedPath) && !errorText.value,
-);
-
-const resolvedPathLabel = computed(() =>
-  t("config.diskUsage.resolvedPath", { path: data.value?.resolvedPath ?? "" }),
-);
-
 async function load(isRefresh: boolean) {
   if (isRefresh) {
     refreshing.value = true;
@@ -199,10 +214,19 @@ async function load(isRefresh: boolean) {
   try {
     const dto = await App.getVRChatConfigDiskUsage(props.kind);
     data.value = dto;
-    errorText.value = "";
+    if (dto.error) {
+      errorText.value = formatDiskUsageError(
+        dto.error,
+        props.kind,
+        dto.resolvedPath ?? "",
+        t,
+      );
+    } else {
+      errorText.value = "";
+    }
   } catch (err) {
     data.value = null;
-    errorText.value = formatDiskUsageError(err, t);
+    errorText.value = formatDiskUsageThrownError(err, props.kind, t);
   } finally {
     loading.value = false;
     refreshing.value = false;
@@ -224,6 +248,7 @@ onMounted(() => {
   flex-direction: column;
   gap: var(--space-form-field);
   margin-top: var(--space-form-field);
+  margin-bottom: var(--space-block);
 }
 
 .disk-usage-toolbar {
@@ -236,11 +261,23 @@ onMounted(() => {
 .disk-usage-path {
   color: var(--color-text-secondary);
   margin: 0;
+  flex: 1;
+  min-width: 0;
   word-break: break-all;
 }
 
-.disk-usage-refresh {
+.disk-usage-refresh-tooltip-anchor {
   flex-shrink: 0;
+  display: inline-flex;
+}
+
+.disk-usage-refresh-btn {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .disk-usage-bar-block {

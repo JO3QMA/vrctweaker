@@ -725,15 +725,19 @@
     "deleteConfirm": "Delete config.json. Continue?",
     "diskUsage": {
       "refreshAria": "Refresh disk usage",
+      "refreshTooltip": "Refresh",
       "cacheLimitTitle": "Cache usage",
       "cacheLimitCaption": "{used} GB / {limit} GB",
       "directoryInUse": "{size} GB in use",
       "driveTitle": "Drive usage",
       "driveFreeTotal": "Free {free} GB / Total {total} GB",
       "resolvedPath": "Target: {path}",
-      "errMissing": "Directory does not exist.",
-      "errNotDir": "Path is not a directory.",
-      "errPermission": "Permission denied reading disk information.",
+      "errMissingPicture": "Directory does not exist: {path}. Create the folder or change the output folder.",
+      "errMissingCache": "Directory does not exist: {path}. Create the folder or change the cache folder.",
+      "errNotDirPicture": "Path is not a directory: {path}. Change the output folder.",
+      "errNotDirCache": "Path is not a directory: {path}. Change the cache folder.",
+      "errPermissionPicture": "Permission denied reading disk information: {path}. Check folder permissions or change the output folder.",
+      "errPermissionCache": "Permission denied reading disk information: {path}. Check folder permissions or change the cache folder.",
       "errResolve": "Could not resolve path.",
       "errGeneric": "Failed to load disk usage."
     }

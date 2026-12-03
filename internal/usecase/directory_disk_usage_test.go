@@ -80,16 +80,18 @@ func TestDirectoryDiskUsage_errors(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	tests := []struct {
-		name    string
-		dirErr  error
-		volErr  error
-		kind    string
-		wantErr error
+		name     string
+		dirErr   error
+		volErr   error
+		kind     string
+		wantErr  error
+		wantCode string
+		wantPath bool
 	}{
-		{"missing dir", os.ErrNotExist, nil, DiskUsageKindPicture, ErrDiskUsagePathMissing},
-		{"permission dir", os.ErrPermission, nil, DiskUsageKindPicture, ErrDiskUsagePermission},
-		{"invalid kind", nil, nil, "yt-dlp", ErrDiskUsageInvalidKind},
-		{"vol permission", nil, os.ErrPermission, DiskUsageKindPicture, ErrDiskUsagePermission},
+		{"missing dir", os.ErrNotExist, nil, DiskUsageKindPicture, nil, MsgDiskUsagePathMissing, true},
+		{"permission dir", os.ErrPermission, nil, DiskUsageKindPicture, nil, MsgDiskUsagePermission, true},
+		{"invalid kind", nil, nil, "yt-dlp", ErrDiskUsageInvalidKind, "", false},
+		{"vol permission", nil, os.ErrPermission, DiskUsageKindPicture, nil, MsgDiskUsagePermission, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -102,9 +104,21 @@ func TestDirectoryDiskUsage_errors(t *testing.T) {
 				fakeDirSizer{err: tt.dirErr},
 				fakeVolume{err: tt.volErr},
 			)
-			_, err := uc.Get(tt.kind)
-			if !errors.Is(err, tt.wantErr) {
-				t.Fatalf("err %v want %v", err, tt.wantErr)
+			dto, err := uc.Get(tt.kind)
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("err %v want %v", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected err: %v", err)
+			}
+			if dto.Error != tt.wantCode {
+				t.Fatalf("error code %q want %q", dto.Error, tt.wantCode)
+			}
+			if tt.wantPath && dto.ResolvedPath == "" {
+				t.Fatal("expected resolved path")
 			}
 		})
 	}

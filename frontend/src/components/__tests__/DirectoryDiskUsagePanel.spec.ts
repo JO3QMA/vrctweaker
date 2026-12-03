@@ -74,16 +74,32 @@ describe("DirectoryDiskUsagePanel", () => {
     expect(spy).toHaveBeenCalledWith("picture");
   });
 
-  it("shows error alert on failure", async () => {
-    vi.spyOn(App, "getVRChatConfigDiskUsage").mockRejectedValue(
-      new Error(DiskUsageErr.PATH_MISSING),
-    );
+  it("shows error with resolved path and refresh tooltip", async () => {
+    const path = "C:\\VRChat\\Cache-WindowsPlayer";
+    vi.spyOn(App, "getVRChatConfigDiskUsage").mockResolvedValue({
+      resolvedPath: path,
+      directoryBytes: 0,
+      limitBytes: 30_000_000_000,
+      volumeTotalBytes: 0,
+      volumeFreeBytes: 0,
+      error: DiskUsageErr.PATH_MISSING,
+    });
     const wrapper = mount(DirectoryDiskUsagePanel, {
       props: { kind: "cache" },
     });
     await flushPromises();
+    expect(
+      wrapper.find('[data-testid="disk-usage-resolved-path-cache"]').text(),
+    ).toContain(path);
+    expect(
+      wrapper.find('[data-testid="disk-usage-refresh-tooltip-cache"]').exists(),
+    ).toBe(true);
     const alert = wrapper.find('[data-testid="disk-usage-error-cache"]');
     expect(alert.exists()).toBe(true);
-    expect(alert.text()).toMatch(/存在/);
+    expect(alert.text()).toContain(path);
+    expect(alert.text()).toMatch(/キャッシュフォルダ/);
+    expect(
+      wrapper.find('[data-testid="disk-usage-refresh-cache"]').exists(),
+    ).toBe(true);
   });
 });

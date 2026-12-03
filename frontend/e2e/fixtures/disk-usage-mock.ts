@@ -6,6 +6,7 @@ export type DiskUsageDto = {
   limitBytes?: number;
   volumeTotalBytes: number;
   volumeFreeBytes: number;
+  error?: string;
 };
 
 export type DiskUsageKindMock = { dto: DiskUsageDto } | { reject: string };
@@ -76,6 +77,27 @@ export const DISK_USAGE_MOCK_DRIVE_WARNING: {
 };
 
 /** Drive 96% used (danger >= 95%). */
+export const DISK_USAGE_MOCK_ERROR: {
+  cache: DiskUsageDto;
+  picture: DiskUsageDto;
+} = {
+  cache: {
+    resolvedPath: "C:\\VRChat\\Cache-WindowsPlayer",
+    directoryBytes: 0,
+    limitBytes: 30_000_000_000,
+    volumeTotalBytes: 0,
+    volumeFreeBytes: 0,
+    error: "disk usage path does not exist",
+  },
+  picture: {
+    resolvedPath: "C:\\Pictures\\VRChat",
+    directoryBytes: 0,
+    volumeTotalBytes: 0,
+    volumeFreeBytes: 0,
+    error: "disk usage path does not exist",
+  },
+};
+
 export const DISK_USAGE_MOCK_DRIVE_DANGER: {
   cache: DiskUsageDto;
   picture: DiskUsageDto;
