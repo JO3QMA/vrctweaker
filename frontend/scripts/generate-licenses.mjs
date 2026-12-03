@@ -1,9 +1,10 @@
-import { execSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const frontendRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const requireFromFrontend = createRequire(join(frontendRoot, "package.json"));
 
 function normalizeRepository(repository) {
   if (!repository) return undefined;
@@ -19,57 +20,106 @@ function normalizeRepository(repository) {
   return value;
 }
 
-function repositoryFromInstallPath(installPath) {
+function canonicalRepositoryUrl(url) {
+  if (!url) return undefined;
+  const normalized = normalizeRepository(url) ?? url;
   try {
-    const pkg = JSON.parse(
-      readFileSync(resolve(installPath, "package.json"), "utf8"),
-    );
-    return normalizeRepository(pkg.repository);
+    const parsed = new URL(normalized);
+    if (parsed.hostname === "github.com") {
+      const [owner, repo] = parsed.pathname.split("/").filter(Boolean);
+      if (owner && repo) {
+        return `https://github.com/${owner}/${repo}`;
+      }
+    }
+    if (parsed.hostname === "gitlab.com") {
+      const segments = parsed.pathname.split("/").filter(Boolean);
+      if (segments.length >= 2) {
+        return `https://gitlab.com/${segments[0]}/${segments[1]}`;
+      }
+    }
   } catch {
-    return undefined;
+    return normalized;
+  }
+  return normalized;
+}
+
+function resolvePackageDir(packageName) {
+  try {
+    const pkgJsonPath = requireFromFrontend.resolve(
+      `${packageName}/package.json`,
+    );
+    return dirname(pkgJsonPath);
+  } catch {
+    return null;
   }
 }
 
-function homepageAsRepository(homepage) {
-  if (!homepage) return undefined;
-  const url = String(homepage).replace(/#.*$/, "");
-  if (
-    url.includes("github.com") ||
-    url.includes("gitlab.com") ||
-    url.includes("gitlab.")
-  ) {
-    return url;
-  }
-  return undefined;
-}
+function collectDependencyLicenses() {
+  const rootPkg = JSON.parse(
+    readFileSync(join(frontendRoot, "package.json"), "utf8"),
+  );
+  const queue = [];
+  const seen = new Set();
+  const output = {};
 
-const raw = execSync("pnpm licenses list --long --json", {
-  cwd: frontendRoot,
-  encoding: "utf8",
-});
-
-const byLicense = JSON.parse(raw);
-const output = {};
-
-for (const packages of Object.values(byLicense)) {
-  for (const pkg of packages) {
-    const installPath = pkg.paths?.[0];
-    let repository = installPath
-      ? repositoryFromInstallPath(installPath)
-      : undefined;
-    if (!repository) {
-      repository = homepageAsRepository(pkg.homepage);
-    }
-    for (const version of pkg.versions) {
-      const key = `${pkg.name}@${version}`;
-      const entry = { licenses: pkg.license || "UNKNOWN" };
-      if (repository) entry.repository = repository;
-      output[key] = entry;
+  for (const section of [
+    rootPkg.dependencies ?? {},
+    rootPkg.devDependencies ?? {},
+  ]) {
+    for (const name of Object.keys(section)) {
+      queue.push(name);
     }
   }
+
+  while (queue.length > 0) {
+    const packageName = queue.shift();
+    if (seen.has(packageName)) {
+      continue;
+    }
+    seen.add(packageName);
+
+    const dir = resolvePackageDir(packageName);
+    if (!dir) {
+      continue;
+    }
+
+    let pkg;
+    try {
+      pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+    } catch {
+      continue;
+    }
+
+    const key = `${pkg.name}@${pkg.version}`;
+    const entry = {
+      licenses:
+        typeof pkg.license === "string"
+          ? pkg.license
+          : (pkg.license?.type ?? "UNKNOWN"),
+    };
+    const repository = canonicalRepositoryUrl(
+      normalizeRepository(pkg.repository),
+    );
+    if (repository) {
+      entry.repository = repository;
+    }
+    output[key] = entry;
+
+    for (const deps of [
+      pkg.dependencies ?? {},
+      pkg.optionalDependencies ?? {},
+    ]) {
+      for (const dep of Object.keys(deps)) {
+        queue.push(dep);
+      }
+    }
+  }
+
+  return output;
 }
 
+const licenses = collectDependencyLicenses();
 writeFileSync(
   resolve(frontendRoot, "src/data/licenses.json"),
-  `${JSON.stringify(output, null, 2)}\n`,
+  `${JSON.stringify(licenses, null, 2)}\n`,
 );
