@@ -280,6 +280,7 @@
               </VtButton>
             </div>
           </el-form-item>
+          <DirectoryDiskUsagePanel kind="picture" />
           <el-form-item>
             <el-checkbox
               v-model="pictureOutputSplitByDate"
@@ -351,6 +352,7 @@
               </VtButton>
             </div>
           </el-form-item>
+          <DirectoryDiskUsagePanel kind="cache" />
           <el-form-item :label="t('config.cacheSizeGb')" prop="cacheSize">
             <el-input-number
               id="cache-size"
@@ -434,6 +436,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessageBox, type FormInstance, type FormRules } from "element-plus";
+import DirectoryDiskUsagePanel from "../components/DirectoryDiskUsagePanel.vue";
 import VtAlert from "../components/VtAlert.vue";
 import VtButton from "../components/VtButton.vue";
 import {

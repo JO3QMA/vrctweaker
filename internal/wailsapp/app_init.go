@@ -11,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"vrchat-tweaker/internal/domain/vrchatconfig"
 	"vrchat-tweaker/internal/infrastructure/desktop"
+	"vrchat-tweaker/internal/infrastructure/diskusage"
 	"vrchat-tweaker/internal/infrastructure/filesystem"
 	"vrchat-tweaker/internal/infrastructure/sleepsuppress"
 	"vrchat-tweaker/internal/infrastructure/sqlite"
@@ -218,6 +219,15 @@ func (a *App) wireUseCases(ctx context.Context, db *sql.DB, dataDir string) erro
 		func() (string, error) { return a.DefaultVRChatPictureFolder() },
 		paths.VRChatDataDir,
 	)
+	a.diskUsage = usecase.NewDirectoryDiskUsageUseCase(
+		func() (*vrchatconfig.VRChatConfig, error) {
+			return a.vrchatConfigRepo.Read()
+		},
+		usecase.DefaultVRChatAssetCacheFolder,
+		func() (string, error) { return a.DefaultVRChatPictureFolder() },
+		diskusage.Service{},
+		diskusage.Service{},
+	)
 	return nil
 }
 
@@ -284,6 +294,7 @@ func (a *App) teardownCoreLocked() {
 	a.presenceChange = nil
 	a.dbMaintenance = nil
 	a.assetCache = nil
+	a.diskUsage = nil
 	a.ytdlp = nil
 	a.appUpdate = nil
 	a.cookieLinkage = nil

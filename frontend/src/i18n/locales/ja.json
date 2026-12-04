@@ -722,7 +722,25 @@
     "errDelete": "削除に失敗しました",
     "browsePhotoFolder": "写真の出力フォルダを選択",
     "browseCacheDir": "キャッシュディレクトリを選択",
-    "deleteConfirm": "config.jsonを削除します。よろしいですか？"
+    "deleteConfirm": "config.jsonを削除します。よろしいですか？",
+    "diskUsage": {
+      "refreshAria": "ディスク使用量を再取得",
+      "refreshTooltip": "再取得",
+      "cacheLimitTitle": "キャッシュ使用量",
+      "cacheLimitCaption": "{used} GB / {limit} GB",
+      "directoryInUse": "{size} GB使用中",
+      "driveTitle": "ドライブ使用量",
+      "driveFreeTotal": "空き{free} GB / 合計{total} GB",
+      "resolvedPath": "対象: {path}",
+      "errMissingPicture": "ディレクトリが存在しません：{path}。フォルダを作るか、{fieldLabel}を変更してください。",
+      "errMissingCache": "ディレクトリが存在しません：{path}。フォルダを作るか、{fieldLabel}を変更してください。",
+      "errNotDirPicture": "パスがディレクトリではありません：{path}。{fieldLabel}を変更してください。",
+      "errNotDirCache": "パスがディレクトリではありません：{path}。{fieldLabel}を変更してください。",
+      "errPermissionPicture": "ディスク情報を読み取る権限がありません：{path}。フォルダの権限を確認するか、{fieldLabel}を変更してください。",
+      "errPermissionCache": "ディスク情報を読み取る権限がありません：{path}。フォルダの権限を確認するか、{fieldLabel}を変更してください。",
+      "errResolve": "パスを解決できませんでした。",
+      "errGeneric": "ディスク使用量の取得に失敗しました。"
+    }
   },
   "userDetail": {
     "favorite": "お気に入り",

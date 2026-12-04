@@ -617,6 +617,50 @@ describe("ConfigView browse and load", () => {
   });
 });
 
+describe("ConfigView disk usage", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders disk usage panels in photo and cache sections", async () => {
+    vi.spyOn(App, "vrchatConfigExists").mockResolvedValue(false);
+    vi.spyOn(App, "saveVRChatConfig").mockResolvedValue(undefined);
+    vi.spyOn(App, "getVRChatConfigDiskUsage").mockResolvedValue({
+      resolvedPath: "/data/cache",
+      directoryBytes: 1,
+      limitBytes: 30_000_000_000,
+      volumeTotalBytes: 100,
+      volumeFreeBytes: 50,
+    });
+    const wrapper = await mountEditor();
+    await flushPromises();
+    expect(
+      wrapper.find('[data-testid="disk-usage-panel-picture"]').exists(),
+    ).toBe(true);
+    expect(
+      wrapper.find('[data-testid="disk-usage-panel-cache"]').exists(),
+    ).toBe(true);
+  });
+
+  it("shows disk usage error in panel", async () => {
+    vi.spyOn(App, "vrchatConfigExists").mockResolvedValue(false);
+    vi.spyOn(App, "saveVRChatConfig").mockResolvedValue(undefined);
+    vi.spyOn(App, "getVRChatConfigDiskUsage").mockResolvedValue({
+      resolvedPath: "C:\\Missing\\Cache",
+      directoryBytes: 0,
+      limitBytes: 30_000_000_000,
+      volumeTotalBytes: 0,
+      volumeFreeBytes: 0,
+      error: "disk usage path does not exist",
+    });
+    const wrapper = await mountEditor();
+    await flushPromises();
+    expect(
+      wrapper.find('[data-testid="disk-usage-error-cache"]').exists(),
+    ).toBe(true);
+  });
+});
+
 describe("ConfigView asset cache clear", () => {
   afterEach(() => {
     vi.restoreAllMocks();

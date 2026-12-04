@@ -617,6 +617,24 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         GetVRChatConfig: () => Promise.resolve(vrchatConfig),
         SaveVRChatConfig: () => Promise.resolve(),
         DeleteVRChatConfig: () => Promise.resolve(),
+        GetVRChatConfigDiskUsage: (kind) => {
+          const base = {
+            resolvedPath: 'C:\\\\VRChat\\\\Cache',
+            directoryBytes: 8_200_000_000,
+            volumeTotalBytes: 500_000_000_000,
+            volumeFreeBytes: 142_000_000_000,
+          };
+          if (kind === 'cache') {
+            return Promise.resolve({
+              ...base,
+              limitBytes: 30_000_000_000,
+            });
+          }
+          return Promise.resolve({
+            ...base,
+            resolvedPath: 'C:\\\\Pictures\\\\VRChat',
+          });
+        },
         DefaultVRChatPictureFolder: () =>
           Promise.resolve('C:\\\\Temp\\\\VRChatTweakerE2E\\\\Pictures\\\\VRChat'),
       };
