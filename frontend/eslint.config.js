@@ -26,6 +26,12 @@ export default tseslint.config(
     },
   },
   eslint.configs.recommended,
+  {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
   ...tseslint.configs.recommended,
   ...pluginVue.configs["flat/recommended"],
   {

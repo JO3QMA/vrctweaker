@@ -13,6 +13,9 @@ import (
 
 const defaultPipelineHost = "pipeline.vrchat.cloud"
 
+// pipelineWSReadLimit caps a single WebSocket frame read size (Pipeline JSON envelopes).
+const pipelineWSReadLimit = 512 * 1024
+
 var (
 	pipelineDialHost   = defaultPipelineHost
 	pipelineDialScheme = "wss"
@@ -106,6 +109,7 @@ func dialPipeline(ctx context.Context, dialer websocket.Dialer, token, userAgent
 	if err != nil {
 		return nil, err
 	}
+	conn.SetReadLimit(pipelineWSReadLimit)
 	return conn, nil
 }
 

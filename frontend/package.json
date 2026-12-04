@@ -9,10 +9,9 @@
     "dev": "vite",
     "dev:e2e": "vite --mode e2e",
     "build": "pnpm run licenses:generate && pnpm run sync-appicon && vue-tsc -b && vite build",
-    "licenses:generate": "license-checker --json --out src/data/licenses.json",
-    "postinstall": "pnpm run licenses:generate",
+    "licenses:generate": "node scripts/generate-licenses.mjs",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run && node --test scripts/generate-licenses.test.mjs",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
@@ -35,7 +34,12 @@
   "pnpm": {
     "overrides": {
       "parse5": "8.1.0",
-      "typescript": "$typescript"
+      "typescript": "$typescript",
+      "cross-spawn": "7.1.2",
+      "ws": "8.23.1",
+      "minimatch": "11.0.10",
+      "glob": "14.0.6",
+      "brace-expansion": "5.1.2"
     }
   },
   "devDependencies": {
@@ -55,7 +59,6 @@
     "fake-indexeddb": "^6.2.5",
     "globals": "^17.4.0",
     "jsdom": "^31.0.0",
-    "license-checker": "^25.0.1",
     "prettier": "^3.2.5",
     "storybook": "^10.3.3",
     "typescript": "~6.0.2",

@@ -567,10 +567,58 @@ func TestRun_readsFromLocalPipeline(t *testing.T) {
 
 func TestDialPipeline_invalidHost(t *testing.T) {
 	t.Parallel()
+	oldHost, oldScheme := pipelineDialHost, pipelineDialScheme
+	pipelineDialHost = "127.0.0.1:1"
+	pipelineDialScheme = "ws"
+	t.Cleanup(func() {
+		pipelineDialHost = oldHost
+		pipelineDialScheme = oldScheme
+	})
+
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 	_, err := dialPipeline(ctx, websocket.Dialer{HandshakeTimeout: 50 * time.Millisecond}, "token", "ua")
 	if err == nil {
 		t.Fatal("expected dial error")
+	}
+}
+
+func TestPipelineWSReadLimit_constant(t *testing.T) {
+	t.Parallel()
+	const want = 512 * 1024
+	if pipelineWSReadLimit != want {
+		t.Fatalf("pipelineWSReadLimit = %d, want %d", pipelineWSReadLimit, want)
+	}
+}
+
+func TestReadLoop_enforcesReadLimit(t *testing.T) {
+	upgrader := websocket.Upgrader{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		oversized := make([]byte, pipelineWSReadLimit+1)
+		for i := range oversized {
+			oversized[i] = 'a'
+		}
+		_ = conn.WriteMessage(websocket.TextMessage, oversized)
+	}))
+	defer srv.Close()
+
+	wsURL := "ws" + strings.TrimPrefix(srv.URL, "http")
+	clientConn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer func() { _ = clientConn.Close() }()
+	clientConn.SetReadLimit(pipelineWSReadLimit)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	err = readLoop(ctx, clientConn, func(context.Context, string, []byte) error { return nil })
+	if err == nil {
+		t.Fatal("expected read error for oversized frame")
 	}
 }
