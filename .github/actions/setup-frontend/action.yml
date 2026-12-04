@@ -1,0 +1,22 @@
+name: Setup frontend deps
+description: pnpm install with --ignore-scripts, rebuild esbuild, optional licenses.json generation
+
+inputs:
+  generate-licenses:
+    description: Run licenses:generate after install (gitignored licenses.json)
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Install frontend (ignore lifecycle scripts)
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd frontend
+        pnpm install --frozen-lockfile --ignore-scripts
+        pnpm rebuild esbuild
+        if [[ "${{ inputs.generate-licenses }}" == "true" ]]; then
+          pnpm run licenses:generate
+        fi
