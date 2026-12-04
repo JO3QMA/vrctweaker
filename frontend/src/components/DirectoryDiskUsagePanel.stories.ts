@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
-import { ref } from "vue";
+import { onUnmounted } from "vue";
 import DirectoryDiskUsagePanel from "./DirectoryDiskUsagePanel.vue";
 import { App } from "../wails/app";
 
@@ -11,21 +11,17 @@ const meta = {
     layout: "padded",
   },
   decorators: [
-    () => {
-      const original = App.getVRChatConfigDiskUsage;
-      return {
-        setup() {
-          return {};
-        },
-        mounted() {
-          void original;
-        },
-        unmounted() {
-          void original;
-        },
-        template: "<story />",
-      };
-    },
+    (story) => ({
+      components: { story },
+      setup() {
+        const original = App.getVRChatConfigDiskUsage;
+        onUnmounted(() => {
+          App.getVRChatConfigDiskUsage = original;
+        });
+        return {};
+      },
+      template: "<story />",
+    }),
   ],
 } satisfies Meta<typeof DirectoryDiskUsagePanel>;
 
@@ -40,7 +36,7 @@ function mockUsage(
     volumeFreeBytes: number;
   }>,
 ) {
-  App.getVRChatConfigDiskUsage = async (kind: string) => ({
+  App.getVRChatConfigDiskUsage = async (kind: "cache" | "picture") => ({
     resolvedPath:
       kind === "cache"
         ? "/home/user/VRChat/Cache"
@@ -50,9 +46,6 @@ function mockUsage(
     volumeTotalBytes: 500_000_000_000,
     volumeFreeBytes: 142_000_000_000,
     ...overrides,
-    ...(kind === "cache" && overrides.limitBytes !== undefined
-      ? { limitBytes: overrides.limitBytes }
-      : {}),
   });
 }
 
@@ -112,26 +105,9 @@ export const ErrorState: Story = {
 
 export const LoadingState: Story = {
   args: { kind: "cache" },
-  render: (args) => ({
-    components: { DirectoryDiskUsagePanel },
-    setup() {
-      const gate = ref(true);
-      App.getVRChatConfigDiskUsage = () =>
-        new Promise((resolve) => {
-          setTimeout(
-            () =>
-              resolve({
-                resolvedPath: "/tmp",
-                directoryBytes: 1,
-                limitBytes: 30_000_000_000,
-                volumeTotalBytes: 100,
-                volumeFreeBytes: 50,
-              }),
-            gate.value ? 60_000 : 0,
-          );
-        });
-      return { args };
+  loaders: [
+    () => {
+      App.getVRChatConfigDiskUsage = () => new Promise(() => {});
     },
-    template: '<DirectoryDiskUsagePanel v-bind="args" />',
-  }),
+  ],
 };

@@ -860,8 +860,8 @@ export const App = {
   ),
   deleteVRChatConfig: bindGo((a) => a.DeleteVRChatConfig(), undefined),
   defaultVRChatPictureFolder: bindGo((a) => a.DefaultVRChatPictureFolder(), ""),
-  getVRChatConfigDiskUsage: bindGoRequiresBindings((a, kind: string) =>
-    a.GetVRChatConfigDiskUsage(kind),
+  getVRChatConfigDiskUsage: bindGoRequiresBindings(
+    (a, kind: "cache" | "picture") => a.GetVRChatConfigDiskUsage(kind),
   ),
   openExternalURL: (rawUrl: string) =>
     callApp((a) => a.OpenExternalURL(rawUrl), undefined),

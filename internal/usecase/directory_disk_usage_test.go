@@ -2,11 +2,13 @@ package usecase
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"vrchat-tweaker/internal/domain/vrchatconfig"
+	"vrchat-tweaker/internal/infrastructure/diskusage"
 )
 
 type fakeDirSizer struct {
@@ -121,6 +123,62 @@ func TestDirectoryDiskUsage_errors(t *testing.T) {
 				t.Fatal("expected resolved path")
 			}
 		})
+	}
+}
+
+func TestDirectoryDiskUsage_volumeFailKeepsDirectoryBytes(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	uc := NewDirectoryDiskUsageUseCase(
+		func() (*vrchatconfig.VRChatConfig, error) {
+			return &vrchatconfig.VRChatConfig{PictureOutputFolder: dir}, nil
+		},
+		nil,
+		nil,
+		fakeDirSizer{bytes: 4096},
+		fakeVolume{err: errors.New("volume query failed")},
+	)
+	dto, err := uc.Get(DiskUsageKindPicture)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if dto.DirectoryBytes != 4096 {
+		t.Fatalf("directory bytes %d want 4096", dto.DirectoryBytes)
+	}
+	if dto.Error == "" {
+		t.Fatal("expected volume error code")
+	}
+}
+
+func TestDirectoryDiskUsage_dirFailStillReturnsVolumeBytes(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	uc := NewDirectoryDiskUsageUseCase(
+		func() (*vrchatconfig.VRChatConfig, error) {
+			return &vrchatconfig.VRChatConfig{PictureOutputFolder: dir}, nil
+		},
+		nil,
+		nil,
+		fakeDirSizer{err: os.ErrNotExist},
+		fakeVolume{total: 200, free: 80},
+	)
+	dto, err := uc.Get(DiskUsageKindPicture)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if dto.Error != MsgDiskUsagePathMissing {
+		t.Fatalf("error %q", dto.Error)
+	}
+	if dto.VolumeTotalBytes != 200 || dto.VolumeFreeBytes != 80 {
+		t.Fatalf("volume %+v", dto)
+	}
+}
+
+func TestDirectoryDiskUsage_mapDirSizeNotDirectorySentinel(t *testing.T) {
+	t.Parallel()
+	code := mapDirSizeErrCode(fmt.Errorf("wrap: %w", diskusage.ErrNotDirectory))
+	if code != MsgDiskUsageNotDirectory {
+		t.Fatalf("code %q", code)
 	}
 }
 

@@ -50,5 +50,12 @@ export function formatDiskUsageThrownError(
   t: (key: string, args?: Record<string, unknown>) => string,
 ): string {
   const msg = err instanceof Error ? err.message : String(err);
+  if (
+    msg === DiskUsageErr.PATH_MISSING ||
+    msg === DiskUsageErr.NOT_DIRECTORY ||
+    msg === DiskUsageErr.PERMISSION
+  ) {
+    return t("config.diskUsage.errGeneric");
+  }
   return formatDiskUsageError(msg, kind, "", t);
 }

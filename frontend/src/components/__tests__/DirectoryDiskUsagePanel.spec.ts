@@ -74,6 +74,42 @@ describe("DirectoryDiskUsagePanel", () => {
     expect(spy).toHaveBeenCalledWith("picture");
   });
 
+  it("shows drive stats on volume error when directory bytes exist", async () => {
+    vi.spyOn(App, "getVRChatConfigDiskUsage").mockResolvedValue({
+      resolvedPath: "/tmp/cache",
+      directoryBytes: 12_400_000_000,
+      limitBytes: 30_000_000_000,
+      volumeTotalBytes: 500_000_000_000,
+      volumeFreeBytes: 142_000_000_000,
+      error: DiskUsageErr.FAILED,
+    });
+    const wrapper = mount(DirectoryDiskUsagePanel, {
+      props: { kind: "cache" },
+    });
+    await flushPromises();
+    expect(
+      wrapper.find('[data-testid="disk-usage-error-cache"]').exists(),
+    ).toBe(true);
+    expect(wrapper.find('[data-testid="disk-usage-drive"]').exists()).toBe(
+      true,
+    );
+  });
+
+  it("hides drive bar when volume total is zero", async () => {
+    vi.spyOn(App, "getVRChatConfigDiskUsage").mockResolvedValue({
+      ...sampleDto,
+      volumeTotalBytes: 0,
+      volumeFreeBytes: 0,
+    });
+    const wrapper = mount(DirectoryDiskUsagePanel, {
+      props: { kind: "cache" },
+    });
+    await flushPromises();
+    expect(wrapper.find('[data-testid="disk-usage-drive"]').exists()).toBe(
+      false,
+    );
+  });
+
   it("shows error with resolved path and refresh tooltip", async () => {
     const path = "C:\\VRChat\\Cache-WindowsPlayer";
     vi.spyOn(App, "getVRChatConfigDiskUsage").mockResolvedValue({

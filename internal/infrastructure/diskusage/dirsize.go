@@ -8,9 +8,19 @@ import (
 	"path/filepath"
 )
 
+// ErrNotDirectory is returned when path exists but is not a directory (sentinel for usecase mapping).
+var ErrNotDirectory = errors.New("not a directory")
+
 // DirSize sums file sizes under path (recursive). Missing path or permission errors propagate.
 func DirSize(path string) (int64, error) {
-	info, err := os.Stat(path)
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return 0, err
+		}
+		return 0, fmt.Errorf("eval symlink: %w", err)
+	}
+	info, err := os.Stat(resolved)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return 0, err
@@ -18,11 +28,11 @@ func DirSize(path string) (int64, error) {
 		return 0, fmt.Errorf("stat directory: %w", err)
 	}
 	if !info.IsDir() {
-		return 0, fmt.Errorf("not a directory")
+		return 0, ErrNotDirectory
 	}
 
 	var total int64
-	walkErr := filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
+	walkErr := filepath.WalkDir(resolved, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			if errors.Is(err, os.ErrPermission) {
 				return err

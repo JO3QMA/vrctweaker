@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"vrchat-tweaker/internal/domain/vrchatconfig"
+	"vrchat-tweaker/internal/infrastructure/diskusage"
 )
 
 // Directory disk usage kinds (Wails API).
@@ -112,19 +113,21 @@ func (uc *DirectoryDiskUsageUseCase) Get(kind string) (DirectoryDiskUsageDTO, er
 		dto.LimitBytes = &limit
 	}
 
-	dirBytes, err := uc.dirSize.DirSize(resolved)
-	if err != nil {
-		dto.Error = mapDirSizeErrCode(err)
-		return dto, nil
-	}
-	total, free, err := uc.volume.VolumeBytes(resolved)
-	if err != nil {
-		log.Printf("disk usage: volume for %s: %v", resolved, err)
-		dto.Error = volumeErrCode(err)
-		return dto, nil
+	dirBytes, dirErr := uc.dirSize.DirSize(resolved)
+	if dirErr != nil {
+		dto.Error = mapDirSizeErrCode(dirErr)
+	} else {
+		dto.DirectoryBytes = dirBytes
 	}
 
-	dto.DirectoryBytes = dirBytes
+	total, free, volErr := uc.volume.VolumeBytes(resolved)
+	if volErr != nil {
+		log.Printf("disk usage: volume for %s: %v", resolved, volErr)
+		if dto.Error == "" {
+			dto.Error = volumeErrCode(volErr)
+		}
+		return dto, nil
+	}
 	dto.VolumeTotalBytes = total
 	dto.VolumeFreeBytes = free
 	return dto, nil
@@ -185,8 +188,7 @@ func mapDirSizeErrCode(err error) string {
 	if errors.Is(err, os.ErrPermission) {
 		return MsgDiskUsagePermission
 	}
-	msg := err.Error()
-	if strings.Contains(msg, "not a directory") {
+	if errors.Is(err, diskusage.ErrNotDirectory) {
 		return MsgDiskUsageNotDirectory
 	}
 	log.Printf("disk usage: dir size: %v", err)

@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { createI18n } from "vue-i18n";
 import ja from "../../i18n/locales/ja.json";
-import { DiskUsageErr, formatDiskUsageError } from "../diskUsageErrors";
+import {
+  DiskUsageErr,
+  formatDiskUsageError,
+  formatDiskUsageThrownError,
+} from "../diskUsageErrors";
 
 const i18n = createI18n({
   legacy: false,
@@ -34,6 +38,16 @@ describe("formatDiskUsageError", () => {
     );
     expect(msg).toContain(path);
     expect(msg).toContain(t("config.cacheDir"));
+  });
+
+  it("falls back to generic when thrown path errors lack resolved path", () => {
+    const msg = formatDiskUsageThrownError(
+      new Error(DiskUsageErr.PATH_MISSING),
+      "cache",
+      t,
+    );
+    expect(msg).toBe(t("config.diskUsage.errGeneric"));
+    expect(msg).not.toMatch(/：\s*。/);
   });
 
   it("formats permission with path for picture", () => {
