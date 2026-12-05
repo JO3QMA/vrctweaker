@@ -1,0 +1,39 @@
+/* Launcher の起動オプション部品で共通の行レイアウト。
+ * 各オプション部品が <style scoped src> で読み込み、部品ごとのスコープで適用する。
+ * 画面全体の配置（.launcher-layout など）は LauncherView.vue 側に置く。 */
+
+.arg-row {
+  display: flex;
+  align-items: center;
+}
+
+.sub-options {
+  margin: var(--space-inline-tight) 0 var(--space-action-group)
+    var(--space-section);
+  display: flex;
+  align-items: center;
+  gap: var(--space-action-group);
+  flex-wrap: wrap;
+}
+
+.sub-options:has(.resolution-fields) {
+  margin-bottom: 0;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.nested-form-item {
+  margin-bottom: var(--space-action-group) !important;
+}
+
+.nested-form-item :deep(.el-form-item__label) {
+  font-size: var(--font-size-14);
+  color: var(--color-text-secondary);
+  padding-bottom: var(--space-inline-tight) !important;
+}
+
+.launch-args-advanced {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
