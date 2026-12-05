@@ -1,5 +1,5 @@
-import type { LaunchArgsParsedDTO } from "../../wails/app";
-import { PRIORITY_OMIT } from "../../wails/app";
+import type { LaunchArgsParsedDTO } from "../wails/app";
+import { PRIORITY_OMIT } from "../wails/app";
 
 export interface ValueOptionsEnabled {
   resolution: boolean;
