@@ -72,17 +72,20 @@ describe("LauncherProfileSidebar", () => {
     expect(wrapper.emitted("addNew")).toHaveLength(1);
   });
 
-  it("emits toggle from the sidebar toggle button", async () => {
+  it("emits toggle from the sidebar toggle button and exposes the expanded state", async () => {
     const wrapper = mountSidebar();
+    const toggle = () => wrapper.get("[data-testid='sidebar-toggle-btn']");
 
-    await wrapper.find("[data-testid='sidebar-toggle-btn']").trigger("click");
+    expect(toggle().attributes("aria-label")).toBe(
+      "プロファイル一覧の表示切替",
+    );
+    expect(toggle().attributes("aria-expanded")).toBe("true");
 
+    await toggle().trigger("click");
     expect(wrapper.emitted("toggle")).toHaveLength(1);
-    expect(
-      wrapper
-        .find("[data-testid='sidebar-toggle-btn']")
-        .attributes("aria-label"),
-    ).toBe("プロファイル一覧の表示切替");
+
+    await wrapper.setProps({ open: false });
+    expect(toggle().attributes("aria-expanded")).toBe("false");
   });
 
   it("hides the profile list and the add button while collapsed", () => {

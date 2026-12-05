@@ -6,6 +6,7 @@
         class="sidebar-toggle"
         data-testid="sidebar-toggle-btn"
         :aria-label="t('launcher.toggleSidebar')"
+        :aria-expanded="open"
         @click="emit('toggle')"
       >
         <VtIcon size="default"><component :is="open ? Fold : Expand" /></VtIcon>

@@ -7,7 +7,7 @@ const twoProfiles: LaunchProfileDTO[] = [
   ...sampleLaunchProfiles,
   {
     id: "story-profile-2",
-    name: "Storybook VR",
+    name: "Storybook VR用",
     arguments: "",
     isDefault: false,
   },
