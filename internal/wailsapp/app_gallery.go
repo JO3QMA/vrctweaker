@@ -3,14 +3,11 @@ package wailsapp
 import (
 	"context"
 	"errors"
-	"fmt"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"vrchat-tweaker/internal/domain/media"
-	"vrchat-tweaker/internal/infrastructure/desktop"
 	"vrchat-tweaker/internal/usecase"
 )
 
@@ -138,18 +135,11 @@ func (a *App) OpenScreenshotExternally(id string) error {
 	if err := a.requireReady(); err != nil {
 		return err
 	}
-	id = strings.TrimSpace(id)
-	if id == "" {
-		return fmt.Errorf("screenshot id is empty")
-	}
-	s, err := a.media.GetScreenshot(a.ctx, id)
+	path, err := a.resolveScopedScreenshotPath(id)
 	if err != nil {
 		return err
 	}
-	if s == nil {
-		return fmt.Errorf("screenshot not found")
-	}
-	return desktop.OpenFileWithDefaultApp(s.FilePath)
+	return openScopedGalleryFile(path)
 }
 
 // RevealScreenshotInFileManager opens the file manager and shows the screenshot file where supported.
@@ -157,18 +147,11 @@ func (a *App) RevealScreenshotInFileManager(id string) error {
 	if err := a.requireReady(); err != nil {
 		return err
 	}
-	id = strings.TrimSpace(id)
-	if id == "" {
-		return fmt.Errorf("screenshot id is empty")
-	}
-	s, err := a.media.GetScreenshot(a.ctx, id)
+	path, err := a.resolveScopedScreenshotPath(id)
 	if err != nil {
 		return err
 	}
-	if s == nil {
-		return fmt.Errorf("screenshot not found")
-	}
-	return desktop.RevealInFileManager(s.FilePath)
+	return revealScopedGalleryFile(path)
 }
 
 // ScanScreenshotDir synchronizes a picture folder (ingest new files + selective reindex).
