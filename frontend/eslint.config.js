@@ -53,6 +53,20 @@ export default tseslint.config(
         "warn",
         { argsIgnorePattern: "^_" },
       ],
+      "no-restricted-imports": "off",
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/wailsjs/**", "wailsjs/**"],
+              allowTypeImports: true,
+              message:
+                "Do not import generated `wailsjs/` at runtime (breaks Vite/E2E; see #432). Use `import type` and pass plain objects for Wails IPC.",
+            },
+          ],
+        },
+      ],
     },
   },
 );

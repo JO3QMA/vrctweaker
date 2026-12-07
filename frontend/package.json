@@ -11,7 +11,7 @@
     "build": "pnpm run licenses:generate && pnpm run sync-appicon && vue-tsc -b && vite build",
     "licenses:generate": "node scripts/generate-licenses.mjs",
     "preview": "vite preview",
-    "test": "vitest run && node --test scripts/generate-licenses.test.mjs",
+    "test": "vitest run && node --test scripts/generate-licenses.test.mjs scripts/eslint-wailsjs-rule.test.mjs",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
