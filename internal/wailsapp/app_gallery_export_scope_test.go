@@ -40,6 +40,22 @@ func TestScreenshotPathInGalleryScope_requiresPrefix(t *testing.T) {
 	}
 }
 
+func TestPathHasScopePrefix_caseSensitivity(t *testing.T) {
+	prefix := `C:/Users/Alice/Pictures/VRChat/`
+	mixedCase := `c:/users/alice/pictures/vrchat/2026/shot.png`
+	sibling := `c:/users/alice/pictures/vrchat_old/shot.png`
+
+	if !pathHasScopePrefix(mixedCase, prefix, true) {
+		t.Fatalf("expected case-insensitive match for %q under %q", mixedCase, prefix)
+	}
+	if pathHasScopePrefix(sibling, prefix, true) {
+		t.Fatalf("expected sibling folder %q to be rejected under %q", sibling, prefix)
+	}
+	if pathHasScopePrefix(mixedCase, prefix, false) {
+		t.Fatalf("expected case-sensitive mismatch for %q under %q", mixedCase, prefix)
+	}
+}
+
 func TestValidateExportedRevealPath_acceptsScopedExportPath(t *testing.T) {
 	prefix := `/Pictures/VRChat/`
 	path := filepath.Join(`/Pictures/VRChat/2024`, usecase.GalleryExportSubdir, `shot_export.jpg`)
@@ -218,12 +234,42 @@ func TestOpenScreenshotExternally_enforcesGalleryScopeAndRegularFile(t *testing.
 		t.Fatal("expected directory path to be rejected")
 	}
 
+	symlinkFile := filepath.Join(galleryRoot, "escape-link.png")
+	if err := os.Symlink(outsideFile, symlinkFile); err != nil {
+		t.Fatalf("symlink file: %v", err)
+	}
+	if err := repo.Save(context.Background(), &media.Screenshot{ID: "sym-file", FilePath: symlinkFile}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.OpenScreenshotExternally("sym-file"); err == nil {
+		t.Fatal("expected file symlink escaping gallery root to be rejected")
+	}
+
+	outsideDir := filepath.Dir(outsideFile)
+	symlinkDir := filepath.Join(galleryRoot, "escape-dir")
+	if err := os.Symlink(outsideDir, symlinkDir); err != nil {
+		t.Fatalf("symlink dir: %v", err)
+	}
+	if err := repo.Save(context.Background(), &media.Screenshot{ID: "sym-dir", FilePath: filepath.Join(symlinkDir, "outside.png")}); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.OpenScreenshotExternally("sym-dir"); err == nil {
+		t.Fatal("expected path through symlinked directory escaping gallery root to be rejected")
+	}
+	if len(opened) != 0 {
+		t.Fatalf("desktop open must not be called for invalid/symlink paths, got %v", opened)
+	}
+
 	validDir := filepath.Join(galleryRoot, "2026-12")
 	if err := os.MkdirAll(validDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	validFile := filepath.Join(validDir, "shot.png")
 	if err := os.WriteFile(validFile, []byte("png"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wantRealFile, err := filepath.EvalSymlinks(validFile)
+	if err != nil {
 		t.Fatal(err)
 	}
 	dirtyValid := filepath.Join(validDir, ".", "shot.png")
@@ -233,8 +279,8 @@ func TestOpenScreenshotExternally_enforcesGalleryScopeAndRegularFile(t *testing.
 	if err := a.OpenScreenshotExternally("ok"); err != nil {
 		t.Fatalf("expected valid in-scope screenshot to open: %v", err)
 	}
-	if len(opened) != 1 || opened[0] != validFile {
-		t.Fatalf("expected cleaned path %q, got %v", validFile, opened)
+	if len(opened) != 1 || opened[0] != wantRealFile {
+		t.Fatalf("expected resolved path %q, got %v", wantRealFile, opened)
 	}
 }
 
@@ -267,14 +313,18 @@ func TestRevealScreenshotInFileManager_enforcesGalleryScope(t *testing.T) {
 	if err := os.WriteFile(validFile, []byte("png"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	wantRealFile, err := filepath.EvalSymlinks(validFile)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := repo.Save(context.Background(), &media.Screenshot{ID: "ok", FilePath: validFile}); err != nil {
 		t.Fatal(err)
 	}
 	if err := a.RevealScreenshotInFileManager("ok"); err != nil {
 		t.Fatalf("expected valid in-scope screenshot to reveal: %v", err)
 	}
-	if len(revealed) != 1 || revealed[0] != validFile {
-		t.Fatalf("expected %q, got %v", validFile, revealed)
+	if len(revealed) != 1 || revealed[0] != wantRealFile {
+		t.Fatalf("expected %q, got %v", wantRealFile, revealed)
 	}
 }
 
@@ -299,16 +349,64 @@ func TestRevealExportedFile_enforcesExportSubdirAndGalleryScope(t *testing.T) {
 	if err := a.RevealExportedFile(traversal); err == nil {
 		t.Fatal("expected rejection on .. traversal escaping gallery root")
 	}
+
+	exportDir := filepath.Join(galleryRoot, "2026-12", usecase.GalleryExportSubdir)
+	if err := os.MkdirAll(exportDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	missingExport := filepath.Join(exportDir, "does-not-exist.jpg")
+	if err := a.RevealExportedFile(missingExport); err == nil {
+		t.Fatal("expected rejection when exported file does not exist")
+	}
+
+	outsideFile := filepath.Join(t.TempDir(), "secret.jpg")
+	if err := os.WriteFile(outsideFile, []byte("secret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	symlinkExport := filepath.Join(exportDir, "escape.jpg")
+	if err := os.Symlink(outsideFile, symlinkExport); err != nil {
+		t.Fatalf("symlink export file: %v", err)
+	}
+	if err := a.RevealExportedFile(symlinkExport); err == nil {
+		t.Fatal("expected rejection when exported file symlink points outside gallery scope")
+	}
+
+	outsideExportDir := filepath.Join(t.TempDir(), usecase.GalleryExportSubdir)
+	if err := os.MkdirAll(outsideExportDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	outsideExportFile := filepath.Join(outsideExportDir, "escaped.jpg")
+	if err := os.WriteFile(outsideExportFile, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	symlinkExportParent := filepath.Join(galleryRoot, "sym-month")
+	if err := os.MkdirAll(symlinkExportParent, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	symlinkExportDir := filepath.Join(symlinkExportParent, usecase.GalleryExportSubdir)
+	if err := os.Symlink(outsideExportDir, symlinkExportDir); err != nil {
+		t.Fatalf("symlink export dir: %v", err)
+	}
+	if err := a.RevealExportedFile(filepath.Join(symlinkExportDir, "escaped.jpg")); err == nil {
+		t.Fatal("expected rejection when export subdir symlink escapes gallery scope")
+	}
 	if len(revealed) != 0 {
 		t.Fatalf("desktop reveal must not be called for invalid export paths, got %v", revealed)
 	}
 
-	validExport := filepath.Join(galleryRoot, "2026-12", usecase.GalleryExportSubdir, "shot_export.jpg")
+	validExport := filepath.Join(exportDir, "shot_export.jpg")
+	if err := os.WriteFile(validExport, []byte("jpg"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wantRealExport, err := filepath.EvalSymlinks(validExport)
+	if err != nil {
+		t.Fatal(err)
+	}
 	dirtyExport := filepath.Join(galleryRoot, "2026-12", ".", usecase.GalleryExportSubdir, "shot_export.jpg")
 	if err := a.RevealExportedFile(dirtyExport); err != nil {
 		t.Fatalf("expected valid export path to succeed: %v", err)
 	}
-	if len(revealed) != 1 || revealed[0] != validExport {
-		t.Fatalf("expected cleaned path %q, got %v", validExport, revealed)
+	if len(revealed) != 1 || revealed[0] != wantRealExport {
+		t.Fatalf("expected resolved path %q, got %v", wantRealExport, revealed)
 	}
 }

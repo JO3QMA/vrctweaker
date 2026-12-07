@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"vrchat-tweaker/internal/domain/media"
@@ -11,8 +12,9 @@ import (
 	"vrchat-tweaker/internal/usecase"
 )
 
-// scopedGalleryPath is a cleaned file path verified to lie within the active
-// VRChat picture watch root (and, for exports, under usecase.GalleryExportSubdir).
+// scopedGalleryPath is a symlink-resolved, cleaned regular file path verified
+// to lie within the active VRChat picture watch root (and, for exports, under
+// usecase.GalleryExportSubdir).
 type scopedGalleryPath string
 
 func (p scopedGalleryPath) String() string {
@@ -40,14 +42,66 @@ func validateExportedRevealPath(path, galleryPrefix string) error {
 	return screenshotPathInGalleryScope(path, galleryPrefix)
 }
 
+func pathHasScopePrefix(path, prefix string, caseInsensitive bool) bool {
+	p := filepath.ToSlash(path)
+	pre := filepath.ToSlash(prefix)
+	if caseInsensitive {
+		return strings.HasPrefix(strings.ToLower(p), strings.ToLower(pre))
+	}
+	return strings.HasPrefix(p, pre)
+}
+
 func screenshotPathInGalleryScope(path, prefix string) error {
 	if prefix == "" {
 		return fmt.Errorf("gallery scope is unresolved")
 	}
-	if !strings.HasPrefix(filepath.ToSlash(path), filepath.ToSlash(prefix)) {
+	if !pathHasScopePrefix(path, prefix, runtime.GOOS == "windows") {
 		return fmt.Errorf("screenshot is out of gallery scope")
 	}
 	return nil
+}
+
+func resolveRealPathInGalleryScope(rawPath, root string, requireExportSubdir bool) (scopedGalleryPath, error) {
+	path := filepath.Clean(rawPath)
+	prefix := media.PictureFolderPathPrefix(root)
+	if requireExportSubdir {
+		if err := validateExportedRevealPath(path, prefix); err != nil {
+			return "", err
+		}
+	} else {
+		if err := screenshotPathInGalleryScope(path, prefix); err != nil {
+			return "", err
+		}
+	}
+
+	resolvedRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", fmt.Errorf("gallery root not found")
+	}
+	resolvedPath, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return "", fmt.Errorf("screenshot file not found")
+	}
+	resolvedPath = filepath.Clean(resolvedPath)
+	resolvedPrefix := media.PictureFolderPathPrefix(resolvedRoot)
+	if requireExportSubdir {
+		if scopeErr := validateExportedRevealPath(resolvedPath, resolvedPrefix); scopeErr != nil {
+			return "", scopeErr
+		}
+	} else {
+		if scopeErr := screenshotPathInGalleryScope(resolvedPath, resolvedPrefix); scopeErr != nil {
+			return "", scopeErr
+		}
+	}
+
+	info, err := os.Stat(resolvedPath)
+	if err != nil {
+		return "", fmt.Errorf("screenshot file not found")
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("screenshot path is not a regular file")
+	}
+	return scopedGalleryPath(resolvedPath), nil
 }
 
 func (a *App) resolveScopedScreenshotPath(id string) (scopedGalleryPath, error) {
@@ -65,20 +119,7 @@ func (a *App) resolveScopedScreenshotPath(id string) (scopedGalleryPath, error) 
 	if s == nil {
 		return "", fmt.Errorf("screenshot not found")
 	}
-	path := filepath.Clean(s.FilePath)
-	root := a.resolveVRChatPictureWatchRoot()
-	prefix := media.PictureFolderPathPrefix(root)
-	if scopeErr := screenshotPathInGalleryScope(path, prefix); scopeErr != nil {
-		return "", scopeErr
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return "", fmt.Errorf("screenshot file not found")
-	}
-	if !info.Mode().IsRegular() {
-		return "", fmt.Errorf("screenshot path is not a regular file")
-	}
-	return scopedGalleryPath(path), nil
+	return resolveRealPathInGalleryScope(s.FilePath, a.resolveVRChatPictureWatchRoot(), false)
 }
 
 func (a *App) resolveScopedExportRevealPath(rawPath string) (scopedGalleryPath, error) {
@@ -86,11 +127,5 @@ func (a *App) resolveScopedExportRevealPath(rawPath string) (scopedGalleryPath, 
 	if path == "" {
 		return "", fmt.Errorf("path is empty")
 	}
-	path = filepath.Clean(path)
-	root := a.resolveVRChatPictureWatchRoot()
-	prefix := media.PictureFolderPathPrefix(root)
-	if err := validateExportedRevealPath(path, prefix); err != nil {
-		return "", err
-	}
-	return scopedGalleryPath(path), nil
+	return resolveRealPathInGalleryScope(path, a.resolveVRChatPictureWatchRoot(), true)
 }
