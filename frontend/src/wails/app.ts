@@ -5,6 +5,7 @@ import type {
   activity,
   automation,
   launcher,
+  oschub,
   statuspage,
   usecase,
   wailsapp,
@@ -68,6 +69,10 @@ export type DirectoryDiskUsageDTO = WailsDTO<usecase.DirectoryDiskUsageDTO>;
 export type CookieLinkageStatusDTO = WailsDTO<usecase.CookieLinkageStatus>;
 export type AppUpdateStatusDTO = WailsDTO<usecase.AppUpdateStatus>;
 export type StartupInitStatusDTO = WailsDTO<wailsapp.StartupInitStatus>;
+export type OscHubTargetDTO = WailsDTO<usecase.OscHubTarget>;
+export type OscHubSettingsDTO = WailsDTO<usecase.OscHubSettings>;
+export type OscHubStatusDTO = WailsDTO<usecase.OscHubStatus>;
+export type OscHubTargetStatusDTO = WailsDTO<oschub.TargetStatus>;
 
 const CALL_APP_BINDINGS_MISSING = Symbol("callAppBindingsMissing");
 
@@ -268,6 +273,23 @@ const EMPTY_PATH_SETTINGS: PathSettingsDTO = {
   vrchatPathWindows: "",
   steamPathLinux: "",
   outputLogPath: "",
+};
+
+const EMPTY_OSC_HUB_SETTINGS: OscHubSettingsDTO = {
+  listenHost: "127.0.0.1",
+  listenPort: 9001,
+  autoStart: false,
+  targets: [],
+};
+
+const EMPTY_OSC_HUB_STATUS: OscHubStatusDTO = {
+  running: false,
+  listenHost: "127.0.0.1",
+  listenPort: 9001,
+  listenAddress: "127.0.0.1:9001",
+  packetsReceived: 0,
+  packetsForwarded: 0,
+  targets: [],
 };
 
 const EMPTY_USER_CACHE: UserCacheDTO = {
@@ -865,4 +887,16 @@ export const App = {
   ),
   openExternalURL: (rawUrl: string) =>
     callApp((a) => a.OpenExternalURL(rawUrl), undefined),
+  getOscHubSettings: bindGo(
+    (a) => a.GetOscHubSettings(),
+    EMPTY_OSC_HUB_SETTINGS,
+  ),
+  setOscHubSettings: bindGo(
+    (a, dto: OscHubSettingsDTO) =>
+      a.SetOscHubSettings(dto as usecase.OscHubSettings),
+    undefined,
+  ),
+  startOscHub: bindGo((a) => a.StartOscHub(), undefined),
+  stopOscHub: bindGo((a) => a.StopOscHub(), undefined),
+  getOscHubStatus: bindGo((a) => a.GetOscHubStatus(), EMPTY_OSC_HUB_STATUS),
 };

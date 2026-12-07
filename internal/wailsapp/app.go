@@ -32,6 +32,7 @@ type App struct {
 	ytdlp            *usecase.YTDLPMaintainUseCase
 	appUpdate        *usecase.AppUpdateUseCase
 	cookieLinkage    *usecase.CookieLinkageUseCase
+	oscHub           *usecase.OscHubUseCase
 	serverStatus     *statuspage.Client
 	vrchatConfigRepo *filesystem.VRChatConfigFileRepository
 
@@ -101,6 +102,7 @@ func (a *App) shutdown(ctx context.Context) {
 		a.automation.Stop()
 	}
 	a.stopSleepSuppressLoop()
+	a.stopOscHub()
 	a.stopYTDLPMaintainLoop()
 	a.stopGalleryScanAndWait()
 	if a.settings != nil {

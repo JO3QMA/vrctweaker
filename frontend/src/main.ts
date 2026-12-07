@@ -84,6 +84,12 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: "routes.configOther" },
   },
   {
+    path: "/osc-hub",
+    name: "osc-hub",
+    component: () => import("./views/OscHubView.vue"),
+    meta: { titleKey: "routes.oscHub", selfScroll: true },
+  },
+  {
     path: "/video",
     name: "video",
     component: () => import("./views/VideoView.vue"),

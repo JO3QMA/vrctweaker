@@ -205,6 +205,7 @@ func (a *App) wireUseCases(ctx context.Context, db *sql.DB, dataDir string) erro
 	a.ytdlp = usecase.NewYTDLPMaintainUseCase(a.settings, usecase.NewYTDLPUpdater())
 	a.appUpdate = usecase.NewAppUpdateUseCase(a.settings, nil, nil)
 	a.cookieLinkage = usecase.NewCookieLinkageUseCase(a.settings)
+	a.oscHub = usecase.NewOscHubUseCase(settingsRepo)
 	a.serverStatus = statuspage.NewClient()
 
 	configPath := paths.VRChatConfigPathOrFallback()
@@ -242,6 +243,7 @@ func (a *App) startupPostInit(ctx context.Context) {
 	a.startPictureFolderWatcher(ctx)
 	go a.startupGalleryIncremental()
 	a.startSleepSuppressLoop()
+	a.maybeAutoStartOscHub(ctx)
 	a.startYTDLPMaintainLoop()
 	a.startActivityRetentionLoop()
 	a.syncTrayFromSettings(ctx)
