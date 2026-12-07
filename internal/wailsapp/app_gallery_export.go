@@ -1,61 +1,8 @@
 package wailsapp
 
 import (
-	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
-
-	"vrchat-tweaker/internal/domain/media"
-	"vrchat-tweaker/internal/infrastructure/desktop"
 	"vrchat-tweaker/internal/usecase"
 )
-
-func validateExportedRevealPath(path, galleryPrefix string) error {
-	path = filepath.Clean(path)
-	if err := usecase.ValidateGalleryExportedOutputPath(path); err != nil {
-		return err
-	}
-	return screenshotPathInGalleryScope(path, galleryPrefix)
-}
-
-func screenshotPathInGalleryScope(path, prefix string) error {
-	if prefix == "" {
-		return fmt.Errorf("gallery scope is unresolved")
-	}
-	if !strings.HasPrefix(filepath.ToSlash(path), filepath.ToSlash(prefix)) {
-		return fmt.Errorf("screenshot is out of gallery scope")
-	}
-	return nil
-}
-
-func (a *App) resolveScreenshotExportPath(id string) (string, error) {
-	id = strings.TrimSpace(id)
-	if id == "" {
-		return "", fmt.Errorf("screenshot id is empty")
-	}
-	s, err := a.media.GetScreenshot(a.ctx, id)
-	if err != nil {
-		return "", err
-	}
-	if s == nil {
-		return "", fmt.Errorf("screenshot not found")
-	}
-	path := filepath.Clean(s.FilePath)
-	root := a.resolveVRChatPictureWatchRoot()
-	prefix := media.PictureFolderPathPrefix(root)
-	if scopeErr := screenshotPathInGalleryScope(path, prefix); scopeErr != nil {
-		return "", scopeErr
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return "", fmt.Errorf("screenshot file not found")
-	}
-	if !info.Mode().IsRegular() {
-		return "", fmt.Errorf("screenshot path is not a regular file")
-	}
-	return path, nil
-}
 
 func toGalleryExportOptions(dto ScreenshotExportOptionsDTO) usecase.GalleryExportOptions {
 	opts := usecase.GalleryExportOptions{
@@ -95,14 +42,14 @@ func (a *App) ScreenshotExportPreviewDataURL(id string, maxLongEdgePx int) (stri
 	if err := a.requireReady(); err != nil {
 		return "", err
 	}
-	path, err := a.resolveScreenshotExportPath(id)
+	path, err := a.resolveScopedScreenshotPath(id)
 	if err != nil {
 		return "", err
 	}
 	if maxLongEdgePx < 1 {
 		maxLongEdgePx = 1
 	}
-	dataURL, _, _, err := usecase.ExportPreviewJPEGDataURL(path, maxLongEdgePx)
+	dataURL, _, _, err := usecase.ExportPreviewJPEGDataURL(path.String(), maxLongEdgePx)
 	if err != nil {
 		return "", err
 	}
@@ -114,11 +61,11 @@ func (a *App) GetScreenshotImageDimensions(id string) (*ScreenshotImageDimension
 	if err := a.requireReady(); err != nil {
 		return nil, err
 	}
-	path, err := a.resolveScreenshotExportPath(id)
+	path, err := a.resolveScopedScreenshotPath(id)
 	if err != nil {
 		return nil, err
 	}
-	w, h, err := usecase.ImageFileDimensions(path)
+	w, h, err := usecase.ImageFileDimensions(path.String())
 	if err != nil {
 		return nil, err
 	}
@@ -131,11 +78,11 @@ func (a *App) EstimateScreenshotExport(id string, opts ScreenshotExportOptionsDT
 	if err := a.requireReady(); err != nil {
 		return nil, err
 	}
-	path, err := a.resolveScreenshotExportPath(id)
+	path, err := a.resolveScopedScreenshotPath(id)
 	if err != nil {
 		return nil, err
 	}
-	res, err := usecase.EstimateGalleryExport(path, toGalleryExportOptions(opts))
+	res, err := usecase.EstimateGalleryExport(path.String(), toGalleryExportOptions(opts))
 	if err != nil {
 		return nil, err
 	}
@@ -149,11 +96,11 @@ func (a *App) ExportScreenshotForSharing(id string, opts ScreenshotExportOptions
 	if err := a.requireReady(); err != nil {
 		return nil, err
 	}
-	path, err := a.resolveScreenshotExportPath(id)
+	path, err := a.resolveScopedScreenshotPath(id)
 	if err != nil {
 		return nil, err
 	}
-	res, err := usecase.ExportGalleryImage(path, toGalleryExportOptions(opts))
+	res, err := usecase.ExportGalleryImage(path.String(), toGalleryExportOptions(opts))
 	if err != nil {
 		return nil, err
 	}
@@ -166,15 +113,9 @@ func (a *App) RevealExportedFile(path string) error {
 	if err := a.requireReady(); err != nil {
 		return err
 	}
-	path = strings.TrimSpace(path)
-	if path == "" {
-		return fmt.Errorf("path is empty")
-	}
-	path = filepath.Clean(path)
-	root := a.resolveVRChatPictureWatchRoot()
-	prefix := media.PictureFolderPathPrefix(root)
-	if err := validateExportedRevealPath(path, prefix); err != nil {
+	scoped, err := a.resolveScopedExportRevealPath(path)
+	if err != nil {
 		return err
 	}
-	return desktop.RevealInFileManager(path)
+	return revealScopedGalleryFile(scoped)
 }
