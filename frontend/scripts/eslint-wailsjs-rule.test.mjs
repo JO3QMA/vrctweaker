@@ -5,13 +5,36 @@ import test from "node:test";
 import { ESLint } from "eslint";
 
 const frontendRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const eslint = new ESLint({ cwd: frontendRoot });
 
 async function lintSnippet(code, filePath = "src/wails/sample.ts") {
-  const eslint = new ESLint({ cwd: frontendRoot });
   const [result] = await eslint.lintText(code, {
     filePath: resolve(frontendRoot, filePath),
   });
   return result.messages;
+}
+
+function assertOnlyRestrictedRule(messages) {
+  const restricted = messages.filter(
+    (m) => m.ruleId === "@typescript-eslint/no-restricted-imports",
+  );
+  const otherErrors = messages.filter(
+    (m) =>
+      m.ruleId !== "@typescript-eslint/no-restricted-imports" &&
+      m.severity === 2,
+  );
+  assert.equal(
+    restricted.length,
+    1,
+    `unexpected messages: ${JSON.stringify(messages)}`,
+  );
+  assert.equal(restricted[0].severity, 2);
+  assert.equal(
+    otherErrors.length,
+    0,
+    `unexpected other errors: ${JSON.stringify(otherErrors)}`,
+  );
+  assert.match(restricted[0].message, /import type/);
 }
 
 test("rejects runtime value import from generated wailsjs models", async () => {
@@ -21,15 +44,17 @@ test("rejects runtime value import from generated wailsjs models", async () => {
       "export const dto = new wailsapp.ScreenshotExportOptionsDTO();",
     ].join("\n"),
   );
-  const restricted = messages.filter(
-    (m) => m.ruleId === "@typescript-eslint/no-restricted-imports",
+  assertOnlyRestrictedRule(messages);
+});
+
+test("rejects bare wailsjs runtime import without leading relative prefix", async () => {
+  const messages = await lintSnippet(
+    [
+      'import { wailsapp } from "wailsjs/go/models";',
+      "export const dto = wailsapp;",
+    ].join("\n"),
   );
-  assert.equal(
-    restricted.length,
-    1,
-    `unexpected messages: ${JSON.stringify(messages)}`,
-  );
-  assert.match(restricted[0].message, /import type/);
+  assertOnlyRestrictedRule(messages);
 });
 
 test("rejects runtime namespace import from generated wailsjs bindings", async () => {
@@ -39,14 +64,7 @@ test("rejects runtime namespace import from generated wailsjs bindings", async (
       "export const ref = WailsApp;",
     ].join("\n"),
   );
-  const restricted = messages.filter(
-    (m) => m.ruleId === "@typescript-eslint/no-restricted-imports",
-  );
-  assert.equal(
-    restricted.length,
-    1,
-    `unexpected messages: ${JSON.stringify(messages)}`,
-  );
+  assertOnlyRestrictedRule(messages);
 });
 
 test("rejects runtime import from generated wailsjs runtime", async () => {
@@ -56,14 +74,7 @@ test("rejects runtime import from generated wailsjs runtime", async () => {
       "export const fn = EventsOn;",
     ].join("\n"),
   );
-  const restricted = messages.filter(
-    (m) => m.ruleId === "@typescript-eslint/no-restricted-imports",
-  );
-  assert.equal(
-    restricted.length,
-    1,
-    `unexpected messages: ${JSON.stringify(messages)}`,
-  );
+  assertOnlyRestrictedRule(messages);
 });
 
 test("allows type-only imports from generated wailsjs", async () => {
@@ -89,13 +100,5 @@ test("rejects runtime wailsjs import inside Vue SFC script setup", async () => {
     ].join("\n"),
     "src/views/Sample.vue",
   );
-  const restricted = messages.filter(
-    (m) => m.ruleId === "@typescript-eslint/no-restricted-imports",
-  );
-  assert.equal(
-    restricted.length,
-    1,
-    `unexpected messages: ${JSON.stringify(messages)}`,
-  );
-  assert.match(restricted[0].message, /import type/);
+  assertOnlyRestrictedRule(messages);
 });

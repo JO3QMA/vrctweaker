@@ -59,10 +59,12 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ["**/wailsjs/**", "wailsjs/**"],
+              // `**/` matches zero or more directories, covering bare `wailsjs/**` too.
+              // History: runtime `wailsjs/` import in PR #427 broke Vite/E2E (fixed in PR #432).
+              group: ["**/wailsjs/**"],
               allowTypeImports: true,
               message:
-                "Do not import generated `wailsjs/` at runtime (breaks Vite/E2E; see #432). Use `import type` and pass plain objects for Wails IPC.",
+                "Do not import generated `wailsjs/` at runtime (breaks Vite/E2E). Use `import type` and pass plain objects for Wails IPC.",
             },
           ],
         },
