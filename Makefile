@@ -2,11 +2,12 @@
 # フルビルド、front/backendビルド、lint、fmt、test、e2e を実行
 
 LEFTHOOK_VERSION ?= v2.1.12
+GOVULNCHECK_VERSION ?= v1.10.0
 WAILS_VERSION ?= $(shell tr -d ' \n\r' < var/wails-cli-version)
 
 export PATH := $(shell go env GOPATH)/bin:$(PATH)
 
-.PHONY: all build build-native build-windows build-front build-back dev-wails ensure-wails lint fmt test test-e2e setup-e2e setup-hooks link-var clean help package-windows release-zip
+.PHONY: all build build-native build-windows build-front build-back dev-wails ensure-wails lint fmt test test-e2e setup-e2e setup-hooks link-var clean help package-windows release-zip audit audit-back audit-front
 
 RELEASE_DIST ?= dist
 
@@ -69,6 +70,19 @@ lint-back:
 lint-front:
 	cd frontend && pnpm run lint
 	cd frontend && pnpm exec vue-tsc --noEmit
+
+# --- セキュリティ監査 ---
+
+## 全体の脆弱性監査（govulncheck + pnpm audit）
+audit: audit-back audit-front
+
+## バックエンド脆弱性監査（govulncheck）
+audit-back:
+	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
+
+## フロントエンド脆弱性監査（pnpm audit）
+audit-front:
+	cd frontend && pnpm audit --audit-level=moderate
 
 # --- フォーマット ---
 
@@ -149,6 +163,9 @@ help:
 	@echo "  make lint         - 全体の Lint（golangci-lint + ESLint + vue-tsc）"
 	@echo "  make lint-back    - バックエンド Lint"
 	@echo "  make lint-front   - フロントエンド Lint"
+	@echo "  make audit        - 依存・stdlib の脆弱性監査（govulncheck + pnpm audit）"
+	@echo "  make audit-back   - バックエンド脆弱性監査（govulncheck）"
+	@echo "  make audit-front  - フロントエンド脆弱性監査（pnpm audit）"
 	@echo ""
 	@echo "フォーマット:"
 	@echo "  make fmt          - 全体のフォーマット（go fmt + Prettier）"
