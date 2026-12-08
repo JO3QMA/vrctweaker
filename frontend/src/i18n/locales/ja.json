@@ -548,6 +548,8 @@
     "targetPort": "ポート",
     "targetEnabled": "有効",
     "targetError": "転送エラー",
+    "deleteTargetAria": "転送先を削除",
+    "settingsLockedWhileRunning": "停止中のみ変更できます",
     "noTargets": "転送先がありません。",
     "errors": {
       "portInUse": "受信ポートを開けませんでした。他のアプリが使用中の可能性があります。",

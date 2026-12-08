@@ -548,6 +548,8 @@
     "targetPort": "Port",
     "targetEnabled": "Enabled",
     "targetError": "Forward error",
+    "deleteTargetAria": "Remove forward target",
+    "settingsLockedWhileRunning": "Settings can only be changed while stopped",
     "noTargets": "No forward targets configured.",
     "errors": {
       "portInUse": "Could not bind the listen port. Another app may already be using it.",

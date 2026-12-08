@@ -88,7 +88,7 @@ describe("OscHubView", () => {
       "127.0.0.1:9001",
     );
 
-    await wrapper.get('[data-testid="osc-hub-start-btn"]').trigger("click");
+    await wrapper.get('[data-testid="osc-hub-toggle-btn"]').trigger("click");
     await flushPromises();
 
     expect(mockStartOscHub).toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe("OscHubView", () => {
     const wrapper = mountView();
     await flushPromises();
 
-    await wrapper.get('[data-testid="osc-hub-start-btn"]').trigger("click");
+    await wrapper.get('[data-testid="osc-hub-toggle-btn"]').trigger("click");
     await flushPromises();
 
     expect(
@@ -115,6 +115,27 @@ describe("OscHubView", () => {
     await flushPromises();
     const badge = wrapper.get('[data-testid="osc-hub-status-badge"]');
     expect(badge.text()).toContain("Stopped");
+    expect(badge.text()).toContain("○");
     expect(badge.classes()).toContain("vt-tag--neutral");
+  });
+
+  it("disables save while the hub is running", async () => {
+    mockGetOscHubStatus.mockResolvedValue({
+      running: true,
+      listenHost: "127.0.0.1",
+      listenPort: 9001,
+      listenAddress: "127.0.0.1:9001",
+      packetsReceived: 1,
+      packetsForwarded: 2,
+      targets: [],
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    const save = wrapper.get('[data-testid="osc-hub-save-btn"]');
+    expect(save.attributes("disabled")).toBeDefined();
+    expect(
+      wrapper.get('[data-testid="osc-hub-settings-locked-note"]').text(),
+    ).toContain("only be changed while stopped");
   });
 });

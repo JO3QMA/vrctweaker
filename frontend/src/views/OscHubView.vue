@@ -30,7 +30,7 @@
           :variant="statusBadgeVariant"
           data-testid="osc-hub-status-badge"
         >
-          {{ statusBadgeLabel }}
+          {{ statusBadgeText }}
         </VtTag>
         <span class="text-body-sm osc-hub-status-address">
           {{ t("oscHub.listening") }}:
@@ -65,28 +65,27 @@
 
       <div class="osc-hub-control-row">
         <VtButton
-          variant="primary"
-          :loading="starting"
-          :disabled="status.running || saving"
-          data-testid="osc-hub-start-btn"
-          @click="startHub"
+          :variant="status.running ? 'secondary' : 'primary'"
+          :loading="starting || stopping"
+          :disabled="saving"
+          data-testid="osc-hub-toggle-btn"
+          @click="toggleHub"
         >
-          {{ t("oscHub.start") }}
-        </VtButton>
-        <VtButton
-          variant="secondary"
-          :loading="stopping"
-          :disabled="!status.running || saving"
-          data-testid="osc-hub-stop-btn"
-          @click="stopHub"
-        >
-          {{ t("oscHub.stop") }}
+          {{ status.running ? t("oscHub.stop") : t("oscHub.start") }}
         </VtButton>
       </div>
     </el-card>
 
     <el-card shadow="never" class="section-card">
       <template #header>{{ t("oscHub.settingsHeader") }}</template>
+
+      <p
+        v-if="status.running"
+        class="text-body-sm osc-hub-settings-locked"
+        data-testid="osc-hub-settings-locked-note"
+      >
+        {{ t("oscHub.settingsLockedWhileRunning") }}
+      </p>
 
       <el-form
         ref="formRef"
@@ -97,17 +96,16 @@
         class="vt-validated-form"
         @submit.prevent
       >
-        <div class="setting-row setting-row--center">
-          <div class="setting-row__text">
-            <span class="setting-row__label">{{ t("oscHub.autoStart") }}</span>
-          </div>
-          <div class="setting-row__control">
-            <el-switch
-              v-model="draft.autoStart"
-              data-testid="osc-hub-autostart-switch"
-            />
-          </div>
-        </div>
+        <el-form-item
+          :label="t('oscHub.autoStart')"
+          class="osc-hub-autostart-field"
+        >
+          <el-switch
+            v-model="draft.autoStart"
+            data-testid="osc-hub-autostart-switch"
+            :disabled="status.running"
+          />
+        </el-form-item>
 
         <div class="osc-hub-listen-fields">
           <el-form-item :label="t('oscHub.listenHost')" prop="listenHost">
@@ -130,18 +128,9 @@
           </el-form-item>
         </div>
 
-        <div class="osc-hub-targets-header">
-          <h2 class="text-h4">{{ t("oscHub.targetsHeader") }}</h2>
-          <VtButton
-            variant="secondary"
-            size="small"
-            data-testid="osc-hub-add-target"
-            :disabled="status.running"
-            @click="addTarget"
-          >
-            {{ t("oscHub.addTarget") }}
-          </VtButton>
-        </div>
+        <h2 class="text-h4 osc-hub-targets-title">
+          {{ t("oscHub.targetsHeader") }}
+        </h2>
         <p class="text-body-sm osc-hub-targets-help">
           {{ t("oscHub.targetsHelp") }}
         </p>
@@ -159,17 +148,48 @@
           class="osc-hub-target-card"
           :data-testid="`osc-hub-target-row-${index}`"
         >
+          <VtButton
+            variant="danger"
+            plain
+            circle
+            class="osc-hub-target-remove"
+            :aria-label="t('oscHub.deleteTargetAria')"
+            :data-testid="`osc-hub-target-remove-${index}`"
+            :disabled="status.running"
+            @click="removeTarget(index)"
+          >
+            <VtIcon size="default"><Delete /></VtIcon>
+          </VtButton>
+
           <div class="osc-hub-target-fields">
             <el-form-item
               :label="t('oscHub.targetName')"
               :prop="`targets.${index}.name`"
               :rules="targetNameRules"
+              class="osc-hub-target-name-item"
             >
-              <el-input
-                v-model="target.name"
-                :data-testid="`osc-hub-target-name-${index}`"
-                :disabled="status.running"
-              />
+              <div class="osc-hub-target-name-row">
+                <el-input
+                  v-model="target.name"
+                  class="osc-hub-target-name-input"
+                  :data-testid="`osc-hub-target-name-${index}`"
+                  :disabled="status.running"
+                />
+                <el-tooltip
+                  v-if="targetErrorMessage(target.id)"
+                  placement="top"
+                  :content="targetErrorMessage(target.id)"
+                >
+                  <VtTag
+                    variant="danger"
+                    size="small"
+                    class="osc-hub-target-error-tag"
+                    :data-testid="`osc-hub-target-error-tag-${index}`"
+                  >
+                    {{ t("oscHub.targetError") }}
+                  </VtTag>
+                </el-tooltip>
+              </div>
             </el-form-item>
             <el-form-item
               :label="t('oscHub.targetHost')"
@@ -198,36 +218,35 @@
               />
             </el-form-item>
           </div>
-          <div class="osc-hub-target-actions">
+          <div class="osc-hub-target-enabled-row">
+            <span class="osc-hub-target-enabled-label text-body-sm">{{
+              t("oscHub.targetEnabled")
+            }}</span>
             <el-switch
               v-model="target.enabled"
               :aria-label="t('oscHub.targetEnabled')"
               :data-testid="`osc-hub-target-enabled-${index}`"
               :disabled="status.running"
             />
-            <VtButton
-              variant="tertiary"
-              :data-testid="`osc-hub-target-remove-${index}`"
-              :disabled="status.running"
-              @click="removeTarget(index)"
-            >
-              {{ t("common.delete") }}
-            </VtButton>
-            <VtTag
-              v-if="targetRuntimeError(target.id)"
-              variant="danger"
-              size="small"
-            >
-              {{ t("oscHub.targetError") }}
-            </VtTag>
           </div>
         </div>
+
+        <VtButton
+          variant="secondary"
+          class="osc-hub-add-target-btn"
+          data-testid="osc-hub-add-target"
+          :disabled="status.running"
+          @click="addTarget"
+        >
+          {{ t("oscHub.addTarget") }}
+        </VtButton>
 
         <div class="osc-hub-save-row">
           <VtButton
             variant="primary"
             :loading="saving"
             data-testid="osc-hub-save-btn"
+            :disabled="status.running"
             @click="saveSettings"
           >
             {{ t("common.save") }}
@@ -241,9 +260,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import type { FormInstance, FormRules } from "element-plus";
+import { Delete } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
 import VtAlert from "../components/VtAlert.vue";
 import VtButton from "../components/VtButton.vue";
+import VtIcon from "../components/VtIcon.vue";
 import VtTag from "../components/VtTag.vue";
 import {
   App,
@@ -307,6 +328,12 @@ const statusBadgeLabel = computed(() => {
   return t("oscHub.statusIdle");
 });
 
+const statusBadgeText = computed(() => {
+  const label = statusBadgeLabel.value;
+  const marker = status.value.running || displayRuntimeError.value ? "●" : "○";
+  return `${marker}${label}`;
+});
+
 const formRules = computed<FormRules>(() => ({
   listenHost: [requiredTrimmedRule(t)],
   listenPort: [integerRangeRule(1, 65535, t)],
@@ -324,9 +351,11 @@ function formatUserError(raw: unknown): string {
   return te(key) ? t(key) : t("oscHub.errors.generic");
 }
 
-function targetRuntimeError(id: string): boolean {
+function targetErrorMessage(id: string): string {
   const row = status.value.targets?.find((x) => x.id === id);
-  return Boolean(row?.lastError);
+  const raw = row?.lastError?.trim();
+  if (!raw) return "";
+  return formatUserError(raw);
 }
 
 function newTargetId(): string {
@@ -389,7 +418,7 @@ async function loadSettings() {
 }
 
 async function saveSettings() {
-  if (!formRef.value) return;
+  if (!formRef.value || status.value.running) return;
   const ok = await validateElForm(formRef.value);
   if (!ok) return;
   saving.value = true;
@@ -443,6 +472,14 @@ async function stopHub() {
     runtimeError.value = formatUserError(e);
   } finally {
     stopping.value = false;
+  }
+}
+
+async function toggleHub() {
+  if (status.value.running) {
+    await stopHub();
+  } else {
+    await startHub();
   }
 }
 
@@ -537,6 +574,15 @@ onBeforeUnmount(() => {
   margin-top: var(--space-block);
 }
 
+.osc-hub-settings-locked {
+  margin: 0 0 var(--space-block);
+  color: var(--color-text-secondary);
+}
+
+.osc-hub-autostart-field {
+  margin-bottom: var(--space-section);
+}
+
 .osc-hub-listen-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
@@ -544,12 +590,8 @@ onBeforeUnmount(() => {
   margin-bottom: var(--space-section);
 }
 
-.osc-hub-targets-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-action-group);
-  margin-bottom: var(--space-inline-tight);
+.osc-hub-targets-title {
+  margin: 0 0 var(--space-inline-tight);
 }
 
 .osc-hub-targets-help {
@@ -558,6 +600,7 @@ onBeforeUnmount(() => {
 }
 
 .osc-hub-target-card {
+  position: relative;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: var(--space-block);
@@ -567,39 +610,69 @@ onBeforeUnmount(() => {
   gap: var(--space-form-field);
 }
 
+.osc-hub-target-remove {
+  position: absolute;
+  top: var(--space-inline-tight);
+  right: var(--space-inline-tight);
+  z-index: 1;
+}
+
 .osc-hub-target-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: var(--space-form-field);
+  padding-right: calc(var(--space-block) + 2rem);
 }
 
-.osc-hub-target-actions {
+.osc-hub-target-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-action-group);
+  min-width: 0;
+}
+
+.osc-hub-target-name-input {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.osc-hub-target-error-tag {
+  flex-shrink: 0;
+}
+
+.osc-hub-target-enabled-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-action-group);
 }
 
+.osc-hub-target-enabled-label {
+  color: var(--color-text-primary);
+}
+
+.osc-hub-add-target-btn {
+  width: 100%;
+  margin-bottom: var(--space-block);
+  border-style: dashed;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-muted);
+  border-color: var(--color-border);
+  --el-button-text-color: var(--color-text-primary);
+  --el-button-bg-color: var(--color-bg-muted);
+  --el-button-border-color: var(--color-border);
+  --el-button-hover-text-color: var(--color-text-primary);
+  --el-button-hover-border-color: var(--color-border);
+  --el-button-active-text-color: var(--color-text-primary);
+  --el-button-active-border-color: var(--color-border);
+  --el-button-outline-color: var(--color-brand);
+}
+
 @container osc-hub-frame (max-width: 480px) {
-  .setting-row:not(.setting-row--fixed) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .setting-row:not(.setting-row--fixed) .setting-row__control {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    justify-content: flex-start;
-  }
-
-  .osc-hub-targets-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
   .osc-hub-target-fields {
     grid-template-columns: 1fr;
+    padding-right: 0;
   }
 
   .osc-hub-listen-fields {

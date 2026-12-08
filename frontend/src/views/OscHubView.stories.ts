@@ -83,6 +83,32 @@ export const Running: Story = {
   ],
 };
 
+export const TargetForwardError: Story = {
+  decorators: [
+    withOscHubWails(() =>
+      Promise.resolve({
+        running: true,
+        listenHost: "127.0.0.1",
+        listenPort: 9001,
+        listenAddress: "127.0.0.1:9001",
+        packetsReceived: 8,
+        packetsForwarded: 4,
+        targets: [
+          {
+            id: "t1",
+            name: "Companion",
+            host: "127.0.0.1",
+            port: 9002,
+            enabled: true,
+            lastError: "oscHubPortInUse",
+            forwardFails: 2,
+          },
+        ],
+      }),
+    ),
+  ],
+};
+
 export const PortInUseError: Story = {
   decorators: [
     withOscHubWails(

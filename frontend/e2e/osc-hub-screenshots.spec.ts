@@ -87,6 +87,11 @@ for (const { scene, suffix } of scenes) {
       await page.waitForSelector('[data-testid="osc-hub-target-row-0"]');
       await page.waitForSelector('[data-testid="osc-hub-target-row-1"]');
       await page.waitForSelector('[data-testid="osc-hub-save-btn"]');
+      if (scene === "error") {
+        await page.waitForSelector(
+          '[data-testid="osc-hub-target-error-tag-0"]',
+        );
+      }
       await waitForStatusBadgeReady(page);
       await expandOscHubForScreenshot(page);
       await page.screenshot({
