@@ -542,7 +542,7 @@
     "listenPort": "受信ポート",
     "targetsHeader": "転送先",
     "targetsHelp": "VRChatのOSC出力先を上の待ち受けアドレスに向けてください。有効な転送先へバンドル含む同一UDPパケットが届きます。",
-    "addTarget": "転送先を追加",
+    "addTarget": "＋転送先を追加",
     "targetName": "名前",
     "targetHost": "ホスト",
     "targetPort": "ポート",

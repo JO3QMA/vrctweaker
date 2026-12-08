@@ -542,7 +542,7 @@
     "listenPort": "Listen port",
     "targetsHeader": "Forward targets",
     "targetsHelp": "Point VRChat OSC output to the listen address above. Enabled targets receive identical UDP packets, including bundles.",
-    "addTarget": "Add target",
+    "addTarget": "＋ Add target",
     "targetName": "Name",
     "targetHost": "Host",
     "targetPort": "Port",

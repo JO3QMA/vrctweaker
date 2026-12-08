@@ -163,33 +163,34 @@
 
           <div class="osc-hub-target-fields">
             <el-form-item
-              :label="t('oscHub.targetName')"
               :prop="`targets.${index}.name`"
               :rules="targetNameRules"
               class="osc-hub-target-name-item"
             >
-              <div class="osc-hub-target-name-row">
-                <el-input
-                  v-model="target.name"
-                  class="osc-hub-target-name-input"
-                  :data-testid="`osc-hub-target-name-${index}`"
-                  :disabled="status.running"
-                />
-                <el-tooltip
-                  v-if="targetErrorMessage(target.id)"
-                  placement="top"
-                  :content="targetErrorMessage(target.id)"
-                >
-                  <VtTag
-                    variant="danger"
-                    size="small"
-                    class="osc-hub-target-error-tag"
-                    :data-testid="`osc-hub-target-error-tag-${index}`"
+              <template #label>
+                <span class="osc-hub-target-name-label">
+                  <span>{{ t("oscHub.targetName") }}</span>
+                  <el-tooltip
+                    v-if="targetErrorMessage(target.id)"
+                    placement="top"
+                    :content="targetErrorMessage(target.id)"
                   >
-                    {{ t("oscHub.targetError") }}
-                  </VtTag>
-                </el-tooltip>
-              </div>
+                    <VtTag
+                      variant="danger"
+                      size="small"
+                      class="osc-hub-target-error-tag"
+                      :data-testid="`osc-hub-target-error-tag-${index}`"
+                    >
+                      ●{{ t("oscHub.targetError") }}
+                    </VtTag>
+                  </el-tooltip>
+                </span>
+              </template>
+              <el-input
+                v-model="target.name"
+                :data-testid="`osc-hub-target-name-${index}`"
+                :disabled="status.running"
+              />
             </el-form-item>
             <el-form-item
               :label="t('oscHub.targetHost')"
@@ -612,8 +613,8 @@ onBeforeUnmount(() => {
 
 .osc-hub-target-remove {
   position: absolute;
-  top: var(--space-inline-tight);
-  right: var(--space-inline-tight);
+  top: var(--space-12);
+  right: var(--space-12);
   z-index: 1;
 }
 
@@ -621,20 +622,13 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: var(--space-form-field);
-  padding-right: calc(var(--space-block) + 2rem);
 }
 
-.osc-hub-target-name-row {
-  display: flex;
+.osc-hub-target-name-label {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-action-group);
-  min-width: 0;
-}
-
-.osc-hub-target-name-input {
-  flex: 1 1 8rem;
-  min-width: 0;
 }
 
 .osc-hub-target-error-tag {
@@ -655,24 +649,26 @@ onBeforeUnmount(() => {
 .osc-hub-add-target-btn {
   width: 100%;
   margin-bottom: var(--space-block);
-  border-style: dashed;
-  color: var(--color-text-primary);
+  border: 1px dashed #5a6b80;
+  color: var(--color-brand);
   background-color: var(--color-bg-muted);
-  border-color: var(--color-border);
-  --el-button-text-color: var(--color-text-primary);
+  --el-button-text-color: var(--color-brand);
   --el-button-bg-color: var(--color-bg-muted);
-  --el-button-border-color: var(--color-border);
-  --el-button-hover-text-color: var(--color-text-primary);
-  --el-button-hover-border-color: var(--color-border);
-  --el-button-active-text-color: var(--color-text-primary);
-  --el-button-active-border-color: var(--color-border);
+  --el-button-border-color: #5a6b80;
+  --el-button-hover-text-color: var(--color-brand);
+  --el-button-hover-border-color: var(--color-brand);
+  --el-button-active-text-color: var(--color-brand);
+  --el-button-active-border-color: var(--color-brand);
   --el-button-outline-color: var(--color-brand);
+}
+
+.osc-hub-add-target-btn:hover:not(.is-disabled) {
+  border-color: var(--color-brand);
 }
 
 @container osc-hub-frame (max-width: 480px) {
   .osc-hub-target-fields {
     grid-template-columns: 1fr;
-    padding-right: 0;
   }
 
   .osc-hub-listen-fields {
