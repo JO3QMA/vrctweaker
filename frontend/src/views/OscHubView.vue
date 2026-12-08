@@ -25,10 +25,8 @@
       <template #header>{{ t("oscHub.statusHeader") }}</template>
 
       <div class="osc-hub-status-row" data-testid="osc-hub-status-row">
-        <VtTag :variant="status.running ? 'success' : 'neutral'">
-          {{
-            status.running ? t("oscHub.statusRunning") : t("oscHub.statusIdle")
-          }}
+        <VtTag :variant="statusBadgeVariant" data-testid="osc-hub-status-badge">
+          {{ statusBadgeLabel }}
         </VtTag>
         <span class="text-body-sm osc-hub-status-address">
           {{ t("oscHub.listening") }}:
@@ -291,6 +289,18 @@ const displayRuntimeError = computed(() => {
   const backend = status.value.lastError?.trim();
   if (!backend) return "";
   return formatUserError(backend);
+});
+
+const statusBadgeVariant = computed(() => {
+  if (status.value.running) return "success";
+  if (displayRuntimeError.value) return "danger";
+  return "neutral";
+});
+
+const statusBadgeLabel = computed(() => {
+  if (status.value.running) return t("oscHub.statusRunning");
+  if (displayRuntimeError.value) return t("oscHub.statusError");
+  return t("oscHub.statusIdle");
 });
 
 const formRules = computed<FormRules>(() => ({

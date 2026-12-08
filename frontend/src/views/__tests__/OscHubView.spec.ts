@@ -105,5 +105,16 @@ describe("OscHubView", () => {
     expect(
       wrapper.get('[data-testid="osc-hub-runtime-error"]').text(),
     ).toContain("listen port");
+    expect(
+      wrapper.get('[data-testid="osc-hub-status-badge"]').text(),
+    ).toContain("Error");
+  });
+
+  it("uses neutral badge when idle without errors", async () => {
+    const wrapper = mountView();
+    await flushPromises();
+    const badge = wrapper.get('[data-testid="osc-hub-status-badge"]');
+    expect(badge.text()).toContain("Stopped");
+    expect(badge.classes()).toContain("vt-tag--neutral");
   });
 });

@@ -211,6 +211,13 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
             port: 9002,
             enabled: true,
           },
+          {
+            id: 't2',
+            name: 'OSCQuery',
+            host: '127.0.0.1',
+            port: 9003,
+            enabled: false,
+          },
         ],
       };
       let oscHubRunning = !!oscHubOptions.running;

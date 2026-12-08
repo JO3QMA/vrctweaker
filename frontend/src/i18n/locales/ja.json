@@ -528,6 +528,7 @@
     "settingsHeader": "設定",
     "statusRunning": "稼働中",
     "statusIdle": "停止中",
+    "statusError": "エラー",
     "listening": "待ち受け",
     "metricsReceived": "受信パケット数",
     "metricsForwarded": "転送回数",

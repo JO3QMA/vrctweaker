@@ -528,6 +528,7 @@
     "settingsHeader": "Settings",
     "statusRunning": "Running",
     "statusIdle": "Stopped",
+    "statusError": "Error",
     "listening": "Listening",
     "metricsReceived": "Packets received",
     "metricsForwarded": "Forward sends",
