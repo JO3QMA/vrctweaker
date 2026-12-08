@@ -27,7 +27,11 @@ async function expandOscHubForScreenshot(page: Page): Promise<void> {
       el.style.height = "auto";
       el.style.maxHeight = "none";
     };
-    for (const sel of [".osc-hub-view", ".router-outlet-host", ".main-content"]) {
+    for (const sel of [
+      ".osc-hub-view",
+      ".router-outlet-host",
+      ".main-content",
+    ]) {
       const el = document.querySelector(sel) as HTMLElement | null;
       if (el) unlockScroll(el);
     }
