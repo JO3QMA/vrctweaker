@@ -1,5 +1,6 @@
 import type { Component } from "vue";
 import {
+  Connection,
   Cpu,
   DataLine,
   EditPen,
@@ -28,6 +29,7 @@ export const NAV_MAIN_MENU_ITEMS: readonly NavMenuItem[] = [
   { path: "/me", labelKey: "nav.me", icon: User },
   { path: "/friends", labelKey: "nav.friends", icon: UserFilled },
   { path: "/automation", labelKey: "nav.automation", icon: Cpu },
+  { path: "/osc-hub", labelKey: "nav.oscHub", icon: Connection },
   {
     path: "/video",
     labelKey: "nav.video",

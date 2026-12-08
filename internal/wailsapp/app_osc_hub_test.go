@@ -1,0 +1,40 @@
+package wailsapp
+
+import (
+	"encoding/json"
+	"testing"
+
+	"vrchat-tweaker/internal/usecase"
+)
+
+func TestGetOscHubStatus_notInitializedJSON(t *testing.T) {
+	got, err := (&App{}).GetOscHubStatus()
+	if err == nil {
+		t.Fatal("expected error when app not initialized")
+	}
+	if got.Running {
+		t.Fatal("expected zero status")
+	}
+}
+
+func TestOscHubSettings_JSON_roundtrip(t *testing.T) {
+	in := usecase.OscHubSettings{
+		ListenHost: "127.0.0.1",
+		ListenPort: 9001,
+		AutoStart:  true,
+		Targets: []usecase.OscHubTarget{
+			{ID: "a", Name: "x", Host: "127.0.0.1", Port: 9002, Enabled: true},
+		},
+	}
+	b, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out usecase.OscHubSettings
+	if err := json.Unmarshal(b, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !out.AutoStart || out.ListenPort != 9001 || len(out.Targets) != 1 {
+		t.Fatalf("unexpected %+v", out)
+	}
+}

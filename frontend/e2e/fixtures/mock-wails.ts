@@ -33,6 +33,12 @@ export interface MockWailsOptions {
   /** true のとき起動時に AppUpdateDialog が開く */
   startupAppUpdatePrompt?: boolean;
   /** Dashboard Server status 用の GetServerStatus 応答を上書きする */
+  oscHub?: {
+    running?: boolean;
+    startError?: "portInUse" | string;
+    settingsLoadError?: boolean;
+    runtimeError?: string;
+  };
   serverStatus?: {
     fetchState?: string;
     summary?: { indicator?: string; description?: string };
@@ -98,6 +104,7 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
     ...options.serverStatus,
   };
   const serverStatusJson = JSON.stringify(serverStatus);
+  const oscHubOptionsJson = JSON.stringify(options.oscHub ?? {});
 
   return `
     (function() {
@@ -191,6 +198,32 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
       const startupAppUpdatePrompt = ${startupAppUpdatePromptJson};
       const ytdlpMaintainStatus = ${ytdlpMaintainStatusJson};
       const serverStatus = ${serverStatusJson};
+      const oscHubOptions = ${oscHubOptionsJson};
+      const oscHubSettings = {
+        listenHost: '127.0.0.1',
+        listenPort: 9001,
+        autoStart: false,
+        targets: [
+          {
+            id: 't1',
+            name: 'Companion',
+            host: '127.0.0.1',
+            port: 9002,
+            enabled: true,
+          },
+          {
+            id: 't2',
+            name: 'OSCQuery',
+            host: '127.0.0.1',
+            port: 9003,
+            enabled: false,
+          },
+        ],
+      };
+      let oscHubRunning = !!oscHubOptions.running;
+      let oscHubRuntimeError = oscHubOptions.runtimeError || '';
+      let oscHubPacketsReceived = oscHubRunning ? 42 : 0;
+      let oscHubPacketsForwarded = oscHubRunning ? 84 : 0;
       var selfProfile = Object.assign({}, selfProfileSeed);
       var selfProfileRefreshCount = 0;
 
@@ -637,6 +670,53 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         },
         DefaultVRChatPictureFolder: () =>
           Promise.resolve('C:\\\\Temp\\\\VRChatTweakerE2E\\\\Pictures\\\\VRChat'),
+        GetOscHubSettings: () => {
+          if (oscHubOptions.settingsLoadError) {
+            return Promise.reject(new Error('oscHubLoadFailed'));
+          }
+          return Promise.resolve(JSON.parse(JSON.stringify(oscHubSettings)));
+        },
+        SetOscHubSettings: (settings) => {
+          Object.assign(oscHubSettings, settings);
+          return Promise.resolve();
+        },
+        StartOscHub: () => {
+          if (oscHubOptions.startError === 'portInUse') {
+            return Promise.reject(new Error('oscHubPortInUse'));
+          }
+          oscHubRunning = true;
+          oscHubRuntimeError = '';
+          oscHubPacketsReceived = 12;
+          oscHubPacketsForwarded = 24;
+          return Promise.resolve();
+        },
+        StopOscHub: () => {
+          oscHubRunning = false;
+          oscHubPacketsReceived = 0;
+          oscHubPacketsForwarded = 0;
+          return Promise.resolve();
+        },
+        GetOscHubStatus: () => {
+          const err =
+            oscHubOptions.runtimeError ||
+            oscHubRuntimeError ||
+            '';
+          return Promise.resolve({
+            running: oscHubRunning,
+            listenHost: oscHubSettings.listenHost,
+            listenPort: oscHubSettings.listenPort,
+            listenAddress:
+              oscHubSettings.listenHost + ':' + oscHubSettings.listenPort,
+            packetsReceived: oscHubPacketsReceived,
+            packetsForwarded: oscHubPacketsForwarded,
+            lastError: err || undefined,
+            targets: (oscHubSettings.targets || []).map((t) => ({
+              ...t,
+              lastError: err && t.enabled ? err : '',
+              forwardFails: err && t.enabled ? 3 : 0,
+            })),
+          });
+        },
       };
     })();
   `.trim();

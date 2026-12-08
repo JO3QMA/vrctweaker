@@ -27,6 +27,7 @@
     "me": "自分",
     "user": "ユーザー",
     "automation": "オートメーション",
+    "oscHub": "OSCハブ",
     "configOther": "その他の設定",
     "video": "動画",
     "settings": "設定",
@@ -42,6 +43,7 @@
     "friends": "フレンド",
     "me": "自分",
     "automation": "オートメーション",
+    "oscHub": "OSCハブ",
     "configOther": "その他の設定",
     "video": "動画",
     "settings": "設定"
@@ -516,6 +518,47 @@
     "weekday6": "土",
     "reason": {
       "subsystemUnavailable": "オートメーション サブシステムを初期化できませんでした。"
+    }
+  },
+  "oscHub": {
+    "title": "OSCハブ",
+    "intro": "VRChatのOSC出力を1つのUDPポートで受信し、各パケットを他アプリへそのまま転送します。",
+    "docLink": "VRChat OSC概要",
+    "statusHeader": "状態",
+    "settingsHeader": "設定",
+    "statusRunning": "稼働中",
+    "statusIdle": "停止中",
+    "statusError": "エラー",
+    "listening": "待ち受け",
+    "metricsReceived": "受信パケット数",
+    "metricsForwarded": "転送回数",
+    "start": "ハブを開始",
+    "stop": "ハブを停止",
+    "startSuccess": "OSCハブを開始しました",
+    "stopSuccess": "OSCハブを停止しました",
+    "saveSuccess": "OSCハブの設定を保存しました",
+    "autoStart": "アプリ起動時に自動で開始する",
+    "listenHost": "受信ホスト",
+    "listenPort": "受信ポート",
+    "targetsHeader": "転送先",
+    "targetsHelp": "VRChatのOSC出力先を上の待ち受けアドレスに向けてください。有効な転送先へバンドル含む同一UDPパケットが届きます。",
+    "addTarget": "＋転送先を追加",
+    "targetName": "名前",
+    "targetHost": "ホスト",
+    "targetPort": "ポート",
+    "targetEnabled": "有効",
+    "targetError": "転送エラー",
+    "deleteTargetAria": "転送先を削除",
+    "settingsLockedWhileRunning": "停止中のみ変更できます",
+    "noTargets": "転送先がありません。",
+    "errors": {
+      "portInUse": "受信ポートを開けませんでした。他のアプリが使用中の可能性があります。",
+      "invalidHost": "有効なホスト名またはIPアドレスを入力してください。",
+      "invalidPort": "1〜65535のポートを入力してください。",
+      "loopTarget": "転送先に待ち受けと同じホストとポートは指定できません。",
+      "alreadyRunning": "OSCハブはすでに稼働中です。",
+      "notRunning": "OSCハブは停止中です。",
+      "generic": "OSCハブの操作に失敗しました。"
     }
   },
   "legal": {

@@ -15,6 +15,7 @@ describe("selfScroll route meta", () => {
       "routes.friends",
       "routes.user",
       "routes.automation",
+      "routes.oscHub",
       "routes.settings",
     ];
     for (const titleKey of expected) {

@@ -27,6 +27,7 @@
     "me": "나",
     "user": "사용자",
     "automation": "자동화",
+    "oscHub": "OSC hub",
     "configOther": "기타 설정",
     "settings": "설정",
     "licenses": "OSS 라이선스",
@@ -42,6 +43,7 @@
     "friends": "친구",
     "me": "나",
     "automation": "자동화",
+    "oscHub": "OSC hub",
     "configOther": "기타 설정",
     "settings": "설정",
     "video": "비디오"
@@ -517,6 +519,47 @@
     "weekday6": "토",
     "reason": {
       "subsystemUnavailable": "자동화 하위 시스템을 초기화할 수 없습니다."
+    }
+  },
+  "oscHub": {
+    "title": "OSC hub",
+    "intro": "Bind one UDP port for VRChat OSC output and forward each packet unchanged to other apps.",
+    "docLink": "VRChat OSC overview",
+    "statusHeader": "Status",
+    "settingsHeader": "Settings",
+    "statusRunning": "Running",
+    "statusIdle": "Stopped",
+    "statusError": "Error",
+    "listening": "Listening",
+    "metricsReceived": "Packets received",
+    "metricsForwarded": "Forward sends",
+    "start": "Start hub",
+    "stop": "Stop hub",
+    "startSuccess": "OSC hub started",
+    "stopSuccess": "OSC hub stopped",
+    "saveSuccess": "OSC hub settings saved",
+    "autoStart": "Start automatically when the app launches",
+    "listenHost": "Listen host",
+    "listenPort": "Listen port",
+    "targetsHeader": "Forward targets",
+    "targetsHelp": "Point VRChat OSC output to the listen address above. Enabled targets receive identical UDP packets, including bundles.",
+    "addTarget": "＋ Add target",
+    "targetName": "Name",
+    "targetHost": "Host",
+    "targetPort": "Port",
+    "targetEnabled": "Enabled",
+    "targetError": "Forward error",
+    "deleteTargetAria": "Remove forward target",
+    "settingsLockedWhileRunning": "Settings can only be changed while stopped",
+    "noTargets": "No forward targets configured.",
+    "errors": {
+      "portInUse": "Could not bind the listen port. Another app may already be using it.",
+      "invalidHost": "Enter a valid host name or IP address.",
+      "invalidPort": "Enter a port between 1 and 65535.",
+      "loopTarget": "A forward target cannot use the same host and port as the listen address.",
+      "alreadyRunning": "The OSC hub is already running.",
+      "notRunning": "The OSC hub is not running.",
+      "generic": "OSC hub operation failed."
     }
   },
   "legal": {
