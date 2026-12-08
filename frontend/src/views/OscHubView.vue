@@ -1,5 +1,5 @@
 <template>
-  <div class="osc-hub-view main-scroll-region">
+  <div class="osc-hub-view route-scroll-root">
     <h1 class="page-title">{{ t("oscHub.title") }}</h1>
     <p class="text-body-sm osc-hub-intro">
       {{ t("oscHub.intro") }}
@@ -25,7 +25,11 @@
       <template #header>{{ t("oscHub.statusHeader") }}</template>
 
       <div class="osc-hub-status-row" data-testid="osc-hub-status-row">
-        <VtTag :variant="statusBadgeVariant" data-testid="osc-hub-status-badge">
+        <VtTag
+          class="osc-hub-status-badge"
+          :variant="statusBadgeVariant"
+          data-testid="osc-hub-status-badge"
+        >
           {{ statusBadgeLabel }}
         </VtTag>
         <span class="text-body-sm osc-hub-status-address">
@@ -464,6 +468,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.osc-hub-view {
+  container-type: inline-size;
+  container-name: osc-hub-frame;
+}
+
 .osc-hub-intro {
   margin-bottom: var(--space-section);
   color: var(--color-text-secondary);
@@ -475,6 +484,13 @@ onBeforeUnmount(() => {
 
 .osc-hub-alert {
   margin-bottom: var(--space-block);
+  min-width: 0;
+}
+
+.osc-hub-alert :deep(.el-alert__title) {
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: var(--line-height-normal);
 }
 
 .osc-hub-status-row {
@@ -483,6 +499,16 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-action-group);
   margin-bottom: var(--space-block);
+}
+
+.osc-hub-status-badge {
+  flex-shrink: 0;
+}
+
+.osc-hub-status-address {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .osc-hub-status-address code {
@@ -552,5 +578,32 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-action-group);
+}
+
+@container osc-hub-frame (max-width: 480px) {
+  .setting-row:not(.setting-row--fixed) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .setting-row:not(.setting-row--fixed) .setting-row__control {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+
+  .osc-hub-targets-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .osc-hub-target-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .osc-hub-listen-fields {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

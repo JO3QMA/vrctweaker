@@ -208,4 +208,10 @@ watch(
 .fade-leave-to {
   opacity: 0;
 }
+
+@media (max-width: 599px) {
+  .app-body :deep(.sidebar) {
+    display: none;
+  }
+}
 </style>

@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 import { getMockWailsInitScript } from "./fixtures/mock-wails";
 
 type OscHubScene = "idle" | "running" | "error";
@@ -13,6 +13,53 @@ function initFor(scene: OscHubScene): string {
     });
   }
   return getMockWailsInitScript({});
+}
+
+/** App shell uses nested overflow:hidden scrollers; expand before capture. */
+async function expandOscHubForScreenshot(page: Page): Promise<void> {
+  const viewport = page.viewportSize();
+  if (!viewport) return;
+
+  await page.evaluate(() => {
+    const unlockScroll = (el: HTMLElement) => {
+      el.style.overflow = "visible";
+      el.style.overflowY = "visible";
+      el.style.height = "auto";
+      el.style.maxHeight = "none";
+    };
+    for (const sel of [".osc-hub-view", ".router-outlet-host", ".main-content"]) {
+      const el = document.querySelector(sel) as HTMLElement | null;
+      if (el) unlockScroll(el);
+    }
+  });
+
+  const contentHeight = await page.evaluate(() => {
+    const root = document.querySelector(".osc-hub-view") as HTMLElement | null;
+    return root?.scrollHeight ?? document.documentElement.scrollHeight;
+  });
+
+  await page.setViewportSize({
+    width: viewport.width,
+    height: Math.max(contentHeight + 32, 400),
+  });
+}
+
+async function waitForStatusBadgeReady(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const tag = document.querySelector(
+      '[data-testid="osc-hub-status-badge"]',
+    ) as HTMLElement | null;
+    if (!tag || !(tag.textContent ?? "").trim()) {
+      return false;
+    }
+    const style = getComputedStyle(tag);
+    return (
+      style.opacity === "1" &&
+      style.visibility !== "hidden" &&
+      tag.getBoundingClientRect().width > 40 &&
+      !tag.classList.contains("el-zoom-in-center-enter-active")
+    );
+  });
 }
 
 const scenes: { scene: OscHubScene; suffix: string }[] = [
@@ -36,6 +83,8 @@ for (const { scene, suffix } of scenes) {
       await page.waitForSelector('[data-testid="osc-hub-target-row-0"]');
       await page.waitForSelector('[data-testid="osc-hub-target-row-1"]');
       await page.waitForSelector('[data-testid="osc-hub-save-btn"]');
+      await waitForStatusBadgeReady(page);
+      await expandOscHubForScreenshot(page);
       await page.screenshot({
         path: `/opt/cursor/artifacts/osc-hub-${suffix}-ja-${width}px.png`,
         fullPage: true,
