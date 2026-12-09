@@ -16,19 +16,13 @@ describe("formatWorldVisitTableTime", () => {
 
   it("shows end as time only when same local day as start", () => {
     expect(
-      formatWorldVisitEndDateTime(
-        "2025-06-01T11:00:00",
-        "2025-06-01T09:00:00",
-      ),
+      formatWorldVisitEndDateTime("2025-06-01T11:00:00", "2025-06-01T09:00:00"),
     ).toBe("11:00");
   });
 
   it("shows full end datetime when end is on a different local day", () => {
     expect(
-      formatWorldVisitEndDateTime(
-        "2025-06-02T09:00:00",
-        "2025-06-01T22:00:00",
-      ),
+      formatWorldVisitEndDateTime("2025-06-02T09:00:00", "2025-06-01T22:00:00"),
     ).toBe("2025/06/02 09:00");
   });
 });
