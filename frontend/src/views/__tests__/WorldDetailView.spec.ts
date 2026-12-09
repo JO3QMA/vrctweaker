@@ -119,6 +119,41 @@ describe("WorldDetailView", () => {
     ).toBe(true);
   });
 
+  it("shows last visited label with full-width colon", async () => {
+    mockGetWorldDetail.mockResolvedValue({
+      worldId: "wrld_test",
+      displayName: "Test World",
+      description: "",
+      tags: [],
+      metadataStatus: "ok",
+      lastVisitedAt: "2025-06-01T10:00:00Z",
+      visits: [],
+    });
+    const { wrapper } = await mountView("wrld_test");
+    const text = wrapper.get(".world-last-visited").text();
+    expect(text).toContain("最終訪問：");
+    expect(text).not.toMatch(/最終訪問:\s/);
+  });
+
+  it("places refresh control on the right of the visit toolbar", async () => {
+    mockGetWorldDetail.mockResolvedValue({
+      worldId: "wrld_test",
+      displayName: "Test World",
+      description: "",
+      tags: [],
+      metadataStatus: "ok",
+      visits: [],
+    });
+    const { wrapper } = await mountView("wrld_test");
+    const toolbar = wrapper.get(".visit-toolbar");
+    const children = toolbar.element.children;
+    expect(children.length).toBeGreaterThanOrEqual(2);
+    const last = children[children.length - 1];
+    expect(
+      last.querySelector('[data-testid="world-detail-refresh"]'),
+    ).toBeTruthy();
+  });
+
   it("shows metadata alert when API unavailable", async () => {
     mockGetWorldDetail.mockResolvedValue({
       worldId: "wrld_x",

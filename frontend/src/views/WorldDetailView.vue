@@ -113,12 +113,23 @@
         class="section-card--visits"
       >
         <div class="visit-toolbar">
+          <VtButton
+            variant="secondary"
+            data-testid="world-detail-encounters"
+            @click="openEncounters"
+          >
+            {{ t("worldDetail.openEncounters") }}
+          </VtButton>
           <el-tooltip
             :content="t('worldDetail.refreshTooltip')"
             placement="top"
             effect="light"
+            popper-class="visit-refresh-tooltip"
           >
-            <span class="visit-refresh-tooltip-anchor">
+            <span
+              class="visit-refresh-tooltip-anchor"
+              data-testid="world-detail-refresh-tooltip"
+            >
               <VtButton
                 variant="tertiary"
                 size="small"
@@ -128,17 +139,10 @@
                 data-testid="world-detail-refresh"
                 @click="reload"
               >
-                <VtIcon size="compact"><Refresh /></VtIcon>
+                <VtIcon size="default"><Refresh /></VtIcon>
               </VtButton>
             </span>
           </el-tooltip>
-          <VtButton
-            variant="secondary"
-            data-testid="world-detail-encounters"
-            @click="openEncounters"
-          >
-            {{ t("worldDetail.openEncounters") }}
-          </VtButton>
         </div>
         <div
           ref="visitScroll"
@@ -486,16 +490,43 @@ void load();
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-action-group);
   margin-bottom: var(--space-form-field);
 }
 
 .visit-refresh-tooltip-anchor {
+  flex-shrink: 0;
   display: inline-flex;
 }
 
 .visit-refresh-btn {
-  min-width: unset;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: color-mix(
+    in srgb,
+    var(--color-text-primary) 30%,
+    var(--color-text-secondary)
+  );
+}
+
+.visit-refresh-btn:hover:not(:disabled) {
+  background: var(--color-bg-muted);
+  color: color-mix(
+    in srgb,
+    var(--color-text-primary) 42%,
+    var(--color-text-secondary)
+  );
+}
+
+.visit-refresh-btn:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
 .world-tags {
