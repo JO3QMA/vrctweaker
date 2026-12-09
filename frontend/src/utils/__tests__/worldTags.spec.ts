@@ -9,8 +9,9 @@ const identityT = (key: string) => key;
 
 describe("worldTags", () => {
   it("strips author_tag_ prefix for display", () => {
+    expect(formatWorldTagLabel("author_tag_game", identityT)).toBe("game");
     expect(formatWorldTagLabel("author_tag_quest_hub", identityT)).toBe(
-      "Quest hub",
+      "quest hub",
     );
   });
 
@@ -34,7 +35,7 @@ describe("worldTags", () => {
     const chips = buildWorldTagChips(tags, identityT);
     const labels = chips.map((c) => c.label).join(",");
     expect(labels).not.toContain("world access");
-    expect(labels).toContain("A");
+    expect(labels).toContain("e");
   });
 
   it("keeps system tags when the list is short", () => {

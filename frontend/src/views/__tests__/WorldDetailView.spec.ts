@@ -63,21 +63,25 @@ describe("WorldDetailView", () => {
     expect(mockGetWorldDetail).not.toHaveBeenCalled();
   });
 
-  it("loads detail and renders formatted tag chips", async () => {
+  it("loads detail and renders readable tag chip labels", async () => {
     mockGetWorldDetail.mockResolvedValue({
       worldId: "wrld_test",
       displayName: "Test World",
       description: "About",
-      tags: ["author_tag_quest_hub"],
+      tags: ["author_tag_game", "author_tag_chill", "system_approved"],
       metadataStatus: "ok",
       visits: [],
     });
     const { wrapper } = await mountView("wrld_test");
     expect(mockGetWorldDetail).toHaveBeenCalledWith("wrld_test");
     expect(wrapper.get(".world-display-name").text()).toBe("Test World");
-    expect(wrapper.get('[data-testid="world-detail-tags"]').text()).toContain(
-      "Quest hub",
-    );
+    const chips = wrapper.findAll('[data-testid="world-detail-tag-chip"]');
+    expect(chips).toHaveLength(3);
+    const labels = chips.map((c) => c.text().trim());
+    expect(labels).toEqual(["game", "chill", "Approved"]);
+    for (const chip of chips) {
+      expect(chip.text().trim().length).toBeGreaterThan(0);
+    }
   });
 
   it("navigates to activity when back is clicked without history", async () => {

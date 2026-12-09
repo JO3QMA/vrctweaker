@@ -65,9 +65,11 @@
               <VtTag
                 v-for="chip in displayTags"
                 :key="chip.id"
-                variant="primary"
+                variant="info"
                 size="small"
                 class="world-tag-chip"
+                data-testid="world-detail-tag-chip"
+                :data-tag-id="chip.id"
               >
                 {{ chip.label }}
               </VtTag>
@@ -388,8 +390,18 @@ void load();
   color: var(--color-text-secondary);
 }
 
-.world-tag-chip {
+.world-tags :deep(.world-tag-chip.el-tag) {
+  flex: 0 0 auto;
+  width: auto;
   max-width: 100%;
+  height: auto;
+  min-height: 24px;
+  padding: 2px 10px;
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-normal);
+  --el-tag-bg-color: var(--color-bg-muted);
+  --el-tag-border-color: var(--color-border);
+  --el-tag-text-color: var(--color-text-primary);
 }
 
 .world-hero-text {

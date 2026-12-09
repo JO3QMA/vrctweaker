@@ -13,6 +13,10 @@ export function isInternalWorldSystemTag(tag: string): boolean {
   );
 }
 
+function authorTagLabel(suffix: string): string {
+  return suffix.trim().replace(/_/g, " ");
+}
+
 function humanizeTagSuffix(suffix: string): string {
   const s = suffix.trim().replace(/_/g, " ");
   if (!s) return "";
@@ -27,7 +31,7 @@ export function formatWorldTagLabel(
   if (!raw) return "";
 
   if (raw.startsWith(AUTHOR_TAG_PREFIX)) {
-    return humanizeTagSuffix(raw.slice(AUTHOR_TAG_PREFIX.length));
+    return authorTagLabel(raw.slice(AUTHOR_TAG_PREFIX.length));
   }
 
   if (KNOWN_LANGUAGE_TAG_IDS.has(raw) && t) {

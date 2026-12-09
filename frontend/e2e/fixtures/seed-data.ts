@@ -130,12 +130,7 @@ export const SEED_WORLD_DETAILS: Record<string, SeedWorldDetail> = {
     worldId: E2E_WORLD_ID,
     displayName: "E2E Gallery World",
     description: "E2E用のワールド説明です。タグとサムネイル付き。",
-    tags: [
-      "author_tag_adventure",
-      "author_tag_social",
-      "language_jpn",
-      "feature_audio",
-    ],
+    tags: ["author_tag_game", "author_tag_chill", "system_approved"],
     thumbnailUrl: E2E_WORLD_THUMB_VISIBLE,
     lastVisitedAt: "2025-06-01T11:30:00Z",
     metadataStatus: "ok",
