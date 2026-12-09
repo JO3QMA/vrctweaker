@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import {
+  ACTIVITY_ENCOUNTER_LOG_TIME_COL_WIDTH,
   ENCOUNTER_LOG_TIME_COL_WIDTH,
   formatEncounteredAt,
   formatEncounterLogTimestamp,
@@ -42,8 +43,9 @@ describe("formatEncounteredAt", () => {
 });
 
 describe("formatEncounterLogTimestamp", () => {
-  it("exports encounter log column width", () => {
-    expect(ENCOUNTER_LOG_TIME_COL_WIDTH).toBe(168);
+  it("exports encounter log column widths", () => {
+    expect(ENCOUNTER_LOG_TIME_COL_WIDTH).toBe(130);
+    expect(ACTIVITY_ENCOUNTER_LOG_TIME_COL_WIDTH).toBe(168);
   });
 
   it("formats valid ISO in local time as yyyy/MM/DD HH:mm:ss", () => {

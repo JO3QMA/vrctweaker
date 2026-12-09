@@ -101,7 +101,7 @@
               </template>
               <el-table-column
                 :label="t('activity.colJoin')"
-                :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+                :width="ACTIVITY_ENCOUNTER_LOG_TIME_COL_WIDTH"
               >
                 <template #default="{ row }">
                   <span class="timeline-time">{{
@@ -111,7 +111,7 @@
               </el-table-column>
               <el-table-column
                 :label="t('activity.colLeave')"
-                :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+                :width="ACTIVITY_ENCOUNTER_LOG_TIME_COL_WIDTH"
               >
                 <template #default="{ row }">
                   <span class="timeline-time">{{
@@ -232,7 +232,7 @@ import {
   localDateISO,
 } from "../utils/localDate";
 import {
-  ENCOUNTER_LOG_TIME_COL_WIDTH,
+  ACTIVITY_ENCOUNTER_LOG_TIME_COL_WIDTH,
   formatEncounterLogTimestamp,
 } from "../utils/formatEncounteredAt";
 
