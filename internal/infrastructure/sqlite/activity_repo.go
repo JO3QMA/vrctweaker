@@ -242,6 +242,15 @@ func appendEncounterFilterConditions(filter *activity.EncounterFilter, alias str
 		*query += ` AND ` + joinedCol + ` <= ?`
 		*args = append(*args, filter.To.Format(time.RFC3339))
 	}
+	if filter.StayOverlapFrom != nil && filter.StayOverlapTo != nil {
+		leftCol := encounterFilterColumn(alias, "left_at")
+		rangeEnd := filter.StayOverlapTo.Format(time.RFC3339)
+		rangeStart := filter.StayOverlapFrom.Format(time.RFC3339)
+		*query += ` AND ` + joinedCol + ` <= ?`
+		*args = append(*args, rangeEnd)
+		*query += ` AND (` + leftCol + ` IS NULL OR ` + leftCol + ` = '' OR ` + leftCol + ` >= ?)`
+		*args = append(*args, rangeStart)
+	}
 }
 
 func encounterFilterWithoutPagination(filter *activity.EncounterFilter) *activity.EncounterFilter {

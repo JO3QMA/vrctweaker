@@ -44,6 +44,10 @@ type EncounterFilter struct {
 	WorldID     string
 	From        *time.Time
 	To          *time.Time
+	// StayOverlapFrom/To: inclusive local calendar days; a row matches when the stay
+	// [joined_at, left_at or open) overlaps the closed interval between them.
+	StayOverlapFrom *time.Time
+	StayOverlapTo   *time.Time
 	// Limit and Offset apply to list queries only (0 limit = no cap).
 	Limit  int
 	Offset int

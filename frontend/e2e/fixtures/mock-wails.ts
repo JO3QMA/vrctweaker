@@ -276,12 +276,35 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         return list.filter(function(e) { return e.worldId === worldId; });
       }
 
-      function paginateEncountersList(list, page, displayNameFilter) {
+      function encounterStayOverlapsRange(joinedAt, leftAt, fromISO, toISO) {
+        if (!fromISO || !toISO) return true;
+        var rangeStart = new Date(String(fromISO).trim() + 'T00:00:00');
+        var rangeEnd = new Date(String(toISO).trim() + 'T23:59:59.999');
+        var joined = new Date(joinedAt);
+        if (isNaN(joined.getTime()) || joined > rangeEnd) return false;
+        var leftStr = String(leftAt || '').trim();
+        if (!leftStr) return true;
+        var left = new Date(leftStr);
+        if (isNaN(left.getTime())) return true;
+        return left >= rangeStart;
+      }
+
+      function paginateEncountersList(list, page, displayNameFilter, fromISO, toISO) {
         var q = String(displayNameFilter || '').trim().toLowerCase();
         var filtered = list;
         if (q) {
           filtered = list.filter(function(e) {
             return String(e.displayName || '').toLowerCase().indexOf(q) >= 0;
+          });
+        }
+        if (fromISO && toISO) {
+          filtered = filtered.filter(function(e) {
+            return encounterStayOverlapsRange(
+              e.joinedAt,
+              e.leftAt,
+              fromISO,
+              toISO,
+            );
           });
         }
         var pageNum = Math.max(1, Number(page) || 1);
@@ -599,9 +622,15 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         IsGalleryScanning: () => Promise.resolve(false),
         ReindexScreenshotDir: () => Promise.resolve(0),
         Encounters: () => Promise.resolve(encounters),
-        EncountersPage: (page, displayNameFilter) =>
+        EncountersPage: (page, displayNameFilter, fromISO, toISO) =>
           Promise.resolve(
-            paginateEncountersList(encounters, page, displayNameFilter),
+            paginateEncountersList(
+              encounters,
+              page,
+              displayNameFilter,
+              fromISO,
+              toISO,
+            ),
           ),
         VideoPlaybackHistory: () => Promise.resolve([]),
         OpenExternalURL: () => Promise.resolve(),

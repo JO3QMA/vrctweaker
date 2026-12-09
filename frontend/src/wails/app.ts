@@ -825,8 +825,13 @@ export const App = {
   vacuumDb: bindGo((a) => a.VacuumDb(), undefined),
   encounters: bindGo((a) => a.Encounters(), []),
   encountersPage: bindGo(
-    (a, page: number, displayNameFilter: string) =>
-      a.EncountersPage(page, displayNameFilter),
+    (
+      a,
+      page: number,
+      displayNameFilter: string,
+      fromDateISO: string,
+      toDateISO: string,
+    ) => a.EncountersPage(page, displayNameFilter, fromDateISO, toDateISO),
     EMPTY_ENCOUNTER_PAGE,
   ),
   videoPlaybackHistory: bindGo((a) => a.VideoPlaybackHistory(), []),

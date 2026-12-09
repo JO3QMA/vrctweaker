@@ -851,3 +851,84 @@ func TestUserEncounterRepository_ListAndCountPagination(t *testing.T) {
 		t.Fatalf("empty filter page len = %d", len(empty))
 	}
 }
+
+func TestUserEncounterRepository_StayOverlapAndDisplayNameFilter(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "overlap.db")
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if schemaErr := applySchema(db, nil); schemaErr != nil {
+		t.Fatal(schemaErr)
+	}
+	repo := NewUserEncounterRepository(db)
+
+	june1 := time.Date(2024, 6, 1, 12, 0, 0, 0, time.Local)
+	june1Leave := time.Date(2024, 6, 1, 13, 0, 0, 0, time.Local)
+	may31Join := time.Date(2024, 5, 31, 22, 0, 0, 0, time.Local)
+	may31Leave := time.Date(2024, 5, 31, 23, 30, 0, 0, time.Local)
+	june2Join := time.Date(2024, 6, 2, 9, 0, 0, 0, time.Local)
+	openJoin := time.Date(2024, 5, 30, 10, 0, 0, 0, time.Local)
+
+	cases := []*activity.UserEncounter{
+		{ID: "in-day", VRCUserID: "u1", DisplayName: "Alpha", InstanceID: "i", JoinedAt: june1, LeftAt: &june1Leave},
+		{ID: "before-day", VRCUserID: "u2", DisplayName: "Beta", InstanceID: "i", JoinedAt: may31Join, LeftAt: &may31Leave},
+		{ID: "after-day", VRCUserID: "u3", DisplayName: "Alpha", InstanceID: "i", JoinedAt: june2Join},
+		{ID: "open-overlap", VRCUserID: "u4", DisplayName: "Gamma", InstanceID: "i", JoinedAt: openJoin},
+	}
+	for _, enc := range cases {
+		if saveErr := repo.Save(ctx, enc); saveErr != nil {
+			t.Fatal(saveErr)
+		}
+	}
+
+	overlapFrom, overlapTo, err := activity.EncounterFilterFromStayOverlapDates("2024-06-01", "2024-06-01")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dayFilter := &activity.EncounterFilter{
+		StayOverlapFrom: overlapFrom,
+		StayOverlapTo:   overlapTo,
+	}
+
+	total, err := repo.CountMatching(ctx, dayFilter)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// in-day + open-overlap (still open, joined before range end)
+	if total != 2 {
+		t.Fatalf("CountMatching(overlap day) = %d, want 2", total)
+	}
+
+	combo := &activity.EncounterFilter{
+		DisplayName:     "alpha",
+		StayOverlapFrom: overlapFrom,
+		StayOverlapTo:   overlapTo,
+	}
+	comboTotal, err := repo.CountMatching(ctx, combo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if comboTotal != 1 {
+		t.Fatalf("CountMatching(overlap + name) = %d, want 1", comboTotal)
+	}
+
+	// Boundary: leave exactly at start of June 1 local should still overlap June 1.
+	edgeLeave := time.Date(2024, 6, 1, 0, 0, 0, 0, time.Local)
+	if saveErr := repo.Save(ctx, &activity.UserEncounter{
+		ID: "edge-leave", VRCUserID: "u5", DisplayName: "Edge", InstanceID: "i",
+		JoinedAt: may31Join, LeftAt: &edgeLeave,
+	}); saveErr != nil {
+		t.Fatal(saveErr)
+	}
+	afterEdge, err := repo.CountMatching(ctx, dayFilter)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if afterEdge != 3 {
+		t.Fatalf("CountMatching after edge leave = %d, want 3", afterEdge)
+	}
+}

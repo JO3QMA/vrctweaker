@@ -23,7 +23,12 @@ export const Default: Story = {};
 export const WithSampleData: Story = {
   decorators: [
     withWailsApp({
-      EncountersPage: (_page: number, _filter: string) =>
+      EncountersPage: (
+        _page: number,
+        _filter: string,
+        _from: string,
+        _to: string,
+      ) =>
         Promise.resolve({
           items: sampleActivityEncounters,
           total: sampleActivityEncounters.length,

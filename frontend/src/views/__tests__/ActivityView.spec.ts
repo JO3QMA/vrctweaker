@@ -22,16 +22,41 @@ function stubEncounter(
 type EncounterSeed = Partial<UserEncounterDTO> &
   Pick<UserEncounterDTO, "id" | "joinedAt">;
 
+function encounterStayOverlapsRange(
+  joinedAt: string,
+  leftAt: string | undefined,
+  fromISO: string,
+  toISO: string,
+): boolean {
+  if (!fromISO || !toISO) return true;
+  const rangeStart = new Date(`${fromISO}T00:00:00`);
+  const rangeEnd = new Date(`${toISO}T23:59:59.999`);
+  const joined = new Date(joinedAt);
+  if (Number.isNaN(joined.getTime()) || joined > rangeEnd) return false;
+  const leftStr = (leftAt ?? "").trim();
+  if (!leftStr) return true;
+  const left = new Date(leftStr);
+  if (Number.isNaN(left.getTime())) return true;
+  return left >= rangeStart;
+}
+
 function paginateEncounters(
   all: EncounterSeed[],
   page: number,
   displayNameFilter: string,
+  fromISO: string,
+  toISO: string,
 ): { items: UserEncounterDTO[]; total: number } {
   const q = displayNameFilter.trim().toLowerCase();
-  const normalized = all.map((e) => stubEncounter(e));
-  const filtered = q
-    ? normalized.filter((e) => e.displayName.toLowerCase().includes(q))
-    : normalized;
+  let normalized = all.map((e) => stubEncounter(e));
+  if (q) {
+    normalized = normalized.filter((e) =>
+      e.displayName.toLowerCase().includes(q),
+    );
+  }
+  const filtered = normalized.filter((e) =>
+    encounterStayOverlapsRange(e.joinedAt, e.leftAt, fromISO, toISO),
+  );
   const start = (page - 1) * ENCOUNTER_PAGE_SIZE;
   return {
     items: filtered.slice(start, start + ENCOUNTER_PAGE_SIZE),
@@ -49,10 +74,22 @@ const {
   const encounterFixture = { value: [] as EncounterSeed[] };
   return {
     encounterFixture,
-    mockEncountersPage: vi.fn((page: number, displayNameFilter: string) =>
-      Promise.resolve(
-        paginateEncounters(encounterFixture.value, page, displayNameFilter),
-      ),
+    mockEncountersPage: vi.fn(
+      (
+        page: number,
+        displayNameFilter: string,
+        fromISO: string,
+        toISO: string,
+      ) =>
+        Promise.resolve(
+          paginateEncounters(
+            encounterFixture.value,
+            page,
+            displayNameFilter,
+            fromISO,
+            toISO,
+          ),
+        ),
     ),
     mockGetActivityStats: vi.fn().mockResolvedValue({
       dailyPlaySeconds: [],
@@ -492,7 +529,7 @@ describe("ActivityView", () => {
     await input.setValue("beta");
     await flushPromises();
 
-    expect(mockEncountersPage).toHaveBeenCalledWith(1, "beta");
+    expect(mockEncountersPage).toHaveBeenCalledWith(1, "beta", "", "");
     expect(wrapper.text()).toContain("Beta");
     expect(wrapper.text()).not.toContain("Alpha");
   });
@@ -502,12 +539,51 @@ describe("ActivityView", () => {
     mockEncountersPage.mockClear();
     mockGetActivityStats.mockClear();
 
-    const buttons = wrapper.findAll(".filters .el-button");
-    await buttons[0]!.trigger("click");
+    const refresh = wrapper
+      .find(".filters")
+      .findAllComponents({ name: "VtButton" })
+      .find((b: { text: () => string }) => /更新|Refresh/.test(b.text()));
+    await refresh!.trigger("click");
     await flushPromises();
 
     expect(mockEncountersPage).toHaveBeenCalledTimes(1);
     expect(mockGetActivityStats).toHaveBeenCalledTimes(1);
+  });
+
+  it("resets to page 1 when encounter date range changes", async () => {
+    const many: EncounterSeed[] = Array.from({ length: 55 }, (_, i) => ({
+      id: `enc-${i}`,
+      vrcUserId: `u-${i}`,
+      displayName: `User${i}`,
+      instanceId: "inst",
+      joinedAt: `2024-01-01T12:${String(i).padStart(2, "0")}:00.000Z`,
+    }));
+    encounterFixture.value = many;
+    const router = createRouter({
+      history: createWebHashHistory(),
+      routes: [{ path: "/activity", component: ActivityView }],
+    });
+    await router.push({ path: "/activity", query: { page: "2" } });
+    const wrapper = mount(ActivityView, {
+      global: { plugins: [router] },
+    });
+    await flushPromises();
+
+    mockEncountersPage.mockClear();
+    const picker = wrapper.findComponent({ name: "ElDatePicker" });
+    await picker.setValue(["2024-06-01", "2024-06-07"]);
+    await picker.vm.$emit("change", ["2024-06-01", "2024-06-07"]);
+    await flushPromises();
+
+    expect(mockEncountersPage).toHaveBeenCalledWith(
+      1,
+      "",
+      "2024-06-01",
+      "2024-06-07",
+    );
+    expect(router.currentRoute.value.query.page).toBeUndefined();
+    expect(router.currentRoute.value.query.from).toBe("2024-06-01");
+    expect(router.currentRoute.value.query.to).toBe("2024-06-07");
   });
 
   it("renders muted display name when encounter has no vrcUserId", async () => {
@@ -633,8 +709,11 @@ describe("ActivityView", () => {
     mockEncountersPage.mockReturnValue(
       new Promise(() => {}) as ReturnType<typeof mockEncountersPage>,
     );
-    const buttons = wrapper.findAll(".filters .el-button");
-    await buttons[0]!.trigger("click");
+    const refresh = wrapper
+      .find(".filters")
+      .findAllComponents({ name: "VtButton" })
+      .find((b: { text: () => string }) => /更新|Refresh/.test(b.text()));
+    await refresh!.trigger("click");
     await wrapper.vm.$nextTick();
 
     expect(wrapper.find(".encounter-log-scroll .loading").exists()).toBe(true);
@@ -674,13 +753,23 @@ describe("ActivityView", () => {
         joinedAt: "2024-01-02T12:00:00.000Z",
       },
     ];
-    mockEncountersPage.mockImplementation((page, displayNameFilter) =>
-      Promise.resolve(
-        paginateEncounters(encounterFixture.value, page, displayNameFilter),
-      ),
+    mockEncountersPage.mockImplementation(
+      (page, displayNameFilter, fromISO, toISO) =>
+        Promise.resolve(
+          paginateEncounters(
+            encounterFixture.value,
+            page,
+            displayNameFilter,
+            fromISO,
+            toISO,
+          ),
+        ),
     );
-    const buttons = wrapper.findAll(".filters .el-button");
-    await buttons[0]!.trigger("click");
+    const refresh = wrapper
+      .find(".filters")
+      .findAllComponents({ name: "VtButton" })
+      .find((b: { text: () => string }) => /更新|Refresh/.test(b.text()));
+    await refresh!.trigger("click");
     await flushPromises();
     expect(wrapper.text()).toContain("Beta");
 
@@ -727,7 +816,7 @@ describe("ActivityView", () => {
     await wrapper.find(".encounter-log-pagination .btn-next").trigger("click");
     await flushPromises();
 
-    expect(mockEncountersPage).toHaveBeenCalledWith(2, "");
+    expect(mockEncountersPage).toHaveBeenCalledWith(2, "", "", "");
     expect(wrapper.findAll(".el-table__row")).toHaveLength(5);
     expect(scrollEl.scrollTop).toBe(0);
   });

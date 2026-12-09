@@ -42,133 +42,152 @@
         role="tabpanel"
         :aria-label="t('activity.encounterSection')"
       >
-        <!-- フィルタ -->
-        <div class="filters">
-          <el-input
-            v-model="displayNameFilter"
-            :placeholder="t('activity.searchDisplayName')"
-            clearable
-            style="max-width: 220px"
-          >
-            <template #prefix>
-              <VtIcon size="default"><Search /></VtIcon>
-            </template>
-          </el-input>
-          <VtButton variant="tertiary" @click="refreshActivity(false)">{{
-            t("common.refresh")
-          }}</VtButton>
-        </div>
-
-        <div ref="encounterLogScrollRef" class="encounter-log-scroll">
-          <div v-if="encountersLoading" class="loading">
-            {{ t("common.loading") }}
+        <div class="encounter-log-stack">
+          <div class="filters">
+            <el-input
+              v-model="displayNameFilter"
+              data-testid="encounter-display-name-filter"
+              :placeholder="t('activity.searchDisplayName')"
+              clearable
+              class="encounter-display-name-filter"
+            >
+              <template #prefix>
+                <VtIcon size="default"><Search /></VtIcon>
+              </template>
+            </el-input>
+            <el-date-picker
+              v-model="encounterDateRange"
+              data-testid="encounter-date-range"
+              type="daterange"
+              :start-placeholder="t('gallery.dateRangeStart')"
+              :end-placeholder="t('gallery.dateRangeEnd')"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              :shortcuts="encounterDateShortcuts"
+              clearable
+              class="encounter-date-range"
+              @change="onEncounterDateRangeChange"
+            />
+            <VtButton variant="tertiary" @click="refreshActivity(false)">{{
+              t("common.refresh")
+            }}</VtButton>
           </div>
-          <el-table
-            v-else
-            :data="encounters"
-            style="width: 100%"
-            size="small"
-            :border="false"
-            stripe
-            :aria-label="t('activity.encounterSection')"
-            :empty-text="encounterTableEmptyText"
-          >
-            <template #empty>
-              <div class="empty">
-                <p class="empty-title">{{ encounterTableEmptyText }}</p>
-                <p v-if="encounterTotal === 0" class="empty-hint text-body-sm">
-                  {{ t("activity.noEncountersHint") }}
-                </p>
-              </div>
-            </template>
-            <el-table-column
-              :label="t('activity.colJoin')"
-              :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+
+          <div ref="encounterLogScrollRef" class="encounter-log-scroll">
+            <div v-if="encountersLoading" class="loading">
+              {{ t("common.loading") }}
+            </div>
+            <el-table
+              v-else
+              :data="encounters"
+              :height="encounterTableHeight"
+              style="width: 100%"
+              size="small"
+              :border="false"
+              stripe
+              :aria-label="t('activity.encounterSection')"
+              :empty-text="encounterTableEmptyText"
             >
-              <template #default="{ row }">
-                <span class="timeline-time">{{
-                  formatEncounterLocal(row.joinedAt)
-                }}</span>
+              <template #empty>
+                <div class="empty">
+                  <p class="empty-title">{{ encounterTableEmptyText }}</p>
+                  <p
+                    v-if="encounterTotal === 0"
+                    class="empty-hint text-body-sm"
+                  >
+                    {{ t("activity.noEncountersHint") }}
+                  </p>
+                </div>
               </template>
-            </el-table-column>
-            <el-table-column
-              :label="t('activity.colLeave')"
-              :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
-            >
-              <template #default="{ row }">
-                <span class="timeline-time">{{
-                  row.leftAt
-                    ? formatEncounterLocal(row.leftAt)
-                    : t("common.stillPresent")
-                }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="t('activity.colDisplayName')"
-              min-width="120"
-            >
-              <template #default="{ row }">
-                <div class="encounter-name-cell">
-                  <span class="encounter-friend-mark-slot">
-                    <VtIcon
-                      v-if="row.isListableFriend"
-                      size="compact"
-                      :decorative="false"
-                      class="encounter-friend-mark"
-                      data-testid="encounter-friend-mark"
-                      role="img"
-                      :title="t('activity.friendMark')"
-                      :aria-label="t('activity.friendMark')"
+              <el-table-column
+                :label="t('activity.colJoin')"
+                :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+              >
+                <template #default="{ row }">
+                  <span class="timeline-time">{{
+                    formatEncounterLocal(row.joinedAt)
+                  }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="t('activity.colLeave')"
+                :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+              >
+                <template #default="{ row }">
+                  <span class="timeline-time">{{
+                    row.leftAt
+                      ? formatEncounterLocal(row.leftAt)
+                      : t("common.stillPresent")
+                  }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="t('activity.colDisplayName')"
+                min-width="96"
+              >
+                <template #default="{ row }">
+                  <div class="encounter-name-cell">
+                    <span class="encounter-friend-mark-slot">
+                      <VtIcon
+                        v-if="row.isListableFriend"
+                        size="compact"
+                        :decorative="false"
+                        class="encounter-friend-mark"
+                        data-testid="encounter-friend-mark"
+                        role="img"
+                        :title="t('activity.friendMark')"
+                        :aria-label="t('activity.friendMark')"
+                      >
+                        <UserFilled />
+                      </VtIcon>
+                    </span>
+                    <VtButton
+                      v-if="row.vrcUserId"
+                      variant="primary"
+                      link
+                      class="timeline-link"
+                      @click="openUserFromEncounter(row as UserEncounterDTO)"
                     >
-                      <UserFilled />
-                    </VtIcon>
-                  </span>
+                      {{ row.displayName }}
+                    </VtButton>
+                    <span v-else class="timeline-name-muted">{{
+                      row.displayName
+                    }}</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column
+                :label="t('activity.colWorldName')"
+                min-width="96"
+              >
+                <template #default="{ row }">
                   <VtButton
-                    v-if="row.vrcUserId"
+                    v-if="row.worldId"
                     variant="primary"
                     link
                     class="timeline-link"
-                    @click="openUserFromEncounter(row as UserEncounterDTO)"
+                    :title="row.worldId"
+                    @click="openWorldHistory(row.worldId)"
                   >
-                    {{ row.displayName }}
+                    {{ row.worldDisplayName || row.worldId }}
                   </VtButton>
-                  <span v-else class="timeline-name-muted">{{
-                    row.displayName
-                  }}</span>
-                </div>
-              </template>
-            </el-table-column>
-            <el-table-column
-              :label="t('activity.colWorldName')"
-              min-width="120"
-            >
-              <template #default="{ row }">
-                <VtButton
-                  v-if="row.worldId"
-                  variant="primary"
-                  link
-                  class="timeline-link"
-                  :title="row.worldId"
-                  @click="openWorldHistory(row.worldId)"
-                >
-                  {{ row.worldDisplayName || row.worldId }}
-                </VtButton>
-                <span v-else>{{ t("common.dash") }}</span>
-              </template>
-            </el-table-column>
-          </el-table>
+                  <span v-else>{{ t("common.dash") }}</span>
+                </template>
+              </el-table-column>
+            </el-table>
+          </div>
+          <el-pagination
+            v-if="encounterTotal > ENCOUNTER_PAGE_SIZE"
+            class="encounter-log-pagination"
+            :current-page="encounterPage"
+            :page-size="ENCOUNTER_PAGE_SIZE"
+            :total="encounterTotal"
+            layout="total, prev, pager, next"
+            :hide-on-single-page="true"
+            data-testid="encounter-log-pagination"
+            @current-change="onEncounterPageChange"
+          />
         </div>
-        <el-pagination
-          v-if="encounterTotal > ENCOUNTER_PAGE_SIZE"
-          class="encounter-log-pagination"
-          :current-page="encounterPage"
-          :page-size="ENCOUNTER_PAGE_SIZE"
-          :total="encounterTotal"
-          layout="total, prev, pager, next"
-          :hide-on-single-page="true"
-          data-testid="encounter-log-pagination"
-          @current-change="onEncounterPageChange"
-        />
       </el-card>
 
       <el-card
@@ -191,7 +210,7 @@
 
 <script setup lang="ts">
 import { Search, UserFilled } from "@element-plus/icons-vue";
-import { ref, computed, onMounted, onUnmounted, watch } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import VtButton from "../components/VtButton.vue";
@@ -249,8 +268,40 @@ const encounters = ref<UserEncounterDTO[]>([]);
 const encounterTotal = ref(0);
 const encounterPage = ref(1);
 const encounterLogScrollRef = ref<HTMLElement | null>(null);
+const encounterTableHeight = ref<number | undefined>(undefined);
+let encounterLogScrollResizeObserver: ResizeObserver | undefined;
 const encountersLoading = ref(false);
 const displayNameFilter = ref("");
+const encounterDateRange = ref<[string, string] | null>(null);
+
+const encounterDateShortcuts = computed(() => {
+  const today = localDateISO(new Date());
+  const last7From = localDateISO(addLocalDays(new Date(), -6));
+  const last30From = localDateISO(addLocalDays(new Date(), -29));
+  return [
+    {
+      text: t("activity.dateShortcutToday"),
+      value: () => [
+        new Date(today + "T12:00:00"),
+        new Date(today + "T12:00:00"),
+      ],
+    },
+    {
+      text: t("activity.dateShortcutLast7Days"),
+      value: () => [
+        new Date(last7From + "T12:00:00"),
+        new Date(today + "T12:00:00"),
+      ],
+    },
+    {
+      text: t("activity.dateShortcutLast30Days"),
+      value: () => [
+        new Date(last30From + "T12:00:00"),
+        new Date(today + "T12:00:00"),
+      ],
+    },
+  ];
+});
 
 const stats = ref<ActivityStatsDTO>({ dailyPlaySeconds: [], topWorlds: [] });
 const statsLoading = ref(false);
@@ -279,7 +330,10 @@ const encounterTableEmptyText = computed(() => {
   if (encounterTotal.value === 0) {
     return t("activity.encounterTableEmpty");
   }
-  if (displayNameFilter.value.trim()) {
+  if (
+    displayNameFilter.value.trim() ||
+    (encounterDateRange.value && encounterDateRange.value.length === 2)
+  ) {
     return t("activity.encounterTableEmptyFiltered");
   }
   return t("activity.encounterTableEmpty");
@@ -299,6 +353,48 @@ function syncEncounterPageQuery(page: number): void {
     nextQuery.page = String(page);
   }
   router.replace({ query: nextQuery });
+}
+
+function parseEncounterDateRangeQuery(
+  fromRaw: unknown,
+  toRaw: unknown,
+): [string, string] | null {
+  const from = Array.isArray(fromRaw) ? fromRaw[0] : fromRaw;
+  const to = Array.isArray(toRaw) ? toRaw[0] : toRaw;
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  if (
+    typeof from === "string" &&
+    typeof to === "string" &&
+    dateRe.test(from) &&
+    dateRe.test(to)
+  ) {
+    return [from, to];
+  }
+  return null;
+}
+
+function encounterDateRangeISOs(): { from: string; to: string } {
+  const range = encounterDateRange.value;
+  if (!range || range.length !== 2) {
+    return { from: "", to: "" };
+  }
+  return { from: range[0] ?? "", to: range[1] ?? "" };
+}
+
+function onEncounterDateRangeChange(): void {
+  encounterPage.value = 1;
+  const nextQuery = { ...route.query };
+  delete nextQuery.page;
+  const range = encounterDateRange.value;
+  if (!range) {
+    delete nextQuery.from;
+    delete nextQuery.to;
+  } else {
+    nextQuery.from = range[0];
+    nextQuery.to = range[1];
+  }
+  router.replace({ query: nextQuery });
+  void loadEncounters();
 }
 
 function parseActivityPanelQuery(raw: unknown): ActivityPanel {
@@ -322,6 +418,30 @@ function scrollEncounterLogToTop(): void {
   if (el) {
     el.scrollTop = 0;
   }
+}
+
+function syncEncounterTableHeight(): void {
+  const el = encounterLogScrollRef.value;
+  if (!el) {
+    encounterTableHeight.value = undefined;
+    return;
+  }
+  const next = el.clientHeight;
+  encounterTableHeight.value = next > 0 ? next : undefined;
+}
+
+function observeEncounterLogScroll(): void {
+  encounterLogScrollResizeObserver?.disconnect();
+  const el = encounterLogScrollRef.value;
+  if (!el || typeof ResizeObserver === "undefined") {
+    syncEncounterTableHeight();
+    return;
+  }
+  encounterLogScrollResizeObserver = new ResizeObserver(() => {
+    syncEncounterTableHeight();
+  });
+  encounterLogScrollResizeObserver.observe(el);
+  syncEncounterTableHeight();
 }
 
 function onEncounterPageChange(page: number): void {
@@ -379,9 +499,12 @@ async function loadEncounters(background = false): Promise<void> {
     encountersForegroundGeneration = gen;
   }
   try {
+    const { from, to } = encounterDateRangeISOs();
     const page = await App.encountersPage(
       encounterPage.value,
       displayNameFilter.value,
+      from,
+      to,
     );
     if (gen !== encountersLoadGeneration) return;
     encounters.value = page.items;
@@ -389,6 +512,10 @@ async function loadEncounters(background = false): Promise<void> {
   } finally {
     if (!background && gen === encountersForegroundGeneration) {
       encountersLoading.value = false;
+    }
+    if (!background) {
+      await nextTick();
+      observeEncounterLogScroll();
     }
   }
 }
@@ -434,6 +561,10 @@ watch(
 
 onMounted(() => {
   encounterPage.value = parseEncounterPageQuery(route.query.page);
+  encounterDateRange.value = parseEncounterDateRangeQuery(
+    route.query.from,
+    route.query.to,
+  );
   activityPanel.value = parseActivityPanelQuery(route.query.tab);
   const rt = getRuntime();
   const off = rt?.EventsOn?.("activity:encounters-changed", () => {
@@ -444,12 +575,23 @@ onMounted(() => {
   }
   void loadEncounters();
   void loadStats();
+  void nextTick().then(() => observeEncounterLogScroll());
   void App.getLogRetentionDays().then((days) => {
     logRetentionDays.value = days;
   });
 });
 
+watch(
+  () => activityPanel.value,
+  (panel) => {
+    if (panel === "encounters") {
+      void nextTick().then(() => observeEncounterLogScroll());
+    }
+  },
+);
+
 onUnmounted(() => {
+  encounterLogScrollResizeObserver?.disconnect();
   if (encountersChangedDebounceTimer !== null) {
     clearTimeout(encountersChangedDebounceTimer);
     encountersChangedDebounceTimer = null;
@@ -555,6 +697,15 @@ onUnmounted(() => {
   padding: var(--space-block);
 }
 
+.encounter-log-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  width: 100%;
+}
+
 .filters {
   display: flex;
   gap: var(--space-action-group);
@@ -562,6 +713,16 @@ onUnmounted(() => {
   margin-bottom: var(--space-action-group);
   flex-wrap: wrap;
   flex-shrink: 0;
+}
+
+.encounter-display-name-filter {
+  max-width: 220px;
+  flex: 0 1 220px;
+}
+
+.encounter-date-range {
+  max-width: 280px;
+  flex: 0 1 280px;
 }
 
 .retention-hint {
@@ -578,9 +739,9 @@ onUnmounted(() => {
 /* セクションカードの残り高さに合わせてスクロール（親チェーンに flex + min-height:0 あり） */
 .encounter-log-scroll {
   flex: 1 1 0;
+  height: 0;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
   width: 100%;
   box-sizing: border-box;
 }

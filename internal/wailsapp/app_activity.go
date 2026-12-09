@@ -55,7 +55,8 @@ func (a *App) Encounters() ([]UserEncounterDTO, error) {
 }
 
 // EncountersPage returns a page of encounters for the activity log (newest first).
-func (a *App) EncountersPage(page int, displayNameFilter string) (UserEncounterPageDTO, error) {
+// fromDateISO and toDateISO are inclusive local calendar days (YYYY-MM-DD); empty skips date filtering.
+func (a *App) EncountersPage(page int, displayNameFilter, fromDateISO, toDateISO string) (UserEncounterPageDTO, error) {
 	empty := UserEncounterPageDTO{Items: []UserEncounterDTO{}, Total: 0}
 	if err := a.requireReady(); err != nil {
 		return empty, err
@@ -63,10 +64,16 @@ func (a *App) EncountersPage(page int, displayNameFilter string) (UserEncounterP
 	if page < 1 {
 		page = 1
 	}
+	overlapFrom, overlapTo, err := activity.EncounterFilterFromStayOverlapDates(fromDateISO, toDateISO)
+	if err != nil {
+		return empty, err
+	}
 	filter := &activity.EncounterFilter{
-		DisplayName: strings.TrimSpace(displayNameFilter),
-		Limit:       activity.EncounterPageSize,
-		Offset:      (page - 1) * activity.EncounterPageSize,
+		DisplayName:     strings.TrimSpace(displayNameFilter),
+		StayOverlapFrom: overlapFrom,
+		StayOverlapTo:   overlapTo,
+		Limit:           activity.EncounterPageSize,
+		Offset:          (page - 1) * activity.EncounterPageSize,
 	}
 	list, total, err := a.activity.ListEncountersWithContextPage(a.ctx, filter)
 	if err != nil {
