@@ -26,11 +26,21 @@
 
     <template v-else-if="detail">
       <VtAlert
-        v-if="metadataAlert"
-        variant="info"
-        :title="metadataAlert"
+        v-if="metadataAlertKey"
+        variant="warning"
+        class="world-detail-metadata-alert"
         data-testid="world-detail-metadata-alert"
-      />
+      >
+        <span>{{ t(`worldDetail.metadata.${metadataAlertKey}`) }}</span>
+        <button
+          type="button"
+          class="world-metadata-retry"
+          data-testid="world-detail-metadata-retry"
+          @click="reload"
+        >
+          {{ t("worldDetail.metadataRetry") }}
+        </button>
+      </VtAlert>
 
       <el-card class="section-card world-detail-hero" shadow="never">
         <div class="world-hero-inner">
@@ -56,7 +66,7 @@
           </div>
           <div class="world-hero-text">
             <h2 class="text-h2 world-display-name">{{ detail.displayName }}</h2>
-            <p class="text-caption world-id-line">{{ detail.worldId }}</p>
+            <p class="text-body-sm world-id-line">{{ detail.worldId }}</p>
             <div
               v-if="displayTags.length"
               class="world-tags"
@@ -103,13 +113,25 @@
         class="section-card--visits"
       >
         <div class="visit-toolbar">
-          <VtButton
-            variant="tertiary"
-            data-testid="world-detail-refresh"
-            @click="reload"
+          <el-tooltip
+            :content="t('worldDetail.refreshTooltip')"
+            placement="top"
+            effect="light"
           >
-            {{ t("common.refresh") }}
-          </VtButton>
+            <span class="visit-refresh-tooltip-anchor">
+              <VtButton
+                variant="tertiary"
+                size="small"
+                class="visit-refresh-btn"
+                :loading="loading"
+                :aria-label="t('worldDetail.refreshAria')"
+                data-testid="world-detail-refresh"
+                @click="reload"
+              >
+                <VtIcon size="compact"><Refresh /></VtIcon>
+              </VtButton>
+            </span>
+          </el-tooltip>
           <VtButton
             variant="secondary"
             data-testid="world-detail-encounters"
@@ -139,22 +161,22 @@
             </template>
             <el-table-column
               :label="t('worldDetail.colStarted')"
-              :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+              :width="WORLD_VISIT_TABLE_START_COL_WIDTH"
             >
               <template #default="{ row }">
                 <span class="timeline-time">{{
-                  formatVisitTime(row.startedAt)
+                  formatVisitStart(row.startedAt)
                 }}</span>
               </template>
             </el-table-column>
             <el-table-column
               :label="t('worldDetail.colEnded')"
-              :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+              :width="WORLD_VISIT_TABLE_END_COL_WIDTH"
             >
               <template #default="{ row }">
                 <span class="timeline-time">{{
                   row.endedAt
-                    ? formatVisitTime(row.endedAt)
+                    ? formatVisitEnd(row.endedAt, row.startedAt)
                     : t("common.stillPresent")
                 }}</span>
               </template>
@@ -166,7 +188,7 @@
             </el-table-column>
             <el-table-column
               :label="t('worldDetail.colInstance')"
-              min-width="140"
+              :min-width="WORLD_VISIT_TABLE_INSTANCE_MIN_WIDTH"
             >
               <template #default="{ row }">
                 <SafeExternalUrlLink
@@ -195,15 +217,18 @@ import VtAlert from "../components/VtAlert.vue";
 import VtButton from "../components/VtButton.vue";
 import VtTag from "../components/VtTag.vue";
 import VtIcon from "../components/VtIcon.vue";
-import { Picture } from "@element-plus/icons-vue";
+import { Picture, Refresh } from "@element-plus/icons-vue";
 import { App, type WorldDetailDTO } from "../wails/app";
 import { buildWorldTagChips } from "../utils/worldTags";
 import { navigateBackWithFallback } from "../utils/navigateBackWithFallback";
 import { openEncounterHistoryWindow } from "../utils/openEncounterHistoryWindow";
 import {
-  ENCOUNTER_LOG_TIME_COL_WIDTH,
-  formatEncounterLogTimestamp,
-} from "../utils/formatEncounteredAt";
+  formatWorldVisitDateTime,
+  formatWorldVisitEndDateTime,
+  WORLD_VISIT_TABLE_END_COL_WIDTH,
+  WORLD_VISIT_TABLE_INSTANCE_MIN_WIDTH,
+  WORLD_VISIT_TABLE_START_COL_WIDTH,
+} from "../utils/formatWorldVisitTableTime";
 import {
   formatVrcInstanceCell,
   type VrcInstanceCell,
@@ -227,14 +252,14 @@ const worldId = computed(() => {
   return "";
 });
 
-const metadataAlert = computed(() => {
+const metadataAlertKey = computed(() => {
   const status = detail.value?.metadataStatus ?? "";
   if (
     status === "not_authenticated" ||
     status === "session_expired" ||
     status === "unavailable"
   ) {
-    return t(`worldDetail.metadata.${status}`);
+    return status;
   }
   return "";
 });
@@ -249,8 +274,16 @@ const showThumbnail = computed(
   () => Boolean(detail.value?.thumbnailUrl?.trim()) && !thumbnailFailed.value,
 );
 
+function formatVisitStart(iso: string): string {
+  return formatWorldVisitDateTime(iso) ?? t("common.dash");
+}
+
+function formatVisitEnd(endIso: string, startIso: string): string {
+  return formatWorldVisitEndDateTime(endIso, startIso) ?? t("common.dash");
+}
+
 function formatVisitTime(iso: string): string {
-  return formatEncounterLogTimestamp(iso) ?? t("common.dash");
+  return formatVisitStart(iso);
 }
 
 function formatDuration(sec?: number | null): string {
@@ -420,7 +453,49 @@ void load();
 .world-id-line {
   margin: 0;
   word-break: break-all;
-  color: var(--color-text-secondary);
+  color: color-mix(
+    in srgb,
+    var(--color-text-primary) 32%,
+    var(--color-text-secondary)
+  );
+}
+
+.world-detail-metadata-alert :deep(.el-alert__content) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25em;
+}
+
+.world-metadata-retry {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--color-brand);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.world-metadata-retry:hover {
+  text-decoration: none;
+}
+
+.visit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-action-group);
+  margin-bottom: var(--space-form-field);
+}
+
+.visit-refresh-tooltip-anchor {
+  display: inline-flex;
+}
+
+.visit-refresh-btn {
+  min-width: unset;
 }
 
 .world-tags {
@@ -442,13 +517,6 @@ void load();
 .world-description-empty {
   margin: var(--space-block) 0 0;
   color: var(--color-text-secondary);
-}
-
-.visit-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-action-group);
-  margin-bottom: var(--space-form-field);
 }
 
 .visit-table-scroll {

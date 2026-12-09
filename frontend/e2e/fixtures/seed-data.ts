@@ -193,10 +193,14 @@ export function worldDetailForId(worldId: string): SeedWorldDetail | null {
       visits: [],
     };
   }
+  const visits = row.visits.map((v) => ({ ...v }));
+  const lastVisitedAt =
+    row.lastVisitedAt ?? (visits.length > 0 ? visits[0].startedAt : undefined);
   return {
     ...row,
     tags: row.tags.slice(),
-    visits: row.visits.map((v) => ({ ...v })),
+    visits,
+    lastVisitedAt,
   };
 }
 

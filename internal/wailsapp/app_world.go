@@ -3,8 +3,19 @@ package wailsapp
 import (
 	"strings"
 
+	"vrchat-tweaker/internal/domain/activity"
 	"vrchat-tweaker/internal/usecase"
 )
+
+func worldDetailLastVisitedAt(apiLast string, sessions []*activity.PlaySession) string {
+	if strings.TrimSpace(apiLast) != "" {
+		return apiLast
+	}
+	if len(sessions) == 0 || sessions[0].StartTime.IsZero() {
+		return ""
+	}
+	return formatRFC3339(sessions[0].StartTime)
+}
 
 // GetWorldDetail returns local visit history and cached or live VRChat API world metadata.
 func (a *App) GetWorldDetail(worldID string) (WorldDetailDTO, error) {
@@ -45,6 +56,7 @@ func (a *App) GetWorldDetail(worldID string) (WorldDetailDTO, error) {
 			return WorldDetailDTO{}, err
 		}
 		dto.Visits = toWorldVisitDTOs(sessions)
+		dto.LastVisitedAt = worldDetailLastVisitedAt(dto.LastVisitedAt, sessions)
 	}
 	if dto.DisplayName == "" {
 		dto.DisplayName = worldID

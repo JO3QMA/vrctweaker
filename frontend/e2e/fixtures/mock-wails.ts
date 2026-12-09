@@ -292,7 +292,16 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
             metadataStatus: 'not_authenticated',
           };
         }
-        return JSON.parse(JSON.stringify(row));
+        var copy = JSON.parse(JSON.stringify(row));
+        if (
+          !copy.lastVisitedAt &&
+          copy.visits &&
+          copy.visits.length > 0 &&
+          copy.visits[0].startedAt
+        ) {
+          copy.lastVisitedAt = copy.visits[0].startedAt;
+        }
+        return copy;
       }
 
       function friendAvatarUsageByVrcUserId(list, vrcUserId) {
