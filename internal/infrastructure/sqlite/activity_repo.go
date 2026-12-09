@@ -202,37 +202,80 @@ func NewUserEncounterRepository(db *sql.DB) *UserEncounterRepository {
 	return &UserEncounterRepository{db: db}
 }
 
+func encounterFilterColumn(alias, column string) string {
+	if alias == "" {
+		return column
+	}
+	return alias + "." + column
+}
+
+func appendEncounterFilterConditions(filter *activity.EncounterFilter, alias string, query *string, args *[]interface{}) {
+	if filter == nil {
+		return
+	}
+	vrcCol := encounterFilterColumn(alias, "vrc_user_id")
+	displayCol := encounterFilterColumn(alias, "display_name")
+	instanceCol := encounterFilterColumn(alias, "instance_id")
+	worldCol := encounterFilterColumn(alias, "world_id")
+	joinedCol := encounterFilterColumn(alias, "joined_at")
+	if filter.VRCUserID != "" {
+		*query += ` AND ` + vrcCol + ` = ?`
+		*args = append(*args, filter.VRCUserID)
+	}
+	if filter.DisplayName != "" {
+		*query += ` AND ` + displayCol + ` LIKE ? COLLATE NOCASE`
+		*args = append(*args, "%"+filter.DisplayName+"%")
+	}
+	if filter.InstanceID != "" {
+		*query += ` AND ` + instanceCol + ` = ?`
+		*args = append(*args, filter.InstanceID)
+	}
+	if filter.WorldID != "" {
+		*query += ` AND ` + worldCol + ` = ?`
+		*args = append(*args, filter.WorldID)
+	}
+	if filter.From != nil {
+		*query += ` AND ` + joinedCol + ` >= ?`
+		*args = append(*args, filter.From.Format(time.RFC3339))
+	}
+	if filter.To != nil {
+		*query += ` AND ` + joinedCol + ` <= ?`
+		*args = append(*args, filter.To.Format(time.RFC3339))
+	}
+}
+
+func encounterFilterWithoutPagination(filter *activity.EncounterFilter) *activity.EncounterFilter {
+	if filter == nil {
+		return nil
+	}
+	cp := *filter
+	cp.Limit = 0
+	cp.Offset = 0
+	return &cp
+}
+
+// CountMatching returns how many encounters match the filter (ignores Limit/Offset).
+func (r *UserEncounterRepository) CountMatching(ctx context.Context, filter *activity.EncounterFilter) (int, error) {
+	query := `SELECT COUNT(*) FROM user_encounters WHERE 1=1`
+	args := []interface{}{}
+	appendEncounterFilterConditions(encounterFilterWithoutPagination(filter), "", &query, &args)
+	var n int
+	if err := r.db.QueryRowContext(ctx, query, args...).Scan(&n); err != nil {
+		return 0, err
+	}
+	return n, nil
+}
+
 // List returns user encounters with optional filters.
 func (r *UserEncounterRepository) List(ctx context.Context, filter *activity.EncounterFilter) ([]*activity.UserEncounter, error) {
 	query := `SELECT id, vrc_user_id, display_name, instance_id, world_id, joined_at, left_at, IFNULL(log_source_path, '') FROM user_encounters WHERE 1=1`
 	args := []interface{}{}
-	if filter != nil {
-		if filter.VRCUserID != "" {
-			query += ` AND vrc_user_id = ?`
-			args = append(args, filter.VRCUserID)
-		}
-		if filter.DisplayName != "" {
-			query += ` AND display_name LIKE ?`
-			args = append(args, "%"+filter.DisplayName+"%")
-		}
-		if filter.InstanceID != "" {
-			query += ` AND instance_id = ?`
-			args = append(args, filter.InstanceID)
-		}
-		if filter.WorldID != "" {
-			query += ` AND world_id = ?`
-			args = append(args, filter.WorldID)
-		}
-		if filter.From != nil {
-			query += ` AND joined_at >= ?`
-			args = append(args, filter.From.Format(time.RFC3339))
-		}
-		if filter.To != nil {
-			query += ` AND joined_at <= ?`
-			args = append(args, filter.To.Format(time.RFC3339))
-		}
-	}
+	appendEncounterFilterConditions(filter, "", &query, &args)
 	query += ` ORDER BY joined_at DESC`
+	if filter != nil && filter.Limit > 0 {
+		query += ` LIMIT ? OFFSET ?`
+		args = append(args, filter.Limit, filter.Offset)
+	}
 
 	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -260,33 +303,12 @@ func (r *UserEncounterRepository) ListWithContext(ctx context.Context, filter *a
 		LEFT JOIN users_cache u ON u.vrc_user_id = e.vrc_user_id
 		WHERE 1=1`
 	args := []interface{}{}
-	if filter != nil {
-		if filter.VRCUserID != "" {
-			query += ` AND e.vrc_user_id = ?`
-			args = append(args, filter.VRCUserID)
-		}
-		if filter.DisplayName != "" {
-			query += ` AND e.display_name LIKE ?`
-			args = append(args, "%"+filter.DisplayName+"%")
-		}
-		if filter.InstanceID != "" {
-			query += ` AND e.instance_id = ?`
-			args = append(args, filter.InstanceID)
-		}
-		if filter.WorldID != "" {
-			query += ` AND e.world_id = ?`
-			args = append(args, filter.WorldID)
-		}
-		if filter.From != nil {
-			query += ` AND e.joined_at >= ?`
-			args = append(args, filter.From.Format(time.RFC3339))
-		}
-		if filter.To != nil {
-			query += ` AND e.joined_at <= ?`
-			args = append(args, filter.To.Format(time.RFC3339))
-		}
-	}
+	appendEncounterFilterConditions(filter, "e", &query, &args)
 	query += ` ORDER BY e.joined_at DESC`
+	if filter != nil && filter.Limit > 0 {
+		query += ` LIMIT ? OFFSET ?`
+		args = append(args, filter.Limit, filter.Offset)
+	}
 
 	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {

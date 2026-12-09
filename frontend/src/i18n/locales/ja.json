@@ -340,6 +340,8 @@
     "title": "アクティビティ",
     "playtimeSection": "プレイ時間（直近{days}日）",
     "encounterSection": "遭遇ログ",
+    "tabEncounters": "遭遇ログ",
+    "panelSwitchLabel": "アクティビティ表示の切り替え",
     "searchDisplayName": "表示名で検索",
     "retentionHint": "保存期間{days}日を超えた記録は自動削除されます",
     "noData": "データがありません",

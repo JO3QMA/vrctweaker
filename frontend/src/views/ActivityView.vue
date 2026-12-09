@@ -5,149 +5,195 @@
       {{ t("activity.retentionHint", { days: logRetentionDays }) }}
     </p>
 
-    <!-- 遭遇ログ（主セクション） -->
-    <CollapsibleSectionCard
-      v-model="encountersExpanded"
-      class="section-card--encounters"
-      :title="t('activity.encounterSection')"
+    <div
+      class="activity-view-tabs"
+      role="tablist"
+      :aria-label="t('activity.panelSwitchLabel')"
     >
-      <!-- フィルタ -->
-      <div class="filters">
-        <el-input
-          v-model="displayNameFilter"
-          :placeholder="t('activity.searchDisplayName')"
-          clearable
-          style="max-width: 220px"
-        >
-          <template #prefix>
-            <VtIcon size="default"><Search /></VtIcon>
-          </template>
-        </el-input>
-        <VtButton variant="tertiary" @click="refreshActivity(false)">{{
-          t("common.refresh")
-        }}</VtButton>
-      </div>
+      <button
+        type="button"
+        class="activity-view-tab"
+        role="tab"
+        data-testid="activity-tab-encounters"
+        :aria-selected="activityPanel === 'encounters'"
+        :class="{ 'activity-view-tab--active': activityPanel === 'encounters' }"
+        @click="setActivityPanel('encounters')"
+      >
+        {{ t("activity.tabEncounters") }}
+      </button>
+      <button
+        type="button"
+        class="activity-view-tab"
+        role="tab"
+        data-testid="activity-tab-playtime"
+        :aria-selected="activityPanel === 'playtime'"
+        :class="{ 'activity-view-tab--active': activityPanel === 'playtime' }"
+        @click="setActivityPanel('playtime')"
+      >
+        {{ playtimeSectionTitle }}
+      </button>
+    </div>
 
-      <div class="encounter-log-scroll">
-        <div v-if="encountersLoading" class="loading">
-          {{ t("common.loading") }}
+    <div class="activity-view-panels">
+      <el-card
+        v-show="activityPanel === 'encounters'"
+        class="section-card section-card--encounters activity-panel"
+        shadow="never"
+        role="tabpanel"
+        :aria-label="t('activity.encounterSection')"
+      >
+        <!-- フィルタ -->
+        <div class="filters">
+          <el-input
+            v-model="displayNameFilter"
+            :placeholder="t('activity.searchDisplayName')"
+            clearable
+            style="max-width: 220px"
+          >
+            <template #prefix>
+              <VtIcon size="default"><Search /></VtIcon>
+            </template>
+          </el-input>
+          <VtButton variant="tertiary" @click="refreshActivity(false)">{{
+            t("common.refresh")
+          }}</VtButton>
         </div>
-        <el-table
-          v-else
-          :data="filteredEncounters"
-          style="width: 100%"
-          size="small"
-          :border="false"
-          stripe
-          :aria-label="t('activity.encounterSection')"
-          :empty-text="encounterTableEmptyText"
-        >
-          <template #empty>
-            <div class="empty">
-              <p class="empty-title">{{ encounterTableEmptyText }}</p>
-              <p v-if="encounters.length === 0" class="empty-hint text-body-sm">
-                {{ t("activity.noEncountersHint") }}
-              </p>
-            </div>
-          </template>
-          <el-table-column
-            :label="t('activity.colJoin')"
-            :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+
+        <div ref="encounterLogScrollRef" class="encounter-log-scroll">
+          <div v-if="encountersLoading" class="loading">
+            {{ t("common.loading") }}
+          </div>
+          <el-table
+            v-else
+            :data="encounters"
+            style="width: 100%"
+            size="small"
+            :border="false"
+            stripe
+            :aria-label="t('activity.encounterSection')"
+            :empty-text="encounterTableEmptyText"
           >
-            <template #default="{ row }">
-              <span class="timeline-time">{{
-                formatEncounterLocal(row.joinedAt)
-              }}</span>
+            <template #empty>
+              <div class="empty">
+                <p class="empty-title">{{ encounterTableEmptyText }}</p>
+                <p v-if="encounterTotal === 0" class="empty-hint text-body-sm">
+                  {{ t("activity.noEncountersHint") }}
+                </p>
+              </div>
             </template>
-          </el-table-column>
-          <el-table-column
-            :label="t('activity.colLeave')"
-            :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
-          >
-            <template #default="{ row }">
-              <span class="timeline-time">{{
-                row.leftAt
-                  ? formatEncounterLocal(row.leftAt)
-                  : t("common.stillPresent")
-              }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="t('activity.colDisplayName')"
-            min-width="120"
-          >
-            <template #default="{ row }">
-              <div class="encounter-name-cell">
-                <span class="encounter-friend-mark-slot">
-                  <VtIcon
-                    v-if="row.isListableFriend"
-                    size="compact"
-                    :decorative="false"
-                    class="encounter-friend-mark"
-                    data-testid="encounter-friend-mark"
-                    role="img"
-                    :title="t('activity.friendMark')"
-                    :aria-label="t('activity.friendMark')"
+            <el-table-column
+              :label="t('activity.colJoin')"
+              :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+            >
+              <template #default="{ row }">
+                <span class="timeline-time">{{
+                  formatEncounterLocal(row.joinedAt)
+                }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('activity.colLeave')"
+              :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+            >
+              <template #default="{ row }">
+                <span class="timeline-time">{{
+                  row.leftAt
+                    ? formatEncounterLocal(row.leftAt)
+                    : t("common.stillPresent")
+                }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('activity.colDisplayName')"
+              min-width="120"
+            >
+              <template #default="{ row }">
+                <div class="encounter-name-cell">
+                  <span class="encounter-friend-mark-slot">
+                    <VtIcon
+                      v-if="row.isListableFriend"
+                      size="compact"
+                      :decorative="false"
+                      class="encounter-friend-mark"
+                      data-testid="encounter-friend-mark"
+                      role="img"
+                      :title="t('activity.friendMark')"
+                      :aria-label="t('activity.friendMark')"
+                    >
+                      <UserFilled />
+                    </VtIcon>
+                  </span>
+                  <VtButton
+                    v-if="row.vrcUserId"
+                    variant="primary"
+                    link
+                    class="timeline-link"
+                    @click="openUserFromEncounter(row as UserEncounterDTO)"
                   >
-                    <UserFilled />
-                  </VtIcon>
-                </span>
+                    {{ row.displayName }}
+                  </VtButton>
+                  <span v-else class="timeline-name-muted">{{
+                    row.displayName
+                  }}</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('activity.colWorldName')"
+              min-width="120"
+            >
+              <template #default="{ row }">
                 <VtButton
-                  v-if="row.vrcUserId"
+                  v-if="row.worldId"
                   variant="primary"
                   link
                   class="timeline-link"
-                  @click="openUserFromEncounter(row as UserEncounterDTO)"
+                  :title="row.worldId"
+                  @click="openWorldHistory(row.worldId)"
                 >
-                  {{ row.displayName }}
+                  {{ row.worldDisplayName || row.worldId }}
                 </VtButton>
-                <span v-else class="timeline-name-muted">{{
-                  row.displayName
-                }}</span>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('activity.colWorldName')" min-width="120">
-            <template #default="{ row }">
-              <VtButton
-                v-if="row.worldId"
-                variant="primary"
-                link
-                class="timeline-link"
-                :title="row.worldId"
-                @click="openWorldHistory(row.worldId)"
-              >
-                {{ row.worldDisplayName || row.worldId }}
-              </VtButton>
-              <span v-else>{{ t("common.dash") }}</span>
-            </template>
-          </el-table-column>
-        </el-table>
-      </div>
-    </CollapsibleSectionCard>
+                <span v-else>{{ t("common.dash") }}</span>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+        <el-pagination
+          v-if="encounterTotal > ENCOUNTER_PAGE_SIZE"
+          class="encounter-log-pagination"
+          :current-page="encounterPage"
+          :page-size="ENCOUNTER_PAGE_SIZE"
+          :total="encounterTotal"
+          layout="total, prev, pager, next"
+          :hide-on-single-page="true"
+          data-testid="encounter-log-pagination"
+          @current-change="onEncounterPageChange"
+        />
+      </el-card>
 
-    <!-- プレイ時間（副次・既定折りたたみ） -->
-    <CollapsibleSectionCard
-      v-model="playtimeExpanded"
-      class="section-card--playtime"
-      :title="playtimeSectionTitle"
-    >
-      <div v-if="statsLoading" class="loading">{{ t("common.loading") }}</div>
-      <div v-else-if="!statsRangeFrom" class="empty-stats">
-        <p class="empty-title">{{ t("activity.noData") }}</p>
-        <p class="empty-hint text-body-sm">{{ t("activity.noDataHint") }}</p>
-      </div>
-      <PlayTimeChart v-else :series="dailyPlayChartSeries" />
-    </CollapsibleSectionCard>
+      <el-card
+        v-show="activityPanel === 'playtime'"
+        class="section-card section-card--playtime activity-panel"
+        shadow="never"
+        role="tabpanel"
+        :aria-label="playtimeSectionTitle"
+      >
+        <div v-if="statsLoading" class="loading">{{ t("common.loading") }}</div>
+        <div v-else-if="!statsRangeFrom" class="empty-stats">
+          <p class="empty-title">{{ t("activity.noData") }}</p>
+          <p class="empty-hint text-body-sm">{{ t("activity.noDataHint") }}</p>
+        </div>
+        <PlayTimeChart v-else :series="dailyPlayChartSeries" />
+      </el-card>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { Search, UserFilled } from "@element-plus/icons-vue";
-import { ref, computed, onMounted, onUnmounted } from "vue";
-import { useRouter } from "vue-router";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
-import CollapsibleSectionCard from "../components/CollapsibleSectionCard.vue";
 import VtButton from "../components/VtButton.vue";
 import VtIcon from "../components/VtIcon.vue";
 import {
@@ -173,7 +219,9 @@ import {
 
 const PLAYTIME_CHART_MAX_DAYS = 14;
 const ACTIVITY_ENCOUNTERS_CHANGED_DEBOUNCE_MS = 400;
+const ENCOUNTER_PAGE_SIZE = 50;
 
+const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
 
@@ -181,8 +229,9 @@ function formatEncounterLocal(iso: string): string {
   return formatEncounterLogTimestamp(iso) ?? t("common.dash");
 }
 
-const encountersExpanded = ref(true);
-const playtimeExpanded = ref(false);
+type ActivityPanel = "encounters" | "playtime";
+
+const activityPanel = ref<ActivityPanel>("encounters");
 const logRetentionDays = ref(30);
 
 const playtimeChartDays = computed(() =>
@@ -197,6 +246,9 @@ const playtimeSectionTitle = computed(() =>
 );
 
 const encounters = ref<UserEncounterDTO[]>([]);
+const encounterTotal = ref(0);
+const encounterPage = ref(1);
+const encounterLogScrollRef = ref<HTMLElement | null>(null);
 const encountersLoading = ref(false);
 const displayNameFilter = ref("");
 
@@ -223,15 +275,8 @@ const dailyPlayChartSeries = computed((): PlayTimeDayPoint[] => {
   return out;
 });
 
-const filteredEncounters = computed(() => {
-  const list = encounters.value;
-  const q = displayNameFilter.value.trim().toLowerCase();
-  if (!q) return list;
-  return list.filter((e) => e.displayName.toLowerCase().includes(q));
-});
-
 const encounterTableEmptyText = computed(() => {
-  if (encounters.value.length === 0) {
+  if (encounterTotal.value === 0) {
     return t("activity.encounterTableEmpty");
   }
   if (displayNameFilter.value.trim()) {
@@ -239,6 +284,52 @@ const encounterTableEmptyText = computed(() => {
   }
   return t("activity.encounterTableEmpty");
 });
+
+function parseEncounterPageQuery(raw: unknown): number {
+  const s = Array.isArray(raw) ? raw[0] : raw;
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 2 ? Math.floor(n) : 1;
+}
+
+function syncEncounterPageQuery(page: number): void {
+  const nextQuery = { ...route.query };
+  if (page <= 1) {
+    delete nextQuery.page;
+  } else {
+    nextQuery.page = String(page);
+  }
+  router.replace({ query: nextQuery });
+}
+
+function parseActivityPanelQuery(raw: unknown): ActivityPanel {
+  const s = Array.isArray(raw) ? raw[0] : raw;
+  return s === "playtime" ? "playtime" : "encounters";
+}
+
+function setActivityPanel(panel: ActivityPanel): void {
+  activityPanel.value = panel;
+  const nextQuery = { ...route.query };
+  if (panel === "playtime") {
+    nextQuery.tab = "playtime";
+  } else {
+    delete nextQuery.tab;
+  }
+  router.replace({ query: nextQuery });
+}
+
+function scrollEncounterLogToTop(): void {
+  const el = encounterLogScrollRef.value;
+  if (el) {
+    el.scrollTop = 0;
+  }
+}
+
+function onEncounterPageChange(page: number): void {
+  encounterPage.value = page;
+  syncEncounterPageQuery(page);
+  scrollEncounterLogToTop();
+  void loadEncounters();
+}
 
 function formatDateShort(dateStr: string): string {
   try {
@@ -288,9 +379,13 @@ async function loadEncounters(background = false): Promise<void> {
     encountersForegroundGeneration = gen;
   }
   try {
-    const next = await App.encounters();
+    const page = await App.encountersPage(
+      encounterPage.value,
+      displayNameFilter.value,
+    );
     if (gen !== encountersLoadGeneration) return;
-    encounters.value = next;
+    encounters.value = page.items;
+    encounterTotal.value = page.total;
   } finally {
     if (!background && gen === encountersForegroundGeneration) {
       encountersLoading.value = false;
@@ -326,7 +421,20 @@ async function refreshActivity(background = false): Promise<void> {
   await Promise.all([loadEncounters(background), loadStats(background)]);
 }
 
+watch(
+  () => displayNameFilter.value,
+  () => {
+    if (encounterPage.value !== 1) {
+      encounterPage.value = 1;
+      syncEncounterPageQuery(1);
+    }
+    void loadEncounters();
+  },
+);
+
 onMounted(() => {
+  encounterPage.value = parseEncounterPageQuery(route.query.page);
+  activityPanel.value = parseActivityPanelQuery(route.query.tab);
   const rt = getRuntime();
   const off = rt?.EventsOn?.("activity:encounters-changed", () => {
     scheduleActivityRefresh();
@@ -373,43 +481,69 @@ onUnmounted(() => {
   margin-bottom: 0;
 }
 
-.section-card :deep(.el-card__header) {
-  color: var(--color-text-secondary);
+.activity-view-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-action-group);
+  flex-wrap: wrap;
 }
 
-/* プレイ時間カード全体の縦幅を固定（ヘッダー + グラフ 280px 相当の body） */
-.section-card--playtime {
-  flex-shrink: 0;
+.activity-view-tab {
+  font: inherit;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-600);
+  color: var(--color-text-secondary);
+  background: var(--color-bg-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-inline-tight) var(--space-block);
+  cursor: pointer;
+}
+
+.activity-view-tab:hover {
+  color: var(--color-text-primary);
+}
+
+.activity-view-tab:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.activity-view-tab--active {
+  color: var(--color-text-primary);
+  background: var(--color-bg-elevated);
+  border-color: var(--color-brand);
+}
+
+.activity-view-panels {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.activity-panel {
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  height: 336px;
-  min-height: 336px;
-  max-height: 336px;
 }
 
-.section-card--playtime.section-card--collapsed {
-  height: auto;
-  min-height: 0;
-  max-height: none;
-}
-
-.section-card--playtime :deep(.el-card__header) {
-  flex-shrink: 0;
-}
-
-/* グラフ枠: 残り領域いっぱい・内部スクロールなし（PlayTimeChart は 280px 固定で中央寄せ可） */
-.section-card--playtime :deep(.el-card__body) {
+.activity-panel :deep(.el-card__body) {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 0;
   min-height: 0;
   overflow: hidden;
+  width: 100%;
   box-sizing: border-box;
-  padding-top: 0;
-  padding-bottom: 0;
-  display: flex;
+}
+
+.section-card--playtime :deep(.el-card__body) {
   align-items: center;
   justify-content: center;
-  width: 100%;
 }
 
 .section-card--playtime :deep(.el-card__body) > * {
@@ -419,43 +553,6 @@ onUnmounted(() => {
 .section-card--playtime :deep(.el-card__body) .loading,
 .section-card--playtime :deep(.el-card__body) .empty-stats {
   padding: var(--space-block);
-}
-
-.section-card--encounters.section-card--collapsed {
-  flex: 0 0 auto;
-}
-
-.section-card--encounters:not(.section-card--collapsed) {
-  flex: 1 1 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.section-card--encounters:not(.section-card--collapsed)
-  :deep(.el-card__header) {
-  flex-shrink: 0;
-}
-
-.section-card--encounters:not(.section-card--collapsed) :deep(.el-card__body) {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0;
-  overflow: hidden;
-  min-height: 0;
-  width: 100%;
-}
-
-.section-card--encounters:not(.section-card--collapsed)
-  :deep(.section-card__panel) {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0;
-  min-height: 0;
-  overflow: hidden;
-  width: 100%;
-  min-width: 0;
 }
 
 .filters {
@@ -542,5 +639,11 @@ onUnmounted(() => {
 
 .encounter-friend-mark {
   color: var(--color-text-secondary);
+}
+
+.encounter-log-pagination {
+  flex-shrink: 0;
+  margin-top: var(--space-action-group);
+  justify-content: flex-end;
 }
 </style>

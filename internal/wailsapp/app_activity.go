@@ -54,6 +54,30 @@ func (a *App) Encounters() ([]UserEncounterDTO, error) {
 	return toEncounterDTOsFromContext(list), nil
 }
 
+// EncountersPage returns a page of encounters for the activity log (newest first).
+func (a *App) EncountersPage(page int, displayNameFilter string) (UserEncounterPageDTO, error) {
+	empty := UserEncounterPageDTO{Items: []UserEncounterDTO{}, Total: 0}
+	if err := a.requireReady(); err != nil {
+		return empty, err
+	}
+	if page < 1 {
+		page = 1
+	}
+	filter := &activity.EncounterFilter{
+		DisplayName: strings.TrimSpace(displayNameFilter),
+		Limit:       activity.EncounterPageSize,
+		Offset:      (page - 1) * activity.EncounterPageSize,
+	}
+	list, total, err := a.activity.ListEncountersWithContextPage(a.ctx, filter)
+	if err != nil {
+		return empty, err
+	}
+	return UserEncounterPageDTO{
+		Items: toEncounterDTOsFromContext(list),
+		Total: total,
+	}, nil
+}
+
 // VideoPlaybackHistory returns video playback attempts for the video tab (newest first).
 func (a *App) VideoPlaybackHistory() ([]VideoPlaybackDTO, error) {
 	if err := a.requireReady(); err != nil {

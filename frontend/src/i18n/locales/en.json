@@ -340,6 +340,8 @@
     "title": "Activity",
     "playtimeSection": "Play time (last {days} days)",
     "encounterSection": "Encounter log",
+    "tabEncounters": "Encounter log",
+    "panelSwitchLabel": "Activity view switch",
     "searchDisplayName": "Search by display name",
     "retentionHint": "Records older than {days} days are deleted automatically",
     "noData": "No data",

@@ -16,6 +16,8 @@ import {
   SEED_ACTIVITY_STATS,
   SEED_AUTOMATION_ITEMS,
   SEED_AUTOMATION_RUN_LOG,
+  buildPaginationTestEncounters,
+  ENCOUNTER_LOG_PAGE_SIZE,
   SEED_ENCOUNTERS,
   SEED_FRIEND_AVATAR_USAGE,
   SEED_FRIENDS,
@@ -28,6 +30,8 @@ import {
 } from "./seed-data";
 
 export interface MockWailsOptions {
+  /** true のとき遭遇ログを55件に増やす（ページネーション E2E / スクショ用） */
+  largeEncounters?: boolean;
   /** true のとき IsLoggedIn / GetSelfProfile がログイン済みを返す */
   loggedIn?: boolean;
   /** true のとき起動時に AppUpdateDialog が開く */
@@ -55,12 +59,16 @@ export interface MockWailsOptions {
 
 /** ページ読み込み前に注入する window.go スタブの初期化スクリプトを返す（中身はブラウザでそのまま実行されるため TypeScript 構文不可） */
 export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
+  const encountersSeed = options.largeEncounters
+    ? buildPaginationTestEncounters()
+    : SEED_ENCOUNTERS;
   const loggedIn = options.loggedIn ?? false;
   const startupAppUpdatePrompt = options.startupAppUpdatePrompt ?? false;
   const profilesJson = JSON.stringify(SEED_LAUNCH_PROFILES);
   const pathSettingsJson = JSON.stringify(SEED_PATH_SETTINGS);
   const screenshotsJson = JSON.stringify(SEED_SCREENSHOTS);
-  const encountersJson = JSON.stringify(SEED_ENCOUNTERS);
+  const encountersJson = JSON.stringify(encountersSeed);
+  const encounterPageSizeJson = JSON.stringify(ENCOUNTER_LOG_PAGE_SIZE);
   const friendAvatarUsageJson = JSON.stringify(SEED_FRIEND_AVATAR_USAGE);
   const friendsJson = JSON.stringify(SEED_FRIENDS);
   const activityStatsJson = JSON.stringify(SEED_ACTIVITY_STATS);
@@ -183,6 +191,7 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
       const pathSettings = ${pathSettingsJson};
       const screenshots = ${screenshotsJson};
       const encounters = ${encountersJson};
+      const encounterPageSize = ${encounterPageSizeJson};
       const friendAvatarUsage = ${friendAvatarUsageJson};
       const friends = ${friendsJson};
       const activityStats = ${activityStatsJson};
@@ -265,6 +274,22 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
 
       function encountersByWorldId(list, worldId) {
         return list.filter(function(e) { return e.worldId === worldId; });
+      }
+
+      function paginateEncountersList(list, page, displayNameFilter) {
+        var q = String(displayNameFilter || '').trim().toLowerCase();
+        var filtered = list;
+        if (q) {
+          filtered = list.filter(function(e) {
+            return String(e.displayName || '').toLowerCase().indexOf(q) >= 0;
+          });
+        }
+        var pageNum = Math.max(1, Number(page) || 1);
+        var start = (pageNum - 1) * encounterPageSize;
+        return {
+          items: filtered.slice(start, start + encounterPageSize),
+          total: filtered.length,
+        };
       }
 
       function friendAvatarUsageByVrcUserId(list, vrcUserId) {
@@ -574,6 +599,10 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         IsGalleryScanning: () => Promise.resolve(false),
         ReindexScreenshotDir: () => Promise.resolve(0),
         Encounters: () => Promise.resolve(encounters),
+        EncountersPage: (page, displayNameFilter) =>
+          Promise.resolve(
+            paginateEncountersList(encounters, page, displayNameFilter),
+          ),
         VideoPlaybackHistory: () => Promise.resolve([]),
         OpenExternalURL: () => Promise.resolve(),
         EncountersByVRCUserID: (vrcUserId) =>

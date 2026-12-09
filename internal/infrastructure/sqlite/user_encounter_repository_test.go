@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"path/filepath"
 	"testing"
 	"time"
@@ -768,5 +769,85 @@ func TestUserEncounterRepository_DeduplicateEncounters(t *testing.T) {
 	}
 	if kept.LeftAt == nil || !kept.LeftAt.Equal(validLeave) {
 		t.Fatalf("kept left_at = %v, want %v", kept.LeftAt, validLeave)
+	}
+}
+
+func TestUserEncounterRepository_ListAndCountPagination(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "t.db")
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if schemaErr := applySchema(db, nil); schemaErr != nil {
+		t.Fatal(schemaErr)
+	}
+
+	repo := NewUserEncounterRepository(db)
+	base := time.Date(2024, 6, 1, 12, 0, 0, 0, time.UTC)
+	for i := 0; i < 55; i++ {
+		id := fmt.Sprintf("e%d", i)
+		join := base.Add(time.Duration(i) * time.Minute)
+		if saveErr := repo.Save(ctx, &activity.UserEncounter{
+			ID:          id,
+			VRCUserID:   "usr_page",
+			DisplayName: "PageUser",
+			InstanceID:  "inst",
+			WorldID:     "wrld_page",
+			JoinedAt:    join,
+		}); saveErr != nil {
+			t.Fatal(saveErr)
+		}
+	}
+
+	total, err := repo.CountMatching(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 55 {
+		t.Fatalf("CountMatching() = %d, want 55", total)
+	}
+
+	page1, err := repo.ListWithContext(ctx, &activity.EncounterFilter{
+		Limit:  activity.EncounterPageSize,
+		Offset: 0,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page1) != activity.EncounterPageSize {
+		t.Fatalf("page 1 len = %d, want %d", len(page1), activity.EncounterPageSize)
+	}
+
+	page2, err := repo.ListWithContext(ctx, &activity.EncounterFilter{
+		Limit:  activity.EncounterPageSize,
+		Offset: activity.EncounterPageSize,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page2) != 5 {
+		t.Fatalf("page 2 len = %d, want 5", len(page2))
+	}
+
+	filteredTotal, err := repo.CountMatching(ctx, &activity.EncounterFilter{DisplayName: "pageuser"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filteredTotal != 55 {
+		t.Fatalf("CountMatching(display name) = %d, want 55", filteredTotal)
+	}
+
+	empty, err := repo.List(ctx, &activity.EncounterFilter{
+		DisplayName: "nomatch",
+		Limit:       activity.EncounterPageSize,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(empty) != 0 {
+		t.Fatalf("empty filter page len = %d", len(empty))
 	}
 }

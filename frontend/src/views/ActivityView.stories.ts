@@ -23,7 +23,11 @@ export const Default: Story = {};
 export const WithSampleData: Story = {
   decorators: [
     withWailsApp({
-      Encounters: () => Promise.resolve(sampleActivityEncounters),
+      EncountersPage: (_page: number, _filter: string) =>
+        Promise.resolve({
+          items: sampleActivityEncounters,
+          total: sampleActivityEncounters.length,
+        }),
       GetActivityStats: (_from: string, _to: string) =>
         Promise.resolve(sampleActivityStats()),
       GetLogRetentionDays: () => Promise.resolve(30),

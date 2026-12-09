@@ -340,6 +340,8 @@
     "title": "活動",
     "playtimeSection": "遊玩時間（近 {days} 天）",
     "encounterSection": "相遇紀錄",
+    "tabEncounters": "相遇紀錄",
+    "panelSwitchLabel": "活動顯示切換",
     "searchDisplayName": "以顯示名稱搜尋",
     "retentionHint": "超過保存期 {days} 天的紀錄將自動刪除",
     "noData": "沒有資料",

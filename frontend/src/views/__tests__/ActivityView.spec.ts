@@ -4,30 +4,74 @@ import { createRouter, createWebHashHistory } from "vue-router";
 import ActivityView from "../ActivityView.vue";
 import type { UserEncounterDTO } from "../../wails/app";
 
+const ENCOUNTER_PAGE_SIZE = 50;
+
+function stubEncounter(
+  row: Partial<UserEncounterDTO> & Pick<UserEncounterDTO, "id" | "joinedAt">,
+): UserEncounterDTO {
+  return {
+    vrcUserId: "",
+    displayName: "",
+    instanceId: "",
+    isFirstEncounter: false,
+    isListableFriend: false,
+    ...row,
+  };
+}
+
+type EncounterSeed = Partial<UserEncounterDTO> &
+  Pick<UserEncounterDTO, "id" | "joinedAt">;
+
+function paginateEncounters(
+  all: EncounterSeed[],
+  page: number,
+  displayNameFilter: string,
+): { items: UserEncounterDTO[]; total: number } {
+  const q = displayNameFilter.trim().toLowerCase();
+  const normalized = all.map((e) => stubEncounter(e));
+  const filtered = q
+    ? normalized.filter((e) => e.displayName.toLowerCase().includes(q))
+    : normalized;
+  const start = (page - 1) * ENCOUNTER_PAGE_SIZE;
+  return {
+    items: filtered.slice(start, start + ENCOUNTER_PAGE_SIZE),
+    total: filtered.length,
+  };
+}
+
 const {
-  mockEncounters,
+  mockEncountersPage,
+  encounterFixture,
   mockGetActivityStats,
   mockGetLogRetentionDays,
   mockResolveUserProfileNavigation,
-} = vi.hoisted(() => ({
-  mockEncounters: vi.fn().mockResolvedValue([]),
-  mockGetActivityStats: vi.fn().mockResolvedValue({
-    dailyPlaySeconds: [],
-    topWorlds: [],
-  }),
-  mockGetLogRetentionDays: vi.fn().mockResolvedValue(30),
-  mockResolveUserProfileNavigation: vi.fn().mockResolvedValue({
-    openInFriendsView: false,
-    openInSelfProfile: false,
-    user: {
-      vrcUserId: "stub",
-      displayName: "Stub",
-      status: "",
-      isFavorite: false,
-      lastUpdated: "",
-    },
-  }),
-}));
+} = vi.hoisted(() => {
+  const encounterFixture = { value: [] as EncounterSeed[] };
+  return {
+    encounterFixture,
+    mockEncountersPage: vi.fn((page: number, displayNameFilter: string) =>
+      Promise.resolve(
+        paginateEncounters(encounterFixture.value, page, displayNameFilter),
+      ),
+    ),
+    mockGetActivityStats: vi.fn().mockResolvedValue({
+      dailyPlaySeconds: [],
+      topWorlds: [],
+    }),
+    mockGetLogRetentionDays: vi.fn().mockResolvedValue(30),
+    mockResolveUserProfileNavigation: vi.fn().mockResolvedValue({
+      openInFriendsView: false,
+      openInSelfProfile: false,
+      user: {
+        vrcUserId: "stub",
+        displayName: "Stub",
+        status: "",
+        isFavorite: false,
+        lastUpdated: "",
+      },
+    }),
+  };
+});
 
 const runtimeHooks = vi.hoisted(() => ({
   encountersChangedHandler: null as (() => void) | null,
@@ -50,7 +94,7 @@ vi.mock("../../wails/app", async (importOriginal) => {
     ...actual,
     App: {
       ...actual.App,
-      encounters: mockEncounters,
+      encountersPage: mockEncountersPage,
       getActivityStats: mockGetActivityStats,
       getLogRetentionDays: mockGetLogRetentionDays,
       resolveUserProfileNavigation: mockResolveUserProfileNavigation,
@@ -75,7 +119,8 @@ describe("ActivityView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     runtimeHooks.encountersChangedHandler = null;
-    mockEncounters.mockResolvedValue([]);
+    encounterFixture.value = [];
+    mockEncountersPage.mockClear();
     mockGetActivityStats.mockResolvedValue({
       dailyPlaySeconds: [],
       topWorlds: [],
@@ -110,80 +155,49 @@ describe("ActivityView", () => {
     return { wrapper, router };
   }
 
-  it("uses layout classes for playtime card and encounter log scroll region", async () => {
-    const router = createRouter({
-      history: createWebHashHistory(),
-      routes: [{ path: "/activity", component: ActivityView }],
-    });
-    await router.push("/activity");
-    await router.isReady();
-
-    const wrapper = mount(ActivityView, {
-      global: { plugins: [router] },
-    });
-    await flushPromises();
-    await wrapper.vm.$nextTick();
-
-    const playtimeCard = wrapper.find(".section-card--playtime");
-    expect(playtimeCard.exists()).toBe(true);
-
-    const scrollRegion = wrapper.find(".encounter-log-scroll");
-    expect(scrollRegion.exists()).toBe(true);
-
-    const encountersCard = wrapper.find(".section-card--encounters");
-    expect(encountersCard.exists()).toBe(true);
-
-    const cards = wrapper.findAll(".collapsible-section-card");
-    expect(cards[0]!.classes()).toContain("section-card--encounters");
-    expect(cards[1]!.classes()).toContain("section-card--playtime");
-  });
-
-  it("starts with playtime section collapsed and encounters expanded", async () => {
+  it("uses tab layout with encounter scroll region and playtime panel", async () => {
     const { wrapper } = await mountActivity();
-    const playtimeCard = wrapper.find(".section-card--playtime");
-    const encountersCard = wrapper.find(".section-card--encounters");
 
+    expect(wrapper.find(".activity-view-tabs").exists()).toBe(true);
     expect(
-      playtimeCard.find(".section-card__toggle").attributes("aria-expanded"),
-    ).toBe("false");
-    expect(
-      encountersCard.find(".section-card__toggle").attributes("aria-expanded"),
+      wrapper
+        .get('[data-testid="activity-tab-encounters"]')
+        .attributes("aria-selected"),
     ).toBe("true");
+    expect(wrapper.find(".encounter-log-scroll").exists()).toBe(true);
   });
 
-  it("expands playtime section when header toggle is clicked", async () => {
-    const router = createRouter({
-      history: createWebHashHistory(),
-      routes: [{ path: "/activity", component: ActivityView }],
-    });
-    await router.push("/activity");
-    await router.isReady();
+  it("starts on the encounter log tab by default", async () => {
+    const { wrapper } = await mountActivity();
+    const encountersTab = wrapper.get(
+      '[data-testid="activity-tab-encounters"]',
+    );
+    expect(encountersTab.attributes("aria-selected")).toBe("true");
+    expect(wrapper.find(".encounter-log-scroll").exists()).toBe(true);
+  });
 
-    const wrapper = mount(ActivityView, {
-      global: { plugins: [router] },
-    });
-    await flushPromises();
+  it("switches to playtime tab when clicked", async () => {
+    const { wrapper } = await mountActivity();
+    await wrapper.get('[data-testid="activity-tab-playtime"]').trigger("click");
     await wrapper.vm.$nextTick();
-
-    const playtimeCard = wrapper.find(".section-card--playtime");
-    const toggle = playtimeCard.find(".section-card__toggle");
-    expect(toggle.attributes("aria-expanded")).toBe("false");
-
-    await toggle.trigger("click");
-    expect(playtimeCard.classes()).not.toContain("section-card--collapsed");
-    expect(toggle.attributes("aria-expanded")).toBe("true");
+    expect(
+      wrapper
+        .get('[data-testid="activity-tab-playtime"]')
+        .attributes("aria-selected"),
+    ).toBe("true");
+    expect(wrapper.find(".playtime-chart-stub").exists()).toBe(true);
   });
 
   it("display name click pushes friends route when resolve says friend", async () => {
-    mockEncounters.mockResolvedValue([
-      {
+    encounterFixture.value = [
+      stubEncounter({
         id: "1",
         vrcUserId: "u1",
         displayName: "EncUser",
         instanceId: "inst",
         joinedAt: "2024-01-01T12:00:00.000Z",
-      },
-    ]);
+      }),
+    ];
     mockResolveUserProfileNavigation.mockResolvedValue({
       openInFriendsView: true,
       openInSelfProfile: false,
@@ -233,7 +247,7 @@ describe("ActivityView", () => {
   });
 
   it("display name click pushes user-profile when resolve says non-friend", async () => {
-    mockEncounters.mockResolvedValue([
+    encounterFixture.value = [
       {
         id: "1",
         vrcUserId: "u2",
@@ -241,7 +255,7 @@ describe("ActivityView", () => {
         instanceId: "inst",
         joinedAt: "2024-01-01T12:00:00.000Z",
       },
-    ]);
+    ];
     mockResolveUserProfileNavigation.mockResolvedValue({
       openInFriendsView: false,
       openInSelfProfile: false,
@@ -290,7 +304,7 @@ describe("ActivityView", () => {
   });
 
   it("display name click pushes me route when resolve says self", async () => {
-    mockEncounters.mockResolvedValue([
+    encounterFixture.value = [
       {
         id: "1",
         vrcUserId: "usr_self",
@@ -298,7 +312,7 @@ describe("ActivityView", () => {
         instanceId: "inst",
         joinedAt: "2024-01-01T12:00:00.000Z",
       },
-    ]);
+    ];
     mockResolveUserProfileNavigation.mockResolvedValue({
       openInFriendsView: false,
       openInSelfProfile: true,
@@ -334,7 +348,7 @@ describe("ActivityView", () => {
   });
 
   it("display name click falls back to user-profile when resolve rejects", async () => {
-    mockEncounters.mockResolvedValue([
+    encounterFixture.value = [
       {
         id: "1",
         vrcUserId: "u3",
@@ -342,7 +356,7 @@ describe("ActivityView", () => {
         instanceId: "inst",
         joinedAt: "2024-01-01T12:00:00.000Z",
       },
-    ]);
+    ];
     mockResolveUserProfileNavigation.mockRejectedValue(new Error("boom"));
 
     const router = createRouter({
@@ -381,7 +395,7 @@ describe("ActivityView", () => {
   });
 
   it("shows encounter friend mark only for listable friends", async () => {
-    mockEncounters.mockResolvedValue([
+    encounterFixture.value = [
       {
         id: "1",
         vrcUserId: "u1",
@@ -406,7 +420,7 @@ describe("ActivityView", () => {
         joinedAt: "2024-01-03T12:00:00.000Z",
         isListableFriend: false,
       },
-    ]);
+    ];
     const { wrapper } = await mountActivity();
 
     const slots = wrapper.findAll(".encounter-friend-mark-slot");
@@ -420,7 +434,7 @@ describe("ActivityView", () => {
 
   it("loads encounters, stats, and retention days on mount", async () => {
     await mountActivity();
-    expect(mockEncounters).toHaveBeenCalled();
+    expect(mockEncountersPage).toHaveBeenCalled();
     expect(mockGetActivityStats).toHaveBeenCalled();
     expect(mockGetLogRetentionDays).toHaveBeenCalled();
   });
@@ -439,24 +453,24 @@ describe("ActivityView", () => {
   it("shows dynamic playtime section title from retention cap", async () => {
     mockGetLogRetentionDays.mockResolvedValue(7);
     const { wrapper } = await mountActivity();
-    expect(wrapper.find(".section-card--playtime").text()).toContain("7");
+    expect(
+      wrapper.get('[data-testid="activity-tab-playtime"]').text(),
+    ).toContain("7");
   });
 
-  it("shows playtime chart when stats are available and section is expanded", async () => {
+  it("shows playtime chart when stats are available on playtime tab", async () => {
     mockGetActivityStats.mockResolvedValue({
       dailyPlaySeconds: [{ date: "2026-06-01", seconds: 3600 }],
       topWorlds: [],
     });
     const { wrapper } = await mountActivity();
-    await wrapper
-      .find(".section-card--playtime .section-card__toggle")
-      .trigger("click");
+    await wrapper.get('[data-testid="activity-tab-playtime"]').trigger("click");
     await wrapper.vm.$nextTick();
     expect(wrapper.find(".playtime-chart-stub").exists()).toBe(true);
   });
 
   it("filters encounters by display name", async () => {
-    mockEncounters.mockResolvedValue([
+    encounterFixture.value = [
       {
         id: "1",
         vrcUserId: "u1",
@@ -471,32 +485,33 @@ describe("ActivityView", () => {
         instanceId: "inst",
         joinedAt: "2024-01-02T12:00:00.000Z",
       },
-    ]);
+    ];
     const { wrapper } = await mountActivity();
 
     const input = wrapper.find(".filters .el-input input");
     await input.setValue("beta");
-    await wrapper.vm.$nextTick();
+    await flushPromises();
 
+    expect(mockEncountersPage).toHaveBeenCalledWith(1, "beta");
     expect(wrapper.text()).toContain("Beta");
     expect(wrapper.text()).not.toContain("Alpha");
   });
 
   it("reloads encounters and stats when refresh button is clicked", async () => {
     const { wrapper } = await mountActivity();
-    mockEncounters.mockClear();
+    mockEncountersPage.mockClear();
     mockGetActivityStats.mockClear();
 
     const buttons = wrapper.findAll(".filters .el-button");
     await buttons[0]!.trigger("click");
     await flushPromises();
 
-    expect(mockEncounters).toHaveBeenCalledTimes(1);
+    expect(mockEncountersPage).toHaveBeenCalledTimes(1);
     expect(mockGetActivityStats).toHaveBeenCalledTimes(1);
   });
 
   it("renders muted display name when encounter has no vrcUserId", async () => {
-    mockEncounters.mockResolvedValue([
+    encounterFixture.value = [
       {
         id: "1",
         vrcUserId: "",
@@ -504,7 +519,7 @@ describe("ActivityView", () => {
         instanceId: "inst",
         joinedAt: "2024-01-01T12:00:00.000Z",
       },
-    ]);
+    ];
     const { wrapper } = await mountActivity();
 
     expect(wrapper.find(".timeline-name-muted").text()).toBe("Anonymous");
@@ -512,7 +527,7 @@ describe("ActivityView", () => {
   });
 
   it("shows still-present label for open encounter", async () => {
-    mockEncounters.mockResolvedValue([
+    encounterFixture.value = [
       {
         id: "1",
         vrcUserId: "u1",
@@ -521,13 +536,13 @@ describe("ActivityView", () => {
         joinedAt: "2024-01-01T12:00:00.000Z",
         leftAt: "",
       },
-    ]);
+    ];
     const { wrapper } = await mountActivity();
     expect(wrapper.text()).toContain("滞在中");
   });
 
   it("opens world encounter history when world link is clicked", async () => {
-    mockEncounters.mockResolvedValue([
+    encounterFixture.value = [
       {
         id: "1",
         vrcUserId: "u1",
@@ -537,7 +552,7 @@ describe("ActivityView", () => {
         instanceId: "inst",
         joinedAt: "2024-01-01T12:00:00.000Z",
       },
-    ]);
+    ];
     const { wrapper, router } = await mountActivity();
 
     const worldLinks = wrapper.findAll(".timeline-link");
@@ -553,29 +568,30 @@ describe("ActivityView", () => {
   it("debounces activity refresh on activity:encounters-changed event", async () => {
     vi.useFakeTimers();
     await mountActivity();
-    mockEncounters.mockClear();
+    mockEncountersPage.mockClear();
     mockGetActivityStats.mockClear();
 
     runtimeHooks.encountersChangedHandler?.();
     runtimeHooks.encountersChangedHandler?.();
-    expect(mockEncounters).not.toHaveBeenCalled();
+    expect(mockEncountersPage).not.toHaveBeenCalled();
     expect(mockGetActivityStats).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(400);
-    expect(mockEncounters).toHaveBeenCalledTimes(1);
+    expect(mockEncountersPage).toHaveBeenCalledTimes(1);
     expect(mockGetActivityStats).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
 
   it("shows empty encounters message when list is empty", async () => {
-    mockEncounters.mockResolvedValue([]);
+    encounterFixture.value = [];
+    mockEncountersPage.mockClear();
     const { wrapper } = await mountActivity();
     expect(wrapper.find(".empty").text()).toContain("遭遇");
   });
 
   it("keeps the encounter table mounted during background refresh", async () => {
     vi.useFakeTimers();
-    mockEncounters.mockResolvedValue([
+    encounterFixture.value = [
       {
         id: "1",
         vrcUserId: "u1",
@@ -583,12 +599,14 @@ describe("ActivityView", () => {
         instanceId: "inst",
         joinedAt: "2024-01-01T12:00:00.000Z",
       },
-    ]);
+    ];
     const { wrapper } = await mountActivity();
     expect(wrapper.find(".el-table").exists()).toBe(true);
 
     // バックグラウンド更新が保留中でも loading でテーブルを差し替えず維持する（#27）
-    mockEncounters.mockReturnValue(new Promise<UserEncounterDTO[]>(() => {}));
+    mockEncountersPage.mockReturnValue(
+      new Promise(() => {}) as ReturnType<typeof mockEncountersPage>,
+    );
     runtimeHooks.encountersChangedHandler?.();
     await vi.advanceTimersByTimeAsync(400);
 
@@ -599,7 +617,7 @@ describe("ActivityView", () => {
 
   it("shows loading when the refresh button is explicitly clicked", async () => {
     vi.useFakeTimers();
-    mockEncounters.mockResolvedValue([
+    encounterFixture.value = [
       {
         id: "1",
         vrcUserId: "u1",
@@ -607,12 +625,14 @@ describe("ActivityView", () => {
         instanceId: "inst",
         joinedAt: "2024-01-01T12:00:00.000Z",
       },
-    ]);
+    ];
     const { wrapper } = await mountActivity();
 
     // 明示的な「更新」ボタンは loading 付き更新のまま（イベントオブジェクトが
     // background に入らないよう false を明示的に渡す）
-    mockEncounters.mockReturnValue(new Promise<UserEncounterDTO[]>(() => {}));
+    mockEncountersPage.mockReturnValue(
+      new Promise(() => {}) as ReturnType<typeof mockEncountersPage>,
+    );
     const buttons = wrapper.findAll(".filters .el-button");
     await buttons[0]!.trigger("click");
     await wrapper.vm.$nextTick();
@@ -624,7 +644,7 @@ describe("ActivityView", () => {
 
   it("discards a stale background encounters response after a foreground load", async () => {
     vi.useFakeTimers();
-    mockEncounters.mockResolvedValue([
+    encounterFixture.value = [
       {
         id: "1",
         vrcUserId: "u1",
@@ -632,20 +652,20 @@ describe("ActivityView", () => {
         instanceId: "inst",
         joinedAt: "2024-01-01T12:00:00.000Z",
       },
-    ]);
+    ];
     const { wrapper } = await mountActivity();
 
     // バックグラウンド更新を保留にし、その後に明示更新（新世代）を完了させる
-    let resolveBg!: (v: UserEncounterDTO[]) => void;
-    mockEncounters.mockReturnValue(
-      new Promise<UserEncounterDTO[]>((res) => {
+    let resolveBg!: (v: { items: UserEncounterDTO[]; total: number }) => void;
+    mockEncountersPage.mockReturnValue(
+      new Promise((res) => {
         resolveBg = res;
       }),
     );
     runtimeHooks.encountersChangedHandler?.();
     await vi.advanceTimersByTimeAsync(400);
 
-    const newer = [
+    encounterFixture.value = [
       {
         id: "2",
         vrcUserId: "u2",
@@ -654,24 +674,31 @@ describe("ActivityView", () => {
         joinedAt: "2024-01-02T12:00:00.000Z",
       },
     ];
-    mockEncounters.mockResolvedValue(newer);
+    mockEncountersPage.mockImplementation((page, displayNameFilter) =>
+      Promise.resolve(
+        paginateEncounters(encounterFixture.value, page, displayNameFilter),
+      ),
+    );
     const buttons = wrapper.findAll(".filters .el-button");
     await buttons[0]!.trigger("click");
     await flushPromises();
     expect(wrapper.text()).toContain("Beta");
 
     // 古いバックグラウンド応答が後から届いても上書きしない
-    resolveBg([
-      {
-        id: "3",
-        vrcUserId: "u3",
-        displayName: "Stale",
-        instanceId: "inst",
-        joinedAt: "2024-01-03T12:00:00.000Z",
-        isFirstEncounter: false,
-        isListableFriend: false,
-      },
-    ]);
+    resolveBg({
+      items: [
+        {
+          id: "3",
+          vrcUserId: "u3",
+          displayName: "Stale",
+          instanceId: "inst",
+          joinedAt: "2024-01-03T12:00:00.000Z",
+          isFirstEncounter: false,
+          isListableFriend: false,
+        },
+      ],
+      total: 1,
+    });
     await flushPromises();
 
     expect(wrapper.text()).toContain("Beta");
@@ -679,12 +706,45 @@ describe("ActivityView", () => {
     vi.useRealTimers();
   });
 
-  it("collapses encounter section when header toggle is clicked", async () => {
+  it("requests the selected page and scrolls the log on page change", async () => {
+    const many: EncounterSeed[] = Array.from({ length: 55 }, (_, i) => ({
+      id: `enc-${i}`,
+      vrcUserId: `u-${i}`,
+      displayName: `User${i}`,
+      instanceId: "inst",
+      joinedAt: `2024-01-01T12:${String(i).padStart(2, "0")}:00.000Z`,
+    }));
+    encounterFixture.value = many;
     const { wrapper } = await mountActivity();
-    const encountersCard = wrapper.find(".section-card--encounters");
-    const toggle = encountersCard.find(".section-card__toggle");
+    await flushPromises();
 
-    await toggle.trigger("click");
-    expect(encountersCard.classes()).toContain("section-card--collapsed");
+    expect(wrapper.find(".encounter-log-pagination").exists()).toBe(true);
+    expect(wrapper.findAll(".el-table__row")).toHaveLength(50);
+
+    const scrollEl = wrapper.find(".encounter-log-scroll").element;
+    scrollEl.scrollTop = 120;
+
+    await wrapper.find(".encounter-log-pagination .btn-next").trigger("click");
+    await flushPromises();
+
+    expect(mockEncountersPage).toHaveBeenCalledWith(2, "");
+    expect(wrapper.findAll(".el-table__row")).toHaveLength(5);
+    expect(scrollEl.scrollTop).toBe(0);
+  });
+
+  it("keeps pagination outside the scroll region", async () => {
+    const many: EncounterSeed[] = Array.from({ length: 55 }, (_, i) => ({
+      id: `enc-${i}`,
+      vrcUserId: `u-${i}`,
+      displayName: `User${i}`,
+      instanceId: "inst",
+      joinedAt: `2024-01-01T12:${String(i).padStart(2, "0")}:00.000Z`,
+    }));
+    encounterFixture.value = many;
+    const { wrapper } = await mountActivity();
+    await flushPromises();
+    const card = wrapper.find(".section-card--encounters");
+    expect(card.find(".encounter-log-scroll").exists()).toBe(true);
+    expect(card.find(".encounter-log-pagination").exists()).toBe(true);
   });
 });

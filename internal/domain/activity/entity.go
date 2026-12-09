@@ -44,7 +44,13 @@ type EncounterFilter struct {
 	WorldID     string
 	From        *time.Time
 	To          *time.Time
+	// Limit and Offset apply to list queries only (0 limit = no cap).
+	Limit  int
+	Offset int
 }
+
+// EncounterPageSize is the default number of encounters per UI page.
+const EncounterPageSize = 50
 
 // Video playback outcome values persisted on VideoPlaybackAttempt.Outcome.
 const (
