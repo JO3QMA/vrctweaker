@@ -37,7 +37,9 @@ async function disablePageMotionEarly(page: import("@playwright/test").Page) {
   }, MOTION_KILL_STYLE);
 }
 
-async function disablePageMotionAfterNav(page: import("@playwright/test").Page) {
+async function disablePageMotionAfterNav(
+  page: import("@playwright/test").Page,
+) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addStyleTag({ content: MOTION_KILL_STYLE });
 }
