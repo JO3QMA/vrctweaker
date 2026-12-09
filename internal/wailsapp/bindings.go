@@ -433,6 +433,47 @@ func toVRChatConfigDTO(cfg *vrchatconfig.VRChatConfig) VRChatConfigDTO {
 	}
 }
 
+// WorldVisitDTO is one local play session visit to a world.
+type WorldVisitDTO struct {
+	PlaySessionID string `json:"playSessionId"`
+	StartedAt     string `json:"startedAt"`
+	EndedAt       string `json:"endedAt,omitempty"`
+	DurationSec   *int   `json:"durationSec,omitempty"`
+	InstanceID    string `json:"instanceId"`
+}
+
+// WorldDetailDTO is the frontend-facing world detail payload.
+type WorldDetailDTO struct {
+	WorldID        string          `json:"worldId"`
+	DisplayName    string          `json:"displayName"`
+	Description    string          `json:"description"`
+	Tags           []string        `json:"tags"`
+	ThumbnailURL   string          `json:"thumbnailUrl,omitempty"`
+	LastVisitedAt  string          `json:"lastVisitedAt,omitempty"`
+	Visits         []WorldVisitDTO `json:"visits"`
+	MetadataStatus string          `json:"metadataStatus"`
+}
+
+func toWorldVisitDTOs(sessions []*activity.PlaySession) []WorldVisitDTO {
+	out := make([]WorldVisitDTO, 0, len(sessions))
+	for _, s := range sessions {
+		if s == nil {
+			continue
+		}
+		dto := WorldVisitDTO{
+			PlaySessionID: s.ID,
+			StartedAt:     formatRFC3339(s.StartTime),
+			InstanceID:    s.InstanceID,
+			DurationSec:   s.DurationSec,
+		}
+		if s.EndTime != nil {
+			dto.EndedAt = formatRFC3339(*s.EndTime)
+		}
+		out = append(out, dto)
+	}
+	return out
+}
+
 func fromVRChatConfigDTO(d VRChatConfigDTO) *vrchatconfig.VRChatConfig {
 	return &vrchatconfig.VRChatConfig{
 		CameraResWidth:           d.CameraResWidth,

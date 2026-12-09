@@ -113,6 +113,10 @@ func applySchema(db *sql.DB, onPhase func(string)) error {
 		return err
 	}
 
+	if err := ensureWorldInfoColumns(db); err != nil {
+		return err
+	}
+
 	if err := MigrateAutomationRules(context.Background(), db); err != nil {
 		return fmt.Errorf("migrate automation rules: %w", err)
 	}
@@ -122,6 +126,23 @@ func applySchema(db *sql.DB, onPhase func(string)) error {
 
 func ensureUsersCacheColumns(db *sql.DB) error {
 	return addColumnIfMissing(db, "users_cache", "current_avatar_id", "TEXT")
+}
+
+func ensureWorldInfoColumns(db *sql.DB) error {
+	for _, c := range []struct {
+		name string
+		decl string
+	}{
+		{"api_description", "TEXT"},
+		{"api_tags_json", "TEXT"},
+		{"thumbnail_url", "TEXT"},
+		{"api_fetched_at", "TEXT"},
+	} {
+		if err := addColumnIfMissing(db, "world_info", c.name, c.decl); err != nil {
+			return fmt.Errorf("world_info.%s: %w", c.name, err)
+		}
+	}
+	return nil
 }
 
 func ensureActivityLogSourceColumns(db *sql.DB) error {

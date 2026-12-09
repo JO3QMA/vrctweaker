@@ -1,0 +1,394 @@
+<template>
+  <div
+    class="world-detail-view main-scroll-region"
+    data-testid="world-detail-view"
+  >
+    <h1 class="page-title">{{ t("worldDetail.title") }}</h1>
+
+    <div v-if="loading" class="msg">{{ t("worldDetail.loading") }}</div>
+
+    <VtAlert
+      v-else-if="loadError"
+      variant="warning"
+      :title="loadError"
+      data-testid="world-detail-load-error"
+    />
+
+    <template v-else-if="detail">
+      <VtAlert
+        v-if="metadataAlert"
+        variant="info"
+        :title="metadataAlert"
+        data-testid="world-detail-metadata-alert"
+      />
+
+      <el-card class="section-card world-detail-hero" shadow="never">
+        <div class="world-hero-inner">
+          <img
+            v-if="detail.thumbnailUrl"
+            class="world-thumbnail"
+            :src="detail.thumbnailUrl"
+            alt=""
+            width="160"
+            height="90"
+          />
+          <div
+            v-else
+            class="world-thumbnail world-thumbnail--placeholder"
+            aria-hidden="true"
+          />
+          <div class="world-hero-text">
+            <h2 class="text-h2 world-display-name">{{ detail.displayName }}</h2>
+            <p class="text-caption world-id-line">{{ detail.worldId }}</p>
+            <div
+              v-if="detail.tags?.length"
+              class="world-tags"
+              data-testid="world-detail-tags"
+            >
+              <VtTag
+                v-for="tag in detail.tags"
+                :key="tag"
+                variant="neutral"
+                size="small"
+              >
+                {{ tag }}
+              </VtTag>
+            </div>
+            <p
+              v-if="detail.lastVisitedAt"
+              class="text-body-sm world-last-visited"
+            >
+              {{
+                t("worldDetail.lastVisited", {
+                  when: formatVisitTime(detail.lastVisitedAt),
+                })
+              }}
+            </p>
+          </div>
+        </div>
+        <p
+          v-if="detail.description"
+          class="world-description text-body multiline"
+          data-testid="world-detail-description"
+        >
+          {{ detail.description }}
+        </p>
+        <p v-else class="text-body-sm world-description-empty">
+          {{ t("worldDetail.noDescription") }}
+        </p>
+      </el-card>
+
+      <CollapsibleSectionCard
+        :title="t('worldDetail.visitSection')"
+        class="section-card--visits"
+      >
+        <div class="visit-toolbar">
+          <VtButton
+            variant="tertiary"
+            data-testid="world-detail-refresh"
+            @click="reload"
+          >
+            {{ t("common.refresh") }}
+          </VtButton>
+          <VtButton
+            variant="secondary"
+            data-testid="world-detail-encounters"
+            @click="openEncounters"
+          >
+            {{ t("worldDetail.openEncounters") }}
+          </VtButton>
+        </div>
+        <div
+          ref="visitScroll"
+          class="visit-table-scroll"
+          data-testid="world-detail-visit-scroll"
+        >
+          <el-table
+            :data="detail.visits"
+            style="width: 100%"
+            size="small"
+            :border="false"
+            stripe
+            :empty-text="visitEmptyText"
+            :aria-label="t('worldDetail.visitSection')"
+          >
+            <template #empty>
+              <div class="empty">
+                <p class="empty-title">{{ visitEmptyText }}</p>
+              </div>
+            </template>
+            <el-table-column
+              :label="t('worldDetail.colStarted')"
+              :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+            >
+              <template #default="{ row }">
+                <span class="timeline-time">{{
+                  formatVisitTime(row.startedAt)
+                }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('worldDetail.colEnded')"
+              :width="ENCOUNTER_LOG_TIME_COL_WIDTH"
+            >
+              <template #default="{ row }">
+                <span class="timeline-time">{{
+                  row.endedAt
+                    ? formatVisitTime(row.endedAt)
+                    : t("common.stillPresent")
+                }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('worldDetail.colDuration')" width="96">
+              <template #default="{ row }">
+                {{ formatDuration(row.durationSec) }}
+              </template>
+            </el-table-column>
+            <el-table-column
+              :label="t('worldDetail.colInstance')"
+              min-width="140"
+            >
+              <template #default="{ row }">
+                <SafeExternalUrlLink
+                  v-if="instanceCell(row.instanceId)"
+                  :url="instanceCell(row.instanceId)!.href"
+                  :label="instanceCell(row.instanceId)!.text"
+                  :test-id="`world-visit-instance-${row.playSessionId}`"
+                />
+                <span v-else>{{ row.instanceId || t("common.dash") }}</span>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </CollapsibleSectionCard>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useI18n } from "vue-i18n";
+import CollapsibleSectionCard from "../components/CollapsibleSectionCard.vue";
+import SafeExternalUrlLink from "../components/SafeExternalUrlLink.vue";
+import VtAlert from "../components/VtAlert.vue";
+import VtButton from "../components/VtButton.vue";
+import VtTag from "../components/VtTag.vue";
+import { App, type WorldDetailDTO } from "../wails/app";
+import { openEncounterHistoryWindow } from "../utils/openEncounterHistoryWindow";
+import {
+  ENCOUNTER_LOG_TIME_COL_WIDTH,
+  formatEncounterLogTimestamp,
+} from "../utils/formatEncounteredAt";
+import {
+  formatVrcInstanceCell,
+  type VrcInstanceCell,
+} from "../utils/vrcInstanceDisplay";
+
+const route = useRoute();
+const router = useRouter();
+const { t } = useI18n();
+
+const loading = ref(true);
+const loadError = ref<string | null>(null);
+const detail = ref<WorldDetailDTO | null>(null);
+
+const worldId = computed(() => {
+  const raw = route.params.worldId;
+  if (typeof raw === "string") return raw.trim();
+  if (Array.isArray(raw) && typeof raw[0] === "string") {
+    return raw[0].trim();
+  }
+  return "";
+});
+
+const metadataAlert = computed(() => {
+  const status = detail.value?.metadataStatus ?? "";
+  if (
+    status === "not_authenticated" ||
+    status === "session_expired" ||
+    status === "unavailable"
+  ) {
+    return t(`worldDetail.metadata.${status}`);
+  }
+  return "";
+});
+
+const visitEmptyText = computed(() => t("worldDetail.visitsEmpty"));
+
+function formatVisitTime(iso: string): string {
+  return formatEncounterLogTimestamp(iso) ?? t("common.dash");
+}
+
+function formatDuration(sec?: number | null): string {
+  if (sec == null || Number.isNaN(sec) || sec < 0) {
+    return t("common.dash");
+  }
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  if (h > 0) {
+    return t("worldDetail.durationHoursMinutes", {
+      hours: String(h),
+      minutes: String(m),
+    });
+  }
+  return t("worldDetail.durationMinutes", { minutes: String(m) });
+}
+
+const instanceCellCache = new Map<string, VrcInstanceCell | null>();
+
+function instanceCell(instanceId: string): VrcInstanceCell | null {
+  const key = instanceId.trim();
+  if (!key) return null;
+  if (!instanceCellCache.has(key)) {
+    instanceCellCache.set(key, formatVrcInstanceCell(key, t));
+  }
+  return instanceCellCache.get(key) ?? null;
+}
+
+async function load(): Promise<void> {
+  instanceCellCache.clear();
+  loading.value = true;
+  loadError.value = null;
+  detail.value = null;
+  const id = worldId.value;
+  if (!id) {
+    loadError.value = t("worldDetail.idMissing");
+    loading.value = false;
+    return;
+  }
+  try {
+    const row = await App.getWorldDetail(id);
+    if (!row?.worldId) {
+      loadError.value = t("worldDetail.loadFailed");
+      return;
+    }
+    detail.value = {
+      ...row,
+      tags: row.tags ?? [],
+      visits: row.visits ?? [],
+    };
+  } catch {
+    loadError.value = t("worldDetail.loadFailed");
+  } finally {
+    loading.value = false;
+  }
+}
+
+function reload(): void {
+  void load();
+}
+
+function openEncounters(): void {
+  const id = worldId.value;
+  if (!id) return;
+  openEncounterHistoryWindow(router, "world", id);
+}
+
+watch(worldId, () => {
+  void load();
+});
+
+void load();
+</script>
+
+<style scoped>
+.world-detail-view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  gap: var(--space-form-field);
+}
+
+.msg {
+  padding: var(--space-block);
+  color: var(--color-text-secondary);
+}
+
+.world-detail-hero {
+  flex-shrink: 0;
+}
+
+.world-hero-inner {
+  display: flex;
+  gap: var(--space-block);
+  align-items: flex-start;
+}
+
+.world-thumbnail {
+  width: 160px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: var(--space-inline-tight);
+  flex-shrink: 0;
+  background: var(--color-bg-muted);
+}
+
+.world-thumbnail--placeholder {
+  display: block;
+}
+
+.world-hero-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-inline-tight);
+}
+
+.world-display-name {
+  margin: 0;
+  word-break: break-word;
+}
+
+.world-id-line {
+  margin: 0;
+  word-break: break-all;
+  color: var(--color-text-secondary);
+}
+
+.world-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-inline-tight);
+}
+
+.world-last-visited {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.world-description {
+  margin: var(--space-block) 0 0;
+  white-space: pre-wrap;
+}
+
+.world-description-empty {
+  margin: var(--space-block) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.visit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-action-group);
+  margin-bottom: var(--space-form-field);
+}
+
+.visit-table-scroll {
+  overflow: auto;
+  min-height: 0;
+  max-height: min(50vh, 480px);
+}
+
+.empty-title {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.timeline-time {
+  font-variant-numeric: tabular-nums;
+}
+</style>

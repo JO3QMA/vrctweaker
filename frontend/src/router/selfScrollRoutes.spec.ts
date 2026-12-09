@@ -14,6 +14,7 @@ describe("selfScroll route meta", () => {
       "routes.me",
       "routes.friends",
       "routes.user",
+      "routes.worldDetail",
       "routes.automation",
       "routes.oscHub",
       "routes.settings",

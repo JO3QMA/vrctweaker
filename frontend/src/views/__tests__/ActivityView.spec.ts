@@ -33,8 +33,8 @@ const runtimeHooks = vi.hoisted(() => ({
   encountersChangedHandler: null as (() => void) | null,
 }));
 
-vi.mock("../../utils/openEncounterHistoryWindow", () => ({
-  openEncounterHistoryWindow: vi.fn(),
+vi.mock("../../utils/openWorldDetail", () => ({
+  openWorldDetail: vi.fn(),
 }));
 
 vi.mock("../../components/PlayTimeChart.vue", () => ({
@@ -69,7 +69,7 @@ vi.mock("../../wails/runtime", () => ({
   }),
 }));
 
-import { openEncounterHistoryWindow } from "../../utils/openEncounterHistoryWindow";
+import { openWorldDetail } from "../../utils/openWorldDetail";
 
 describe("ActivityView", () => {
   beforeEach(() => {
@@ -526,7 +526,7 @@ describe("ActivityView", () => {
     expect(wrapper.text()).toContain("滞在中");
   });
 
-  it("opens world encounter history when world link is clicked", async () => {
+  it("opens world detail when world link is clicked", async () => {
     mockEncounters.mockResolvedValue([
       {
         id: "1",
@@ -543,11 +543,7 @@ describe("ActivityView", () => {
     const worldLinks = wrapper.findAll(".timeline-link");
     await worldLinks[worldLinks.length - 1]!.trigger("click");
 
-    expect(openEncounterHistoryWindow).toHaveBeenCalledWith(
-      router,
-      "world",
-      "wrld_abc",
-    );
+    expect(openWorldDetail).toHaveBeenCalledWith(router, "wrld_abc");
   });
 
   it("debounces activity refresh on activity:encounters-changed event", async () => {

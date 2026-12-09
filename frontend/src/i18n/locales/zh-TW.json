@@ -23,6 +23,7 @@
     "gallery": "相簿",
     "activity": "活動",
     "encounterHistory": "相遇紀錄",
+    "worldDetail": "世界詳情",
     "friends": "好友",
     "me": "我",
     "user": "使用者",
@@ -369,6 +370,28 @@
     "colWorldName": "世界名稱",
     "colInstance": "實例",
     "openInVrchat": "在 VRChat 中開啟：{text}"
+  },
+  "worldDetail": {
+    "title": "世界詳情",
+    "loading": "載入中…",
+    "idMissing": "未指定世界ID。",
+    "loadFailed": "無法載入世界資訊。",
+    "noDescription": "尚無說明。",
+    "lastVisited": "上次造訪：{when}",
+    "visitSection": "參與記錄",
+    "visitsEmpty": "尚無此世界的參與記錄。",
+    "openEncounters": "查看相遇記錄",
+    "colStarted": "開始",
+    "colEnded": "結束",
+    "colDuration": "時長",
+    "colInstance": "實例",
+    "durationHoursMinutes": "{hours}小時{minutes}分",
+    "durationMinutes": "{minutes}分",
+    "metadata": {
+      "not_authenticated": "未登入VRChat，無法從API取得說明與標籤。僅顯示日誌中的名稱與參與記錄。",
+      "session_expired": "VRChat工作階段已失效，無法從API取得說明與標籤。",
+      "unavailable": "無法從API取得世界資訊，僅顯示本機資料。"
+    }
   },
   "friendAvatars": {
     "empty": "尚無從日誌記錄的 Avatar。",

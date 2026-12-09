@@ -72,6 +72,12 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: "routes.user", selfScroll: true },
   },
   {
+    path: "/worlds/:worldId",
+    name: "world-detail",
+    component: () => import("./views/WorldDetailView.vue"),
+    meta: { titleKey: "routes.worldDetail", selfScroll: true },
+  },
+  {
     path: "/automation",
     name: "automation",
     component: () => import("./views/AutomationView.vue"),

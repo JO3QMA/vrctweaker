@@ -12,6 +12,7 @@ type VRChatAPIClient interface {
 	GetFriends(ctx context.Context) ([]Friend, error)
 	GetUser(ctx context.Context, userID string) (*Friend, error)
 	GetAvatar(ctx context.Context, avatarID string) (*Avatar, error)
+	GetWorld(ctx context.Context, worldID string) (*World, error)
 	SetUserStatus(ctx context.Context, userID string, status UserStatus) error
 	SetUserStatusDescription(ctx context.Context, userID string, description string) error
 	SetUserStatusAndDescription(ctx context.Context, userID string, status UserStatus, description string) error

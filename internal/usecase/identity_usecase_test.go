@@ -175,6 +175,9 @@ type mockAPIClient struct {
 	getAvatar           *vrchatapi.Avatar
 	getAvatarErr        error
 	getAvatarCalls      int
+	getWorld            *vrchatapi.World
+	getWorldErr         error
+	getWorldCalls       int
 	setStatusErr        error
 	setStatusDescErr    error
 	setStatusDescCalls  int
@@ -224,6 +227,14 @@ func (m *mockAPIClient) GetAvatar(_ context.Context, _ string) (*vrchatapi.Avata
 		return nil, m.getAvatarErr
 	}
 	return m.getAvatar, nil
+}
+
+func (m *mockAPIClient) GetWorld(_ context.Context, _ string) (*vrchatapi.World, error) {
+	m.getWorldCalls++
+	if m.getWorldErr != nil {
+		return nil, m.getWorldErr
+	}
+	return m.getWorld, nil
 }
 
 func (m *mockAPIClient) SetUserStatus(_ context.Context, _ string, _ vrchatapi.UserStatus) error {

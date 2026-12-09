@@ -3,6 +3,9 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"fmt"
+	"strings"
 	"time"
 
 	"vrchat-tweaker/internal/domain/activity"
@@ -44,12 +47,58 @@ func (r *WorldInfoRepository) UpsertDisplayName(ctx context.Context, worldID, di
 	return err
 }
 
+// UpsertAPIMetadata stores VRChat API world fields without changing last_visited_at.
+func (r *WorldInfoRepository) UpsertAPIMetadata(ctx context.Context, worldID, displayName, description, tagsJSON, thumbnailURL string, fetchedAt time.Time) error {
+	worldID = strings.TrimSpace(worldID)
+	if worldID == "" {
+		return fmt.Errorf("world info: empty world id")
+	}
+	if strings.ContainsAny(thumbnailURL, "\n\r") {
+		return fmt.Errorf("world info: invalid api metadata")
+	}
+	if tagsJSON != "" {
+		var tags []string
+		if err := json.Unmarshal([]byte(tagsJSON), &tags); err != nil {
+			return fmt.Errorf("world info: invalid tags json: %w", err)
+		}
+		for _, t := range tags {
+			if strings.ContainsAny(t, "\n\r") {
+				return fmt.Errorf("world info: invalid tag")
+			}
+		}
+	}
+	fetched := fetchedAt.UTC().Format(time.RFC3339)
+	placeholderVisited := fetchedAt.UTC().Format(time.RFC3339)
+	_, err := r.db.ExecContext(ctx, `INSERT INTO world_info (
+			world_id, display_name, last_visited_at, api_description, api_tags_json, thumbnail_url, api_fetched_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(world_id) DO UPDATE SET
+			display_name = CASE WHEN excluded.display_name IS NOT NULL AND TRIM(excluded.display_name) != ''
+				THEN excluded.display_name ELSE world_info.display_name END,
+			api_description = excluded.api_description,
+			api_tags_json = excluded.api_tags_json,
+			thumbnail_url = excluded.thumbnail_url,
+			api_fetched_at = excluded.api_fetched_at`,
+		worldID, sqlNullString(displayName), placeholderVisited, sqlNullString(description), sqlNullString(tagsJSON), sqlNullString(thumbnailURL), fetched)
+	return err
+}
+
+func sqlNullString(s string) any {
+	if strings.TrimSpace(s) == "" {
+		return nil
+	}
+	return s
+}
+
 // GetByWorldID returns world info or nil.
 func (r *WorldInfoRepository) GetByWorldID(ctx context.Context, worldID string) (*activity.WorldInfo, error) {
-	row := r.db.QueryRowContext(ctx, `SELECT world_id, display_name, last_visited_at FROM world_info WHERE world_id = ?`, worldID)
+	row := r.db.QueryRowContext(ctx, `SELECT world_id, display_name, last_visited_at,
+		IFNULL(api_description, ''), IFNULL(api_tags_json, ''), IFNULL(thumbnail_url, ''), api_fetched_at
+		FROM world_info WHERE world_id = ?`, worldID)
 	var wid, lva string
-	var dn sql.NullString
-	if err := row.Scan(&wid, &dn, &lva); err != nil {
+	var dn, desc, tagsJSON, thumb sql.NullString
+	var apiFetched sql.NullString
+	if err := row.Scan(&wid, &dn, &lva, &desc, &tagsJSON, &thumb, &apiFetched); err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil
 		}
@@ -60,5 +109,25 @@ func (r *WorldInfoRepository) GetByWorldID(ctx context.Context, worldID string) 
 	if dn.Valid {
 		name = dn.String
 	}
-	return &activity.WorldInfo{WorldID: wid, DisplayName: name, LastVisitedAt: t}, nil
+	info := &activity.WorldInfo{
+		WorldID:       wid,
+		DisplayName:   name,
+		LastVisitedAt: t,
+	}
+	if desc.Valid {
+		info.APIDescription = desc.String
+	}
+	if tagsJSON.Valid {
+		info.APITagsJSON = tagsJSON.String
+	}
+	if thumb.Valid {
+		info.ThumbnailURL = thumb.String
+	}
+	if apiFetched.Valid && strings.TrimSpace(apiFetched.String) != "" {
+		if ft, err := time.Parse(time.RFC3339, apiFetched.String); err == nil {
+			ft = ft.UTC()
+			info.APIFetchedAt = &ft
+		}
+	}
+	return info, nil
 }

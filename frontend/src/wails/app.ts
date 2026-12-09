@@ -47,6 +47,23 @@ export type VideoPlaybackDTO = WailsDTO<wailsapp.VideoPlaybackDTO>;
 export type UserCacheDTO = WailsDTO<wailsapp.UserCacheDTO>;
 export type UserProfileNavigationDTO =
   WailsDTO<wailsapp.UserProfileNavigationDTO>;
+export type WorldVisitDTO = {
+  playSessionId: string;
+  startedAt: string;
+  endedAt?: string;
+  durationSec?: number | null;
+  instanceId: string;
+};
+export type WorldDetailDTO = {
+  worldId: string;
+  displayName: string;
+  description: string;
+  tags: string[];
+  thumbnailUrl?: string;
+  lastVisitedAt?: string;
+  visits: WorldVisitDTO[];
+  metadataStatus: string;
+};
 export type PathSettingsDTO = WailsDTO<usecase.PathSettings>;
 export type OnboardingFolderDefaultsDTO =
   WailsDTO<wailsapp.OnboardingFolderDefaultsDTO>;
@@ -311,6 +328,17 @@ const EMPTY_VRCHAT_CURRENT_USER: VRChatCurrentUserDTO = {
   userIcon: "",
   profilePicOverrideThumbnail: "",
 };
+
+function emptyWorldDetail(): WorldDetailDTO {
+  return {
+    worldId: "",
+    displayName: "",
+    description: "",
+    tags: [],
+    visits: [],
+    metadataStatus: "unavailable",
+  };
+}
 
 const EMPTY_ACTIVITY_STATS: ActivityStatsDTO = {
   dailyPlaySeconds: [],
@@ -833,6 +861,10 @@ export const App = {
   encountersByWorldID: bindGo(
     (a, worldID: string) => a.EncountersByWorldID(worldID),
     [],
+  ),
+  getWorldDetail: bindGo(
+    (a, worldID: string) => a.GetWorldDetail(worldID),
+    emptyWorldDetail(),
   ),
   clearEncounters: bindGo((a) => a.ClearEncounters(), 0),
   getActivityStats: bindGo(

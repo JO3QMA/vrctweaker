@@ -92,8 +92,111 @@ export const E2E_SELF_USER_ID = "usr_e2e_self";
 /** ギャラリー・遭遇履歴（ワールド別）で共有するワールド ID */
 export const E2E_WORLD_ID = "wrld_e2e_gallery";
 
+/** ワールド詳細 E2E: 参加履歴が空のワールド */
+export const E2E_WORLD_ID_EMPTY_VISITS = "wrld_e2e_empty_visits";
+
+/** ワールド詳細 E2E: API メタデータ取得失敗 */
+export const E2E_WORLD_ID_API_ERROR = "wrld_e2e_world_api_error";
+
 /** Public instance key for encounter history E2E (no embedded user ids). */
 export const E2E_ENCOUNTER_INSTANCE_KEY = `${E2E_WORLD_ID}:88577~region(jp)`;
+
+export type SeedWorldVisit = {
+  playSessionId: string;
+  startedAt: string;
+  endedAt?: string;
+  durationSec?: number;
+  instanceId: string;
+};
+
+export type SeedWorldDetail = {
+  worldId: string;
+  displayName: string;
+  description: string;
+  tags: string[];
+  thumbnailUrl?: string;
+  lastVisitedAt?: string;
+  visits: SeedWorldVisit[];
+  metadataStatus: string;
+};
+
+const E2E_WORLD_THUMB =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+export const SEED_WORLD_DETAILS: Record<string, SeedWorldDetail> = {
+  [E2E_WORLD_ID]: {
+    worldId: E2E_WORLD_ID,
+    displayName: "E2E Gallery World",
+    description: "E2E用のワールド説明です。タグとサムネイル付き。",
+    tags: ["e2e", "gallery"],
+    thumbnailUrl: E2E_WORLD_THUMB,
+    lastVisitedAt: "2025-06-01T11:30:00Z",
+    metadataStatus: "ok",
+    visits: [
+      {
+        playSessionId: "ps_e2e_gallery_1",
+        startedAt: "2025-06-01T09:00:00Z",
+        endedAt: "2025-06-01T11:00:00Z",
+        durationSec: 7200,
+        instanceId: E2E_ENCOUNTER_INSTANCE_KEY,
+      },
+      {
+        playSessionId: "ps_e2e_gallery_2",
+        startedAt: "2025-05-28T18:00:00Z",
+        endedAt: "2025-05-28T19:30:00Z",
+        durationSec: 5400,
+        instanceId: E2E_ENCOUNTER_INSTANCE_KEY,
+      },
+    ],
+  },
+  [E2E_WORLD_ID_EMPTY_VISITS]: {
+    worldId: E2E_WORLD_ID_EMPTY_VISITS,
+    displayName: "E2E Empty Visits World",
+    description: "参加履歴が空のワールドです。",
+    tags: ["e2e"],
+    thumbnailUrl: E2E_WORLD_THUMB,
+    lastVisitedAt: "2025-05-01T12:00:00Z",
+    metadataStatus: "cached",
+    visits: [],
+  },
+  [E2E_WORLD_ID_API_ERROR]: {
+    worldId: E2E_WORLD_ID_API_ERROR,
+    displayName: "E2E API Error World",
+    description: "",
+    tags: [],
+    metadataStatus: "unavailable",
+    visits: [
+      {
+        playSessionId: "ps_e2e_err",
+        startedAt: "2025-06-02T10:00:00Z",
+        endedAt: "2025-06-02T10:45:00Z",
+        durationSec: 2700,
+        instanceId: `${E2E_WORLD_ID_API_ERROR}:12345~region(jp)`,
+      },
+    ],
+  },
+};
+
+export function worldDetailForId(worldId: string): SeedWorldDetail | null {
+  const id = worldId?.trim();
+  if (!id) return null;
+  const row = SEED_WORLD_DETAILS[id];
+  if (!row) {
+    return {
+      worldId: id,
+      displayName: id,
+      description: "",
+      tags: [],
+      metadataStatus: "not_authenticated",
+      visits: [],
+    };
+  }
+  return {
+    ...row,
+    tags: row.tags.slice(),
+    visits: row.visits.map((v) => ({ ...v })),
+  };
+}
 
 export const E2E_TEST_USER_DISPLAY_NAME = "E2E Test User";
 

@@ -108,6 +108,40 @@ func TestWorldInfoRepository_UpsertDisplayName(t *testing.T) {
 	}
 }
 
+func TestWorldInfoRepository_UpsertAPIMetadata(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	db, err := sql.Open("sqlite", filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if schemaErr := applySchema(db, nil); schemaErr != nil {
+		t.Fatal(schemaErr)
+	}
+	repo := NewWorldInfoRepository(db)
+	wid := "wrld_api_meta"
+	at := time.Date(2024, 3, 1, 12, 0, 0, 0, time.UTC)
+	if visitErr := repo.UpsertVisit(ctx, wid, at); visitErr != nil {
+		t.Fatal(visitErr)
+	}
+	fetched := at.Add(2 * time.Hour)
+	tags := `["vrchat"]`
+	if apiErr := repo.UpsertAPIMetadata(ctx, wid, "API Name", "About", tags, "https://example.com/t.png", fetched); apiErr != nil {
+		t.Fatal(apiErr)
+	}
+	got, err := repo.GetByWorldID(ctx, wid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.DisplayName != "API Name" || got.APIDescription != "About" || got.APITagsJSON != tags {
+		t.Fatalf("api fields: %#v", got)
+	}
+	if !got.LastVisitedAt.Equal(at) {
+		t.Fatalf("last visited unchanged: got %v want %v", got.LastVisitedAt, at)
+	}
+}
+
 func TestWorldInfoRepository_UpsertDisplayName_emptyWorldID(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()

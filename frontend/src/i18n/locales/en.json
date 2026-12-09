@@ -23,6 +23,7 @@
     "gallery": "Gallery",
     "activity": "Activity",
     "encounterHistory": "Encounter history",
+    "worldDetail": "World detail",
     "friends": "Friends",
     "me": "Me",
     "user": "User",
@@ -369,6 +370,28 @@
     "colWorldName": "World name",
     "colInstance": "Instance",
     "openInVrchat": "Open in VRChat: {text}"
+  },
+  "worldDetail": {
+    "title": "World detail",
+    "loading": "Loading…",
+    "idMissing": "World ID is missing.",
+    "loadFailed": "Failed to load world details.",
+    "noDescription": "No description available yet.",
+    "lastVisited": "Last visited: {when}",
+    "visitSection": "Visit history",
+    "visitsEmpty": "No visits to this world recorded yet.",
+    "openEncounters": "View encounters",
+    "colStarted": "Started",
+    "colEnded": "Ended",
+    "colDuration": "Duration",
+    "colInstance": "Instance",
+    "durationHoursMinutes": "{hours}h {minutes}m",
+    "durationMinutes": "{minutes}m",
+    "metadata": {
+      "not_authenticated": "Not signed in to VRChat — description and tags from the API are unavailable. Showing log-derived names and visit history only.",
+      "session_expired": "VRChat session expired — API description and tags are unavailable.",
+      "unavailable": "Could not fetch world info from the API. Showing locally stored data only."
+    }
   },
   "friendAvatars": {
     "empty": "No avatars recorded from logs yet.",

@@ -192,6 +192,7 @@ func (a *App) wireUseCases(ctx context.Context, db *sql.DB, dataDir string) erro
 		WithFriendAvatarObservationRepo(friendAvatarRepo)
 	a.identity = usecase.NewIdentityUseCase(userCacheRepo, apiClient, credStore, settingsRepo, notify)
 	a.identity.SetAvatarNameCacheRepo(sqlite.NewAvatarNameCacheRepository(db))
+	a.identity.SetWorldInfoRepo(worldRepo)
 	a.identity.SetSelfCacheChangedHook(func() {
 		a.eventsEmit(selfCacheChangedEvent, struct{}{})
 	})

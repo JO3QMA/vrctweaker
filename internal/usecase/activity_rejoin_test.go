@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,6 +20,19 @@ type fakeRejoinPlayRepo struct {
 
 func (f *fakeRejoinPlayRepo) List(context.Context, time.Time, time.Time) ([]*activity.PlaySession, error) {
 	return f.sessions, f.err
+}
+func (f *fakeRejoinPlayRepo) ListByWorldID(_ context.Context, worldID string) ([]*activity.PlaySession, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	prefix := strings.TrimSpace(worldID) + ":"
+	var out []*activity.PlaySession
+	for _, s := range f.sessions {
+		if strings.HasPrefix(s.InstanceID, prefix) {
+			out = append(out, s)
+		}
+	}
+	return out, nil
 }
 func (f *fakeRejoinPlayRepo) ListOverlappingAt(_ context.Context, at time.Time) ([]*activity.PlaySession, error) {
 	if f.err != nil {
@@ -84,6 +98,9 @@ type fakeRejoinWorldRepo struct {
 
 func (f *fakeRejoinWorldRepo) UpsertVisit(context.Context, string, time.Time) error { return nil }
 func (f *fakeRejoinWorldRepo) UpsertDisplayName(context.Context, string, string, time.Time) error {
+	return nil
+}
+func (f *fakeRejoinWorldRepo) UpsertAPIMetadata(context.Context, string, string, string, string, string, time.Time) error {
 	return nil
 }
 func (f *fakeRejoinWorldRepo) GetByWorldID(_ context.Context, worldID string) (*activity.WorldInfo, error) {
