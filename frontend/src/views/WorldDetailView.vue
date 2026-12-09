@@ -65,7 +65,7 @@
               <VtTag
                 v-for="chip in displayTags"
                 :key="chip.id"
-                variant="info"
+                variant="primary"
                 size="small"
                 class="world-tag-chip"
               >

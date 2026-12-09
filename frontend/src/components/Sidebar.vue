@@ -1,6 +1,11 @@
 <template>
   <nav class="sidebar">
-    <el-menu :default-active="sidebarActivePath" router class="sidebar-nav">
+    <el-menu
+      :key="`main-${sidebarActivePath}`"
+      :default-active="sidebarActivePath"
+      router
+      class="sidebar-nav"
+    >
       <el-menu-item
         v-for="item in menuItems"
         :key="item.path"
@@ -14,7 +19,12 @@
       </el-menu-item>
     </el-menu>
     <div class="sidebar-footer">
-      <el-menu :default-active="sidebarActivePath" router class="sidebar-nav">
+      <el-menu
+        :key="`footer-${sidebarActivePath}`"
+        :default-active="sidebarActivePath"
+        router
+        class="sidebar-nav"
+      >
         <el-menu-item :index="settingsItem.path" class="vt-focus-ring--inset">
           <VtIcon size="default" class="sidebar-icon">
             <component :is="settingsItem.icon" />
