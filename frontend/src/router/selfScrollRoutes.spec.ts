@@ -21,7 +21,7 @@ describe("selfScroll route meta", () => {
     ];
     for (const titleKey of expected) {
       const pattern = new RegExp(
-        `titleKey:\\s*"${titleKey.replace(".", "\\.")}"[^\\n]*selfScroll:\\s*true`,
+        `titleKey:\\s*"${titleKey.replace(/\./g, "\\.")}"[\\s\\S]*?selfScroll:\\s*true`,
       );
       expect(mainTs, titleKey).toMatch(pattern);
     }

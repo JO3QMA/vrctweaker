@@ -6,9 +6,10 @@ const sampleDetail = {
   worldId: "wrld_story_detail",
   displayName: "Storybook World",
   description: "ワールド説明のサンプルです。",
-  tags: ["story", "test"],
-  thumbnailUrl:
-    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+  tags: ["author_tag_story", "author_tag_demo"],
+  thumbnailUrl: `data:image/svg+xml,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect fill="#67c23a" width="160" height="90"/></svg>',
+  )}`,
   lastVisitedAt: "2025-06-01T10:00:00Z",
   metadataStatus: "ok",
   visits: [

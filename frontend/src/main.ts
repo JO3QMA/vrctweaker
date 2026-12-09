@@ -19,6 +19,8 @@ declare module "vue-router" {
      * `overflow-y: auto` を当てず、`main-scroll-region` で余白を当てる。
      */
     selfScroll?: boolean;
+    /** Sidebar el-menu `index` override (e.g. world detail → activity). */
+    sidebarMenuPath?: string;
   }
 }
 
@@ -75,7 +77,11 @@ const routes: RouteRecordRaw[] = [
     path: "/worlds/:worldId",
     name: "world-detail",
     component: () => import("./views/WorldDetailView.vue"),
-    meta: { titleKey: "routes.worldDetail", selfScroll: true },
+    meta: {
+      titleKey: "routes.worldDetail",
+      selfScroll: true,
+      sidebarMenuPath: "/activity",
+    },
   },
   {
     path: "/automation",

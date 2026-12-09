@@ -3,7 +3,17 @@
     class="world-detail-view main-scroll-region"
     data-testid="world-detail-view"
   >
-    <h1 class="page-title">{{ t("worldDetail.title") }}</h1>
+    <div class="world-detail-top">
+      <VtButton
+        variant="tertiary"
+        class="world-detail-back"
+        data-testid="world-detail-back"
+        @click="goBack"
+      >
+        {{ t("worldDetail.back") }}
+      </VtButton>
+      <h1 class="page-title">{{ t("worldDetail.title") }}</h1>
+    </div>
 
     <div v-if="loading" class="msg">{{ t("worldDetail.loading") }}</div>
 
@@ -25,33 +35,41 @@
       <el-card class="section-card world-detail-hero" shadow="never">
         <div class="world-hero-inner">
           <img
-            v-if="detail.thumbnailUrl"
+            v-if="showThumbnail"
             class="world-thumbnail"
+            data-testid="world-detail-thumbnail"
             :src="detail.thumbnailUrl"
             alt=""
             width="160"
             height="90"
+            @error="onThumbnailError"
           />
           <div
             v-else
             class="world-thumbnail world-thumbnail--placeholder"
+            data-testid="world-detail-thumbnail-placeholder"
             aria-hidden="true"
-          />
+          >
+            <VtIcon size="large" class="world-thumbnail-icon">
+              <Picture />
+            </VtIcon>
+          </div>
           <div class="world-hero-text">
             <h2 class="text-h2 world-display-name">{{ detail.displayName }}</h2>
             <p class="text-caption world-id-line">{{ detail.worldId }}</p>
             <div
-              v-if="detail.tags?.length"
+              v-if="displayTags.length"
               class="world-tags"
               data-testid="world-detail-tags"
             >
               <VtTag
-                v-for="tag in detail.tags"
-                :key="tag"
-                variant="neutral"
+                v-for="chip in displayTags"
+                :key="chip.id"
+                variant="info"
                 size="small"
+                class="world-tag-chip"
               >
-                {{ tag }}
+                {{ chip.label }}
               </VtTag>
             </div>
             <p
@@ -174,7 +192,11 @@ import SafeExternalUrlLink from "../components/SafeExternalUrlLink.vue";
 import VtAlert from "../components/VtAlert.vue";
 import VtButton from "../components/VtButton.vue";
 import VtTag from "../components/VtTag.vue";
+import VtIcon from "../components/VtIcon.vue";
+import { Picture } from "@element-plus/icons-vue";
 import { App, type WorldDetailDTO } from "../wails/app";
+import { buildWorldTagChips } from "../utils/worldTags";
+import { navigateBackWithFallback } from "../utils/navigateBackWithFallback";
 import { openEncounterHistoryWindow } from "../utils/openEncounterHistoryWindow";
 import {
   ENCOUNTER_LOG_TIME_COL_WIDTH,
@@ -192,6 +214,7 @@ const { t } = useI18n();
 const loading = ref(true);
 const loadError = ref<string | null>(null);
 const detail = ref<WorldDetailDTO | null>(null);
+const thumbnailFailed = ref(false);
 
 const worldId = computed(() => {
   const raw = route.params.worldId;
@@ -215,6 +238,14 @@ const metadataAlert = computed(() => {
 });
 
 const visitEmptyText = computed(() => t("worldDetail.visitsEmpty"));
+
+const displayTags = computed(() =>
+  buildWorldTagChips(detail.value?.tags ?? [], t),
+);
+
+const showThumbnail = computed(
+  () => Boolean(detail.value?.thumbnailUrl?.trim()) && !thumbnailFailed.value,
+);
 
 function formatVisitTime(iso: string): string {
   return formatEncounterLogTimestamp(iso) ?? t("common.dash");
@@ -246,8 +277,17 @@ function instanceCell(instanceId: string): VrcInstanceCell | null {
   return instanceCellCache.get(key) ?? null;
 }
 
+function onThumbnailError(): void {
+  thumbnailFailed.value = true;
+}
+
+function goBack(): void {
+  navigateBackWithFallback(router, { name: "activity" });
+}
+
 async function load(): Promise<void> {
   instanceCellCache.clear();
+  thumbnailFailed.value = false;
   loading.value = true;
   loadError.value = null;
   detail.value = null;
@@ -302,6 +342,17 @@ void load();
   gap: var(--space-form-field);
 }
 
+.world-detail-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-inline-tight);
+}
+
+.world-detail-back {
+  padding-left: 0;
+}
+
 .msg {
   padding: var(--space-block);
   color: var(--color-text-secondary);
@@ -327,7 +378,18 @@ void load();
 }
 
 .world-thumbnail--placeholder {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+}
+
+.world-thumbnail-icon {
+  color: var(--color-text-secondary);
+}
+
+.world-tag-chip {
+  max-width: 100%;
 }
 
 .world-hero-text {

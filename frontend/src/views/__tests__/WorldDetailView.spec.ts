@@ -30,6 +30,11 @@ async function mountView(worldId: string) {
         component: WorldDetailView,
       },
       {
+        path: "/activity",
+        name: "activity",
+        component: { template: "<div />" },
+      },
+      {
         path: "/activity/encounter-history",
         name: "encounter-history",
         component: { template: "<div />" },
@@ -58,12 +63,12 @@ describe("WorldDetailView", () => {
     expect(mockGetWorldDetail).not.toHaveBeenCalled();
   });
 
-  it("loads detail and renders tags", async () => {
+  it("loads detail and renders formatted tag chips", async () => {
     mockGetWorldDetail.mockResolvedValue({
       worldId: "wrld_test",
       displayName: "Test World",
       description: "About",
-      tags: ["tag_a"],
+      tags: ["author_tag_quest_hub"],
       metadataStatus: "ok",
       visits: [],
     });
@@ -71,8 +76,43 @@ describe("WorldDetailView", () => {
     expect(mockGetWorldDetail).toHaveBeenCalledWith("wrld_test");
     expect(wrapper.get(".world-display-name").text()).toBe("Test World");
     expect(wrapper.get('[data-testid="world-detail-tags"]').text()).toContain(
-      "tag_a",
+      "Quest hub",
     );
+  });
+
+  it("navigates to activity when back is clicked without history", async () => {
+    mockGetWorldDetail.mockResolvedValue({
+      worldId: "wrld_test",
+      displayName: "Test World",
+      description: "",
+      tags: [],
+      metadataStatus: "ok",
+      visits: [],
+    });
+    const { wrapper, router } = await mountView("wrld_test");
+    const pushSpy = vi.spyOn(router, "push");
+    await wrapper.get('[data-testid="world-detail-back"]').trigger("click");
+    expect(pushSpy).toHaveBeenCalledWith({ name: "activity" });
+  });
+
+  it("shows thumbnail placeholder when image fails", async () => {
+    mockGetWorldDetail.mockResolvedValue({
+      worldId: "wrld_test",
+      displayName: "Test World",
+      description: "",
+      tags: [],
+      thumbnailUrl: "https://example.invalid/thumb.png",
+      metadataStatus: "ok",
+      visits: [],
+    });
+    const { wrapper } = await mountView("wrld_test");
+    const img = wrapper.get('[data-testid="world-detail-thumbnail"]');
+    await img.trigger("error");
+    expect(
+      wrapper
+        .find('[data-testid="world-detail-thumbnail-placeholder"]')
+        .exists(),
+    ).toBe(true);
   });
 
   it("shows metadata alert when API unavailable", async () => {

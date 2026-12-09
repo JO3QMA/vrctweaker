@@ -372,6 +372,7 @@
     "openInVrchat": "在 VRChat 中開啟：{text}"
   },
   "worldDetail": {
+    "back": "← 返回",
     "title": "世界詳情",
     "loading": "載入中…",
     "idMissing": "未指定世界ID。",

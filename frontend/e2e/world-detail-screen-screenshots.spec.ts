@@ -40,6 +40,8 @@ test.describe("World detail screenshots (ja @ 1280px)", () => {
     await page.goto(`/#/worlds/${E2E_WORLD_ID}`);
     await page.waitForSelector('[data-testid="world-detail-view"]');
     await page.waitForSelector('[data-testid="world-detail-description"]');
+    await page.waitForSelector('[data-testid="world-detail-thumbnail"]');
+    await page.waitForSelector('[data-testid="world-detail-tags"]');
     await expandScrollRootsForFullPage(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/world-detail-ja-1280-with-data-fullpage.png",

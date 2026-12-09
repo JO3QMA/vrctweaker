@@ -373,6 +373,7 @@
     "openInVrchat": "VRChat에서 열기: {text}"
   },
   "worldDetail": {
+    "back": "← 뒤로",
     "title": "월드 상세",
     "loading": "불러오는 중…",
     "idMissing": "월드 ID가 지정되지 않았습니다.",

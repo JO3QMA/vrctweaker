@@ -372,6 +372,7 @@
     "openInVrchat": "VRChatで開く: {text}"
   },
   "worldDetail": {
+    "back": "← 戻る",
     "title": "ワールド詳細",
     "loading": "読み込み中…",
     "idMissing": "ワールドIDが指定されていません。",

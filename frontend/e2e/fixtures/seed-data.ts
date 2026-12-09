@@ -120,16 +120,23 @@ export type SeedWorldDetail = {
   metadataStatus: string;
 };
 
-const E2E_WORLD_THUMB =
-  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+/** Visible 160×90 placeholder for E2E (not a 1×1 transparent pixel). */
+export const E2E_WORLD_THUMB_VISIBLE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90"><rect width="160" height="90" fill="#409eff"/><text x="80" y="48" fill="#fff" font-family="sans-serif" font-size="18" text-anchor="middle">E2E</text></svg>',
+)}`;
 
 export const SEED_WORLD_DETAILS: Record<string, SeedWorldDetail> = {
   [E2E_WORLD_ID]: {
     worldId: E2E_WORLD_ID,
     displayName: "E2E Gallery World",
     description: "E2E用のワールド説明です。タグとサムネイル付き。",
-    tags: ["e2e", "gallery"],
-    thumbnailUrl: E2E_WORLD_THUMB,
+    tags: [
+      "author_tag_adventure",
+      "author_tag_social",
+      "language_jpn",
+      "feature_audio",
+    ],
+    thumbnailUrl: E2E_WORLD_THUMB_VISIBLE,
     lastVisitedAt: "2025-06-01T11:30:00Z",
     metadataStatus: "ok",
     visits: [
@@ -153,8 +160,8 @@ export const SEED_WORLD_DETAILS: Record<string, SeedWorldDetail> = {
     worldId: E2E_WORLD_ID_EMPTY_VISITS,
     displayName: "E2E Empty Visits World",
     description: "参加履歴が空のワールドです。",
-    tags: ["e2e"],
-    thumbnailUrl: E2E_WORLD_THUMB,
+    tags: ["author_tag_empty_visits"],
+    thumbnailUrl: E2E_WORLD_THUMB_VISIBLE,
     lastVisitedAt: "2025-05-01T12:00:00Z",
     metadataStatus: "cached",
     visits: [],
