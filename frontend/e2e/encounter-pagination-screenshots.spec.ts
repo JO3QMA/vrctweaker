@@ -63,6 +63,24 @@ async function expectEncounterLogChromeVisible(
   );
 }
 
+async function expectEncounterToolbarMetrics(
+  page: import("@playwright/test").Page,
+): Promise<void> {
+  const dateWrap = page.getByTestId("encounter-date-range");
+  await expect(dateWrap).toBeVisible();
+  const dateBox = await dateWrap.boundingBox();
+  expect(dateBox).toBeTruthy();
+  expect(dateBox!.width).toBeGreaterThan(252);
+  expect(dateBox!.width).toBeLessThan(268);
+
+  const refresh = page.getByTestId("activity-refresh");
+  await expect(refresh).toBeVisible();
+  const refreshBox = await refresh.boundingBox();
+  expect(refreshBox).toBeTruthy();
+  expect(refreshBox!.width).toBeGreaterThanOrEqual(28);
+  expect(refreshBox!.height).toBeGreaterThanOrEqual(28);
+}
+
 async function expectPlaytimeChartFillsCard(
   playtimeCard: Locator,
 ): Promise<void> {
@@ -128,6 +146,7 @@ test.describe("Encounter log pagination screenshots", () => {
       timeout: 15_000,
     });
     await expectEncounterLogFooterVisible(page, "全55件", { pager: true });
+    await expectEncounterToolbarMetrics(page);
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(50);
     const scrollBox = await encounterCard
       .locator(".encounter-log-scroll")
@@ -218,8 +237,16 @@ test.describe("Encounter log pagination screenshots", () => {
     await expect(
       playtimeCard.getByText("直近14日のプレイ記録はありません"),
     ).toBeVisible();
-    await expectLocatorHasNonTrivialBox(
-      page.getByTestId("activity-playtime-empty"),
+    const empty = page.getByTestId("activity-playtime-empty");
+    await expectLocatorHasNonTrivialBox(empty);
+    const body = playtimeCard.locator(".playtime-panel-body");
+    const bodyBox = await body.boundingBox();
+    const emptyBox = await empty.boundingBox();
+    expect(bodyBox && emptyBox).toBeTruthy();
+    const emptyCenterY = emptyBox!.y + emptyBox!.height / 2;
+    const bodyCenterY = bodyBox!.y + bodyBox!.height / 2;
+    expect(Math.abs(emptyCenterY - bodyCenterY)).toBeLessThan(
+      bodyBox!.height * 0.12,
     );
     await expectLocatorHasNonTrivialBox(playtimeCard);
     await expandEncounterScroll(page);

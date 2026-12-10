@@ -37,20 +37,24 @@
                     <VtIcon size="default"><Search /></VtIcon>
                   </template>
                 </el-input>
-                <el-date-picker
-                  v-model="encounterDateRange"
+                <div
+                  class="encounter-date-range-wrap"
                   data-testid="encounter-date-range"
-                  type="daterange"
-                  :start-placeholder="t('gallery.dateRangeStart')"
-                  :end-placeholder="t('gallery.dateRangeEnd')"
-                  format="YYYY/MM/DD"
-                  value-format="YYYY-MM-DD"
-                  range-separator="〜"
-                  :shortcuts="encounterDateShortcuts"
-                  clearable
-                  class="encounter-date-range"
-                  @change="onEncounterDateRangeChange"
-                />
+                >
+                  <el-date-picker
+                    v-model="encounterDateRange"
+                    type="daterange"
+                    :start-placeholder="t('gallery.dateRangeStart')"
+                    :end-placeholder="t('gallery.dateRangeEnd')"
+                    format="YYYY/MM/DD"
+                    value-format="YYYY-MM-DD"
+                    range-separator="〜"
+                    :shortcuts="encounterDateShortcuts"
+                    clearable
+                    class="encounter-date-range"
+                    @change="onEncounterDateRangeChange"
+                  />
+                </div>
               </div>
               <el-tooltip
                 :content="t('activity.refreshTooltip')"
@@ -68,7 +72,7 @@
                     :aria-label="t('activity.refreshAria')"
                     @click="refreshActivity(false)"
                   >
-                    <VtIcon size="compact"><Refresh /></VtIcon>
+                    <VtIcon size="default"><Refresh /></VtIcon>
                   </VtButton>
                 </span>
               </el-tooltip>
@@ -806,9 +810,21 @@ onUnmounted(() => {
   width: 100%;
 }
 
-.section-card--playtime :deep(.el-card__body) .loading,
-.section-card--playtime :deep(.el-card__body) .empty-stats {
+.section-card--playtime :deep(.el-card__body) .loading {
   padding: var(--space-block);
+}
+
+.playtime-panel-body > .empty-stats {
+  flex: 1 1 0;
+  min-height: 240px;
+  margin: 0;
+  padding: var(--space-block);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-sizing: border-box;
 }
 
 .encounter-log-stack {
@@ -831,7 +847,7 @@ onUnmounted(() => {
 
 .filters-primary {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   gap: var(--space-action-group);
   align-items: center;
   flex-wrap: wrap;
@@ -843,10 +859,28 @@ onUnmounted(() => {
   flex: 0 1 220px;
 }
 
-.encounter-date-range {
+.encounter-date-range-wrap {
+  flex: 0 0 260px;
   width: 260px;
   max-width: 260px;
-  flex: 0 0 260px;
+  min-width: 260px;
+}
+
+.encounter-date-range-wrap :deep(.el-date-editor) {
+  --el-date-editor-daterange-width: 260px;
+  --el-date-editor-width: 260px;
+  width: 260px;
+  max-width: 260px;
+  min-width: 260px;
+  box-sizing: border-box;
+}
+
+.encounter-date-range-wrap :deep(.el-range-input) {
+  text-align: start;
+}
+
+.encounter-date-range-wrap :deep(.el-range-separator) {
+  flex: 0 0 auto;
 }
 
 .activity-refresh-tooltip-anchor {
@@ -858,11 +892,14 @@ onUnmounted(() => {
 .activity-refresh-btn {
   min-width: 28px;
   min-height: 28px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--color-text-secondary);
+  border-radius: var(--radius);
 }
 
 .activity-refresh-btn:hover {
@@ -877,7 +914,20 @@ onUnmounted(() => {
 .encounter-log-table :deep(.cell) {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   min-height: 32px;
+}
+
+.encounter-log-table :deep(.timeline-link.el-button) {
+  padding: 0;
+  margin: 0;
+  height: auto;
+  min-height: 0;
+  justify-content: flex-start;
+}
+
+.encounter-log-table :deep(.timeline-link.el-button > span) {
+  justify-content: flex-start;
 }
 
 .retention-hint {
@@ -938,7 +988,9 @@ onUnmounted(() => {
 .encounter-name-cell {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--space-inline-tight);
+  width: 100%;
   max-width: 100%;
   min-width: 0;
 }
