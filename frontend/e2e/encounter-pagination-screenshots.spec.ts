@@ -63,6 +63,43 @@ async function expectEncounterLogChromeVisible(
   );
 }
 
+async function textContentLeftX(locator: Locator): Promise<number> {
+  return locator.evaluate((root) => {
+    const pick =
+      root.querySelector<HTMLElement>(
+        "button.timeline-link, a.timeline-link, .timeline-name-muted",
+      ) ?? root;
+    const range = document.createRange();
+    range.selectNodeContents(pick);
+    const rect = range.getBoundingClientRect();
+    return rect.width > 0 ? rect.x : pick.getBoundingClientRect().x;
+  });
+}
+
+async function expectEncounterNameColumnsAlignWithHeaders(
+  page: import("@playwright/test").Page,
+): Promise<void> {
+  const table = page.locator(".section-card--encounters .encounter-log-table");
+  const headerCells = table.locator("thead th");
+  const displayHeader = headerCells
+    .filter({ hasText: "表示名" })
+    .locator(".cell");
+  const worldHeader = headerCells
+    .filter({ hasText: "ワールド名" })
+    .locator(".cell");
+  const firstRow = table.locator("tbody tr").first();
+  const displayCell = firstRow.locator("td").nth(2).locator(".cell");
+  const worldCell = firstRow.locator("td").nth(3).locator(".cell");
+
+  const displayHeaderX = await textContentLeftX(displayHeader);
+  const displayBodyX = await textContentLeftX(displayCell);
+  expect(Math.abs(displayBodyX - displayHeaderX)).toBeLessThan(2);
+
+  const worldHeaderX = await textContentLeftX(worldHeader);
+  const worldBodyX = await textContentLeftX(worldCell);
+  expect(Math.abs(worldBodyX - worldHeaderX)).toBeLessThan(2);
+}
+
 async function expectEncounterToolbarMetrics(
   page: import("@playwright/test").Page,
 ): Promise<void> {
@@ -147,6 +184,7 @@ test.describe("Encounter log pagination screenshots", () => {
     });
     await expectEncounterLogFooterVisible(page, "全55件", { pager: true });
     await expectEncounterToolbarMetrics(page);
+    await expectEncounterNameColumnsAlignWithHeaders(page);
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(50);
     const scrollBox = await encounterCard
       .locator(".encounter-log-scroll")
@@ -266,6 +304,7 @@ test.describe("Encounter log pagination screenshots", () => {
     });
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(35);
     await expectEncounterLogFooterVisible(page, "全35件", { pager: false });
+    await expectEncounterNameColumnsAlignWithHeaders(page);
     await expectEncounterLogChromeVisible(page, "全35件", { pager: false });
     await expectLocatorHasNonTrivialBox(encounterCard);
     await expandEncounterScroll(page);

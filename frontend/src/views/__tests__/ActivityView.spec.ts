@@ -468,9 +468,6 @@ describe("ActivityView", () => {
     ];
     const { wrapper } = await mountActivity();
 
-    const slots = wrapper.findAll(".encounter-friend-mark-slot");
-    expect(slots).toHaveLength(3);
-
     const marks = wrapper.findAll('[data-testid="encounter-friend-mark"]');
     expect(marks).toHaveLength(1);
     expect(marks[0]!.attributes("aria-label")).toBe("フレンド");

@@ -133,20 +133,18 @@
                 >
                   <template #default="{ row }">
                     <div class="encounter-name-cell">
-                      <span class="encounter-friend-mark-slot">
-                        <VtIcon
-                          v-if="row.isListableFriend"
-                          size="compact"
-                          :decorative="false"
-                          class="encounter-friend-mark"
-                          data-testid="encounter-friend-mark"
-                          role="img"
-                          :title="t('activity.friendMark')"
-                          :aria-label="t('activity.friendMark')"
-                        >
-                          <UserFilled />
-                        </VtIcon>
-                      </span>
+                      <VtIcon
+                        v-if="row.isListableFriend"
+                        size="compact"
+                        :decorative="false"
+                        class="encounter-friend-mark"
+                        data-testid="encounter-friend-mark"
+                        role="img"
+                        :title="t('activity.friendMark')"
+                        :aria-label="t('activity.friendMark')"
+                      >
+                        <UserFilled />
+                      </VtIcon>
                       <VtButton
                         v-if="row.vrcUserId"
                         variant="primary"
@@ -875,12 +873,31 @@ onUnmounted(() => {
   box-sizing: border-box;
 }
 
+.encounter-date-range-wrap :deep(.el-range-editor.el-input__wrapper) {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 8px;
+  gap: 0;
+}
+
+.encounter-date-range-wrap :deep(.el-range__icon) {
+  float: none;
+  flex: 0 0 auto;
+  margin-inline-end: 8px;
+}
+
 .encounter-date-range-wrap :deep(.el-range-input) {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: none;
   text-align: start;
+  padding-inline: 4px;
 }
 
 .encounter-date-range-wrap :deep(.el-range-separator) {
   flex: 0 0 auto;
+  padding-inline: 8px;
 }
 
 .activity-refresh-tooltip-anchor {
@@ -928,6 +945,12 @@ onUnmounted(() => {
 
 .encounter-log-table :deep(.timeline-link.el-button > span) {
   justify-content: flex-start;
+  margin: 0;
+  padding: 0;
+}
+
+.encounter-name-cell :deep(.timeline-link.el-button) {
+  margin-inline-start: 0;
 }
 
 .retention-hint {
@@ -995,16 +1018,8 @@ onUnmounted(() => {
   min-width: 0;
 }
 
-.encounter-friend-mark-slot {
-  flex: 0 0 var(--icon-size-compact);
-  width: var(--icon-size-compact);
-  height: var(--icon-size-compact);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .encounter-friend-mark {
+  flex-shrink: 0;
   color: var(--color-text-secondary);
 }
 
