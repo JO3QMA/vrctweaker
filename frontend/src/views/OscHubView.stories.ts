@@ -109,6 +109,32 @@ export const TargetForwardError: Story = {
   ],
 };
 
+export const LanBindWarning: Story = {
+  decorators: [
+    withOscHubWails(
+      () =>
+        Promise.resolve({
+          running: false,
+          listenHost: "0.0.0.0",
+          listenPort: 9001,
+          listenAddress: "0.0.0.0:9001",
+          packetsReceived: 0,
+          packetsForwarded: 0,
+          targets: [],
+        }),
+      {
+        GetOscHubSettings: () =>
+          Promise.resolve({
+            listenHost: "0.0.0.0",
+            listenPort: 9001,
+            autoStart: false,
+            targets: [],
+          }),
+      },
+    ),
+  ],
+};
+
 export const PortInUseError: Story = {
   decorators: [
     withOscHubWails(

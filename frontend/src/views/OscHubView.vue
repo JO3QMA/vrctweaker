@@ -107,6 +107,14 @@
           />
         </el-form-item>
 
+        <VtAlert
+          v-if="showListenHostLanWarning"
+          variant="warning"
+          :title="t('oscHub.listenHostLanWarning')"
+          data-testid="osc-hub-listen-host-lan-warning"
+          class="osc-hub-alert"
+        />
+
         <div class="osc-hub-listen-fields">
           <el-form-item :label="t('oscHub.listenHost')" prop="listenHost">
             <el-input
@@ -278,6 +286,7 @@ import { showToast } from "../utils/showToast";
 import { oscHubErrorI18nKey } from "./oscHubErrors";
 import { integerRangeRule, requiredTrimmedRule } from "../utils/elFormRules";
 import { validateElForm } from "../utils/elFormValidate";
+import { oscHubHostIsLoopback, oscHubHostIsValid } from "../utils/oscHubHost";
 
 const { t, te } = useI18n();
 
@@ -310,6 +319,17 @@ const listenPreview = computed(
   () => `${draft.listenHost || "127.0.0.1"}:${draft.listenPort || 9001}`,
 );
 
+const showListenHostLanWarning = computed(() => {
+  if (status.value.running) {
+    return false;
+  }
+  const host = draft.listenHost ?? "";
+  if (!oscHubHostIsValid(host)) {
+    return false;
+  }
+  return !oscHubHostIsLoopback(host);
+});
+
 const displayRuntimeError = computed(() => {
   if (runtimeError.value) return runtimeError.value;
   const backend = status.value.lastError?.trim();
@@ -335,13 +355,45 @@ const statusBadgeText = computed(() => {
   return `${marker}${label}`;
 });
 
-const formRules = computed<FormRules>(() => ({
-  listenHost: [requiredTrimmedRule(t)],
-  listenPort: [integerRangeRule(1, 65535, t)],
-}));
+const formRules = computed<FormRules>(() => {
+  const hostRule = {
+    validator: (
+      _rule: unknown,
+      value: unknown,
+      callback: (err?: Error) => void,
+    ) => {
+      if (oscHubHostIsValid(String(value ?? ""))) {
+        callback();
+        return;
+      }
+      callback(new Error(t("oscHub.errors.invalidHost")));
+    },
+    trigger: "blur",
+  };
+  return {
+    listenHost: [requiredTrimmedRule(t), hostRule],
+    listenPort: [integerRangeRule(1, 65535, t)],
+  };
+});
 
 const targetNameRules = [requiredTrimmedRule(t)];
-const targetHostRules = [requiredTrimmedRule(t)];
+const targetHostRules = computed(() => {
+  const hostRule = {
+    validator: (
+      _rule: unknown,
+      value: unknown,
+      callback: (err?: Error) => void,
+    ) => {
+      if (oscHubHostIsValid(String(value ?? ""))) {
+        callback();
+        return;
+      }
+      callback(new Error(t("oscHub.errors.invalidHost")));
+    },
+    trigger: "blur",
+  };
+  return [requiredTrimmedRule(t), hostRule];
+});
 const targetPortRules = [integerRangeRule(1, 65535, t)];
 
 let loadGen = 0;

@@ -539,6 +539,7 @@
     "saveSuccess": "OSC hub settings saved",
     "autoStart": "Start automatically when the app launches",
     "listenHost": "Listen host",
+    "listenHostLanWarning": "Listening on a non-loopback address opens an unauthenticated UDP port. Packets from devices on your LAN may be forwarded to targets. Use 127.0.0.1 unless you intend to expose the hub.",
     "listenPort": "Listen port",
     "targetsHeader": "Forward targets",
     "targetsHelp": "Point VRChat OSC output to the listen address above. Enabled targets receive identical UDP packets, including bundles.",
@@ -553,7 +554,7 @@
     "noTargets": "No forward targets configured.",
     "errors": {
       "portInUse": "Could not bind the listen port. Another app may already be using it.",
-      "invalidHost": "Enter a valid host name or IP address.",
+      "invalidHost": "Enter a valid IP address (e.g. 127.0.0.1).",
       "invalidPort": "Enter a port between 1 and 65535.",
       "loopTarget": "A forward target cannot use the same host and port as the listen address.",
       "alreadyRunning": "The OSC hub is already running.",

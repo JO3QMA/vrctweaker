@@ -119,6 +119,22 @@ describe("OscHubView", () => {
     expect(badge.classes()).toContain("vt-tag--neutral");
   });
 
+  it("shows LAN bind warning for non-loopback listen host", async () => {
+    mockGetOscHubSettings.mockResolvedValue({
+      listenHost: "0.0.0.0",
+      listenPort: 9001,
+      autoStart: false,
+      targets: [],
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    const warning = wrapper.get(
+      '[data-testid="osc-hub-listen-host-lan-warning"]',
+    );
+    expect(warning.text()).toMatch(/loopback|127\.0\.0\.1/i);
+  });
+
   it("disables save while the hub is running", async () => {
     mockGetOscHubStatus.mockResolvedValue({
       running: true,
