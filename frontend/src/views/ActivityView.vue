@@ -179,9 +179,8 @@
               </el-table>
             </div>
             <div
-              v-if="encounterTotal > ENCOUNTER_PAGE_SIZE"
-              class="encounter-log-pagination"
-              data-testid="encounter-log-pagination"
+              class="encounter-log-footer encounter-log-pagination"
+              data-testid="encounter-log-footer"
             >
               <span
                 class="encounter-log-pagination-total"
@@ -189,11 +188,12 @@
                 >全{{ encounterTotal }}件</span
               >
               <el-pagination
+                v-if="encounterTotal > ENCOUNTER_PAGE_SIZE"
+                data-testid="encounter-log-pager"
                 :current-page="encounterPage"
                 :page-size="ENCOUNTER_PAGE_SIZE"
                 :total="encounterTotal"
                 layout="prev, pager, next"
-                :hide-on-single-page="true"
                 @current-change="onEncounterPageChange"
               />
             </div>
@@ -956,13 +956,15 @@ onUnmounted(() => {
   color: var(--color-text-secondary);
 }
 
-.encounter-log-pagination {
+.encounter-log-footer {
   flex-shrink: 0;
   margin-top: var(--space-action-group);
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-action-group);
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .encounter-log-pagination-total {

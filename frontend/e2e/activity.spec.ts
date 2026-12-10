@@ -34,6 +34,10 @@ test.describe("Activity", () => {
         .first(),
     ).toBeVisible();
     await expect(encounterTable.locator(".el-table__row")).toHaveCount(3);
+    await expect(page.getByTestId("encounter-log-pagination-total")).toHaveText(
+      "全3件",
+    );
+    await expect(page.getByTestId("encounter-log-pager")).toHaveCount(0);
     const firstRowBox = await encounterTable
       .locator(".el-table__row")
       .first()

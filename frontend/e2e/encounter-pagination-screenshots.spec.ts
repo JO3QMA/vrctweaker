@@ -21,16 +21,59 @@ async function expectLocatorHasNonTrivialBox(locator: Locator): Promise<void> {
   expect(box!.height).toBeGreaterThan(24);
 }
 
+async function expectEncounterLogFooterVisible(
+  page: import("@playwright/test").Page,
+  totalLabel: string,
+  options?: { pager?: boolean },
+): Promise<void> {
+  const footer = page.getByTestId("encounter-log-footer");
+  await expect(footer).toBeVisible();
+  const footerBox = await footer.boundingBox();
+  expect(footerBox).toBeTruthy();
+  expect(footerBox!.width).toBeGreaterThan(48);
+  expect(footerBox!.height).toBeGreaterThan(12);
+  await expect(page.getByTestId("encounter-log-pagination-total")).toHaveText(
+    totalLabel,
+  );
+  const pager = page.getByTestId("encounter-log-pager");
+  if (options?.pager) {
+    await expect(pager).toBeVisible();
+    await expectLocatorHasNonTrivialBox(pager);
+  } else {
+    await expect(pager).toHaveCount(0);
+  }
+}
+
 async function expectEncounterLogChromeVisible(
   page: import("@playwright/test").Page,
+  totalLabel: string,
+  options?: { pager?: boolean },
 ): Promise<void> {
   const encounterCard = page.locator(".section-card--encounters");
   const firstRow = encounterCard.locator(".el-table__row").first();
   await expectLocatorHasNonTrivialBox(firstRow);
-  const pagination = page.getByTestId("encounter-log-pagination");
-  if ((await pagination.count()) > 0) {
-    await expectLocatorHasNonTrivialBox(pagination);
-  }
+  await expectEncounterLogFooterVisible(page, totalLabel, options);
+  const footerBox = await page
+    .getByTestId("encounter-log-footer")
+    .boundingBox();
+  const cardBox = await encounterCard.boundingBox();
+  expect(footerBox && cardBox).toBeTruthy();
+  expect(footerBox!.y + footerBox!.height).toBeLessThanOrEqual(
+    cardBox!.y + cardBox!.height + 2,
+  );
+}
+
+async function expectPlaytimeChartFillsCard(
+  playtimeCard: Locator,
+): Promise<void> {
+  const body = playtimeCard.locator(".playtime-panel-body");
+  const canvas = playtimeCard.locator("canvas");
+  await expect(canvas).toBeVisible();
+  const bodyBox = await body.boundingBox();
+  const canvasBox = await canvas.boundingBox();
+  expect(bodyBox && canvasBox).toBeTruthy();
+  expect(canvasBox!.height).toBeGreaterThanOrEqual(240);
+  expect(canvasBox!.height / bodyBox!.height).toBeGreaterThan(0.55);
 }
 
 async function expandEncounterScroll(page: import("@playwright/test").Page) {
@@ -84,16 +127,13 @@ test.describe("Encounter log pagination screenshots", () => {
     await expect(encounterCard.getByText("読み込み中")).toBeHidden({
       timeout: 15_000,
     });
-    await expect(page.getByTestId("encounter-log-pagination")).toBeVisible();
-    await expect(page.getByTestId("encounter-log-pagination-total")).toHaveText(
-      "全55件",
-    );
+    await expectEncounterLogFooterVisible(page, "全55件", { pager: true });
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(50);
     const scrollBox = await encounterCard
       .locator(".encounter-log-scroll")
       .boundingBox();
     const paginationBox = await page
-      .getByTestId("encounter-log-pagination")
+      .getByTestId("encounter-log-footer")
       .boundingBox();
     expect(scrollBox && paginationBox).toBeTruthy();
     if (scrollBox && paginationBox) {
@@ -101,7 +141,7 @@ test.describe("Encounter log pagination screenshots", () => {
         scrollBox.y + scrollBox.height - 2,
       );
     }
-    await expectEncounterLogChromeVisible(page);
+    await expectEncounterLogChromeVisible(page, "全55件", { pager: true });
     await expectLocatorHasNonTrivialBox(encounterCard);
     await expandEncounterScroll(page);
     await page.screenshot({
@@ -119,14 +159,14 @@ test.describe("Encounter log pagination screenshots", () => {
       timeout: 15_000,
     });
     await expect(
-      page.getByTestId("encounter-log-pagination").getByRole("listitem", {
+      page.getByTestId("encounter-log-pager").getByRole("listitem", {
         name: "page 2",
       }),
     ).toHaveClass(/is-active/);
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(5, {
       timeout: 15_000,
     });
-    await expectEncounterLogChromeVisible(page);
+    await expectEncounterLogChromeVisible(page, "全55件", { pager: true });
     await expectLocatorHasNonTrivialBox(encounterCard);
     await expandEncounterScroll(page);
     await page.screenshot({
@@ -151,7 +191,7 @@ test.describe("Encounter log pagination screenshots", () => {
     });
     await expect(playtimeCard.locator("canvas")).toBeVisible();
     await expect(playtimeCard.getByText("直近14日のプレイ時間")).toBeVisible();
-    await expectLocatorHasNonTrivialBox(playtimeCard.locator("canvas"));
+    await expectPlaytimeChartFillsCard(playtimeCard);
     await expectLocatorHasNonTrivialBox(playtimeCard);
     await expandEncounterScroll(page);
     await page.screenshot({
@@ -198,9 +238,8 @@ test.describe("Encounter log pagination screenshots", () => {
       timeout: 15_000,
     });
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(35);
-    await expect(page.getByTestId("encounter-log-pagination")).toHaveCount(0);
-    await expect(encounterCard).not.toContainText("全55件");
-    await expectEncounterLogChromeVisible(page);
+    await expectEncounterLogFooterVisible(page, "全35件", { pager: false });
+    await expectEncounterLogChromeVisible(page, "全35件", { pager: false });
     await expectLocatorHasNonTrivialBox(encounterCard);
     await expandEncounterScroll(page);
     await page.screenshot({
@@ -217,9 +256,9 @@ test.describe("Encounter log pagination screenshots", () => {
     await expect(encounterCard.getByText("読み込み中")).toBeHidden({
       timeout: 15_000,
     });
-    await expect(page.getByTestId("encounter-log-pagination")).toHaveCount(0);
+    await expectEncounterLogFooterVisible(page, "全3件", { pager: false });
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(3);
-    await expectEncounterLogChromeVisible(page);
+    await expectEncounterLogChromeVisible(page, "全3件", { pager: false });
     await expectLocatorHasNonTrivialBox(encounterCard);
     await expandEncounterScroll(page);
     await page.screenshot({
