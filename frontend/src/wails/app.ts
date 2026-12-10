@@ -899,4 +899,12 @@ export const App = {
   startOscHub: bindGo((a) => a.StartOscHub(), undefined),
   stopOscHub: bindGo((a) => a.StopOscHub(), undefined),
   getOscHubStatus: bindGo((a) => a.GetOscHubStatus(), EMPTY_OSC_HUB_STATUS),
+  oscHubHostIsValid: bindGo(
+    (a, host: string) => a.OscHubHostIsValid(host),
+    false,
+  ),
+  oscHubHostIsLoopback: bindGo(
+    (a, host: string) => a.OscHubHostIsLoopback(host),
+    false,
+  ),
 };

@@ -95,8 +95,11 @@ func TestOscHubUseCase_validate_rejectsNewlinesInHost(t *testing.T) {
 	ctx := context.Background()
 
 	err := uc.SetSettings(ctx, OscHubSettings{
-		ListenHost: "127.0.0.1\n",
+		ListenHost: "127.0.0.1",
 		ListenPort: 9001,
+		Targets: []OscHubTarget{
+			{Name: "app\n", Host: "127.0.0.1", Port: 9002, Enabled: true},
+		},
 	})
 	if !errors.Is(err, ErrOscHubInvalidHost) {
 		t.Fatalf("want ErrOscHubInvalidHost, got %v", err)

@@ -10,14 +10,21 @@ func TestParseOscHubHostIP(t *testing.T) {
 		loopback bool
 	}{
 		{"127.0.0.1", true, true},
+		{"127.1.2.3", true, true},
 		{"localhost", true, true},
 		{"::1", true, true},
+		{"0:0:0:0:0:0:0:1", true, true},
+		{"::ffff:127.0.0.1", true, true},
 		{"0.0.0.0", true, false},
+		{"::", true, false},
 		{"192.168.0.10", true, false},
+		{"fe80::1", true, false},
 		{"", false, false},
 		{" bad", false, false},
 		{"example.com", false, false},
 		{"127.0.0.1\n", false, false},
+		{"::::", false, false},
+		{"12345::1", false, false},
 	}
 	for _, tc := range cases {
 		ip, err := parseOscHubHostIP(tc.host)
@@ -36,12 +43,32 @@ func TestParseOscHubHostIP(t *testing.T) {
 	}
 }
 
+func TestOscHubHostIsValid(t *testing.T) {
+	t.Parallel()
+	if !OscHubHostIsValid("::1") || OscHubHostIsValid("not-ip") {
+		t.Fatal("OscHubHostIsValid mismatch")
+	}
+}
+
 func TestOscHubHostIsLoopback(t *testing.T) {
 	t.Parallel()
-	if !OscHubHostIsLoopback("127.0.0.1") || !OscHubHostIsLoopback("localhost") {
-		t.Fatal("expected loopback")
+	loopback := []string{
+		"127.0.0.1",
+		"127.1.2.3",
+		"localhost",
+		"::1",
+		"0:0:0:0:0:0:0:1",
+		"::ffff:127.0.0.1",
 	}
-	if OscHubHostIsLoopback("0.0.0.0") || OscHubHostIsLoopback("not-an-ip") {
-		t.Fatal("expected non-loopback or invalid")
+	for _, host := range loopback {
+		if !OscHubHostIsLoopback(host) {
+			t.Fatalf("%q should be loopback", host)
+		}
+	}
+	nonLoopback := []string{"0.0.0.0", "::", "192.168.1.5", "fe80::1", "not-an-ip"}
+	for _, host := range nonLoopback {
+		if OscHubHostIsLoopback(host) {
+			t.Fatalf("%q should not be loopback", host)
+		}
 	}
 }
