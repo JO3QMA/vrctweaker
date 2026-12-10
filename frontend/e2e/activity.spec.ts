@@ -34,6 +34,13 @@ test.describe("Activity", () => {
         .first(),
     ).toBeVisible();
     await expect(encounterTable.locator(".el-table__row")).toHaveCount(3);
+    const firstRowBox = await encounterTable
+      .locator(".el-table__row")
+      .first()
+      .boundingBox();
+    expect(firstRowBox?.height ?? 0).toBeGreaterThan(20);
+    const encounterCardBox = await encounterCard.boundingBox();
+    expect(encounterCardBox?.height ?? 0).toBeGreaterThan(120);
   });
 
   test("filters encounters by display name and refresh works", async ({

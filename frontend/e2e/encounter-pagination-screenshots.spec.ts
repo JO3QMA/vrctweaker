@@ -1,5 +1,37 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 import { getMockWailsInitScript } from "./fixtures/mock-wails";
+
+const SCREENSHOT_PATHS = [
+  "/opt/cursor/artifacts/encounter-log-page1-ja.png",
+  "/opt/cursor/artifacts/encounter-log-page2-ja.png",
+  "/opt/cursor/artifacts/encounter-log-no-pagination-ja.png",
+  "/opt/cursor/artifacts/encounter-log-date-filter-ja.png",
+  "/opt/cursor/artifacts/activity-playtime-tab-ja.png",
+  "/opt/cursor/artifacts/activity-playtime-empty-ja.png",
+] as const;
+
+async function expectLocatorHasNonTrivialBox(locator: Locator): Promise<void> {
+  await expect(locator).toBeVisible();
+  const box = await locator.boundingBox();
+  expect(box).toBeTruthy();
+  expect(box!.width).toBeGreaterThan(40);
+  expect(box!.height).toBeGreaterThan(24);
+}
+
+async function expectEncounterLogChromeVisible(
+  page: import("@playwright/test").Page,
+): Promise<void> {
+  const encounterCard = page.locator(".section-card--encounters");
+  const firstRow = encounterCard.locator(".el-table__row").first();
+  await expectLocatorHasNonTrivialBox(firstRow);
+  const pagination = page.getByTestId("encounter-log-pagination");
+  if ((await pagination.count()) > 0) {
+    await expectLocatorHasNonTrivialBox(pagination);
+  }
+}
 
 async function expandEncounterScroll(page: import("@playwright/test").Page) {
   await page.evaluate(() => {
@@ -36,6 +68,8 @@ async function expandEncounterScroll(page: import("@playwright/test").Page) {
 }
 
 test.describe("Encounter log pagination screenshots", () => {
+  test.describe.configure({ mode: "serial" });
+
   test.use({
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
@@ -67,6 +101,8 @@ test.describe("Encounter log pagination screenshots", () => {
         scrollBox.y + scrollBox.height - 2,
       );
     }
+    await expectEncounterLogChromeVisible(page);
+    await expectLocatorHasNonTrivialBox(encounterCard);
     await expandEncounterScroll(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/encounter-log-page1-ja.png",
@@ -90,6 +126,8 @@ test.describe("Encounter log pagination screenshots", () => {
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(5, {
       timeout: 15_000,
     });
+    await expectEncounterLogChromeVisible(page);
+    await expectLocatorHasNonTrivialBox(encounterCard);
     await expandEncounterScroll(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/encounter-log-page2-ja.png",
@@ -113,6 +151,8 @@ test.describe("Encounter log pagination screenshots", () => {
     });
     await expect(playtimeCard.locator("canvas")).toBeVisible();
     await expect(playtimeCard.getByText("直近14日のプレイ時間")).toBeVisible();
+    await expectLocatorHasNonTrivialBox(playtimeCard.locator("canvas"));
+    await expectLocatorHasNonTrivialBox(playtimeCard);
     await expandEncounterScroll(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/activity-playtime-tab-ja.png",
@@ -138,6 +178,10 @@ test.describe("Encounter log pagination screenshots", () => {
     await expect(
       playtimeCard.getByText("直近14日のプレイ記録はありません"),
     ).toBeVisible();
+    await expectLocatorHasNonTrivialBox(
+      page.getByTestId("activity-playtime-empty"),
+    );
+    await expectLocatorHasNonTrivialBox(playtimeCard);
     await expandEncounterScroll(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/activity-playtime-empty-ja.png",
@@ -156,6 +200,8 @@ test.describe("Encounter log pagination screenshots", () => {
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(35);
     await expect(page.getByTestId("encounter-log-pagination")).toHaveCount(0);
     await expect(encounterCard).not.toContainText("全55件");
+    await expectEncounterLogChromeVisible(page);
+    await expectLocatorHasNonTrivialBox(encounterCard);
     await expandEncounterScroll(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/encounter-log-date-filter-ja.png",
@@ -173,11 +219,20 @@ test.describe("Encounter log pagination screenshots", () => {
     });
     await expect(page.getByTestId("encounter-log-pagination")).toHaveCount(0);
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(3);
+    await expectEncounterLogChromeVisible(page);
+    await expectLocatorHasNonTrivialBox(encounterCard);
     await expandEncounterScroll(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/encounter-log-no-pagination-ja.png",
       fullPage: true,
       animations: "disabled",
     });
+  });
+
+  test("screenshot artifacts are distinct PNGs", () => {
+    const digests = SCREENSHOT_PATHS.map((path) =>
+      createHash("md5").update(readFileSync(path)).digest("hex"),
+    );
+    expect(new Set(digests).size).toBe(SCREENSHOT_PATHS.length);
   });
 });

@@ -275,6 +275,8 @@ import {
 const PLAYTIME_CHART_MAX_DAYS = 14;
 const ACTIVITY_ENCOUNTERS_CHANGED_DEBOUNCE_MS = 400;
 const ENCOUNTER_PAGE_SIZE = 50;
+/** el-table :height 用。flex 計測が 0 になる瞬間の下限（ResizeObserver フォールバック） */
+const ENCOUNTER_LOG_SCROLL_MIN_HEIGHT_PX = 300;
 
 const route = useRoute();
 const router = useRouter();
@@ -324,6 +326,7 @@ const encounterPage = ref(1);
 const encounterLogScrollRef = ref<HTMLElement | null>(null);
 const encounterTableHeight = ref<number | undefined>(undefined);
 let encounterLogScrollResizeObserver: ResizeObserver | undefined;
+let encounterTableHeightRetryHandle: number | undefined;
 const encountersLoading = ref(false);
 const displayNameFilter = ref("");
 const encounterDateRange = ref<[string, string] | null>(null);
@@ -465,6 +468,9 @@ function onActivityTabChange(name: string | number): void {
     delete nextQuery.tab;
   }
   router.replace({ query: nextQuery });
+  if (panel === "encounters") {
+    void nextTick().then(() => observeEncounterLogScroll());
+  }
 }
 
 function scrollEncounterLogToTop(): void {
@@ -474,14 +480,27 @@ function scrollEncounterLogToTop(): void {
   }
 }
 
+function scheduleEncounterTableHeightRetry(): void {
+  if (encounterTableHeightRetryHandle !== undefined) return;
+  encounterTableHeightRetryHandle = requestAnimationFrame(() => {
+    encounterTableHeightRetryHandle = undefined;
+    void nextTick().then(() => syncEncounterTableHeight());
+  });
+}
+
 function syncEncounterTableHeight(): void {
   const el = encounterLogScrollRef.value;
   if (!el) {
     encounterTableHeight.value = undefined;
     return;
   }
-  const next = el.clientHeight;
-  encounterTableHeight.value = next > 0 ? next : undefined;
+  const measured = el.clientHeight;
+  if (measured < ENCOUNTER_LOG_SCROLL_MIN_HEIGHT_PX) {
+    encounterTableHeight.value = ENCOUNTER_LOG_SCROLL_MIN_HEIGHT_PX;
+    scheduleEncounterTableHeightRetry();
+    return;
+  }
+  encounterTableHeight.value = measured;
 }
 
 function observeEncounterLogScroll(): void {
@@ -645,6 +664,10 @@ watch(
 );
 
 onUnmounted(() => {
+  if (encounterTableHeightRetryHandle !== undefined) {
+    cancelAnimationFrame(encounterTableHeightRetryHandle);
+    encounterTableHeightRetryHandle = undefined;
+  }
   encounterLogScrollResizeObserver?.disconnect();
   if (encountersChangedDebounceTimer !== null) {
     clearTimeout(encountersChangedDebounceTimer);
@@ -681,8 +704,10 @@ onUnmounted(() => {
   flex: 1 1 0;
   min-height: 0;
   min-width: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .activity-view-tabs :deep(.el-tabs__header) {
@@ -716,10 +741,24 @@ onUnmounted(() => {
   flex: 1 1 0;
   min-height: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .activity-view-tabs :deep(.el-tab-pane) {
-  height: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.activity-view-tabs :deep(.el-tab-pane) > .activity-panel {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
 }
 
 .activity-panel {
@@ -756,10 +795,11 @@ onUnmounted(() => {
 
 .playtime-panel-body {
   flex: 1 1 0;
-  min-height: 0;
+  min-height: 240px;
   display: flex;
   flex-direction: column;
   width: 100%;
+  overflow: hidden;
 }
 
 .section-card--playtime :deep(.el-card__body) > * {
@@ -854,8 +894,7 @@ onUnmounted(() => {
 /* セクションカードの残り高さに合わせてスクロール（親チェーンに flex + min-height:0 あり） */
 .encounter-log-scroll {
   flex: 1 1 0;
-  height: 0;
-  min-height: 0;
+  min-height: 300px;
   overflow: hidden;
   width: 100%;
   box-sizing: border-box;
