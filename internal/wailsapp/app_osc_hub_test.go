@@ -38,3 +38,16 @@ func TestOscHubSettings_JSON_roundtrip(t *testing.T) {
 		t.Fatalf("unexpected %+v", out)
 	}
 }
+
+func TestOscHubHostBindings_matchUsecase(t *testing.T) {
+	app := &App{}
+	if !app.OscHubHostIsValid("127.0.0.1") || app.OscHubHostIsValid("bad.example") {
+		t.Fatal("OscHubHostIsValid")
+	}
+	if !app.OscHubHostIsLoopback("::ffff:127.0.0.1") {
+		t.Fatal("expected mapped loopback")
+	}
+	if app.OscHubHostIsLoopback("0.0.0.0") {
+		t.Fatal("expected non-loopback")
+	}
+}

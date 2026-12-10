@@ -47,6 +47,16 @@ func (a *App) StopOscHub() error {
 	return nil
 }
 
+// OscHubHostIsValid reports whether host is an acceptable OSC hub bind address.
+func (a *App) OscHubHostIsValid(host string) bool {
+	return usecase.OscHubHostIsValid(host)
+}
+
+// OscHubHostIsLoopback reports whether host binds only to the loopback interface.
+func (a *App) OscHubHostIsLoopback(host string) bool {
+	return usecase.OscHubHostIsLoopback(host)
+}
+
 // GetOscHubStatus returns current OSC hub runtime state.
 func (a *App) GetOscHubStatus() (usecase.OscHubStatus, error) {
 	if err := a.requireReady(); err != nil {

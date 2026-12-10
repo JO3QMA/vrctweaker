@@ -302,6 +302,8 @@ const en = {
     saveSuccess: "OSC hub settings saved",
     autoStart: "Start automatically when the app launches",
     listenHost: "Listen host",
+    listenHostLanWarning:
+      "Listening on a non-loopback address opens an unauthenticated UDP port. Packets from devices on your LAN may be forwarded to targets. Use 127.0.0.1 unless you intend to expose the hub.",
     listenPort: "Listen port",
     targetsHeader: "Forward targets",
     targetsHelp:
@@ -316,7 +318,7 @@ const en = {
     errors: {
       portInUse:
         "Could not bind the listen port. Another app may already be using it.",
-      invalidHost: "Enter a valid host name or IP address.",
+      invalidHost: "Enter a valid IP address (e.g. 127.0.0.1).",
       invalidPort: "Enter a port between 1 and 65535.",
       loopTarget:
         "A forward target cannot use the same host and port as the listen address.",
@@ -754,6 +756,8 @@ const ja = deepMerge(en, {
     saveSuccess: "OSCハブの設定を保存しました",
     autoStart: "アプリ起動時に自動で開始する",
     listenHost: "受信ホスト",
+    listenHostLanWarning:
+      "ループバック以外で待ち受けると、認証のないUDPポートが開きます。LAN上の端末から送られたパケットが転送先へ中継される可能性があります。意図がなければ127.0.0.1を使ってください。",
     listenPort: "受信ポート",
     targetsHeader: "転送先",
     targetsHelp:
@@ -768,7 +772,7 @@ const ja = deepMerge(en, {
     errors: {
       portInUse:
         "受信ポートを開けませんでした。他のアプリが使用中の可能性があります。",
-      invalidHost: "有効なホスト名またはIPアドレスを入力してください。",
+      invalidHost: "有効なIPアドレスを入力してください（例: 127.0.0.1）。",
       invalidPort: "1〜65535のポートを入力してください。",
       loopTarget: "転送先に待ち受けと同じホストとポートは指定できません。",
       alreadyRunning: "OSCハブはすでに稼働中です。",
