@@ -16,6 +16,8 @@ import {
   SEED_ACTIVITY_STATS,
   SEED_AUTOMATION_ITEMS,
   SEED_AUTOMATION_RUN_LOG,
+  buildPaginationTestEncounters,
+  ENCOUNTER_LOG_PAGE_SIZE,
   SEED_ENCOUNTERS,
   SEED_FRIEND_AVATAR_USAGE,
   SEED_FRIENDS,
@@ -28,6 +30,12 @@ import {
 } from "./seed-data";
 
 export interface MockWailsOptions {
+  /** true のとき遭遇ログを55件に増やす（ページネーション E2E / スクショ用） */
+  largeEncounters?: boolean;
+  /** true のとき GetActivityStats が要求範囲で非ゼロの日次プレイ時間を返す */
+  activityPlaytimeWithData?: boolean;
+  /** true のとき GetActivityStats が要求範囲ですべて0秒を返す（グラフ非表示用） */
+  activityPlaytimeEmpty?: boolean;
   /** true のとき IsLoggedIn / GetSelfProfile がログイン済みを返す */
   loggedIn?: boolean;
   /** true のとき起動時に AppUpdateDialog が開く */
@@ -55,12 +63,20 @@ export interface MockWailsOptions {
 
 /** ページ読み込み前に注入する window.go スタブの初期化スクリプトを返す（中身はブラウザでそのまま実行されるため TypeScript 構文不可） */
 export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
+  const encountersSeed = options.largeEncounters
+    ? buildPaginationTestEncounters()
+    : SEED_ENCOUNTERS;
   const loggedIn = options.loggedIn ?? false;
+  const activityPlaytimeWithData = options.activityPlaytimeWithData ?? false;
+  const activityPlaytimeEmpty = options.activityPlaytimeEmpty ?? false;
+  const activityPlaytimeWithDataJson = JSON.stringify(activityPlaytimeWithData);
+  const activityPlaytimeEmptyJson = JSON.stringify(activityPlaytimeEmpty);
   const startupAppUpdatePrompt = options.startupAppUpdatePrompt ?? false;
   const profilesJson = JSON.stringify(SEED_LAUNCH_PROFILES);
   const pathSettingsJson = JSON.stringify(SEED_PATH_SETTINGS);
   const screenshotsJson = JSON.stringify(SEED_SCREENSHOTS);
-  const encountersJson = JSON.stringify(SEED_ENCOUNTERS);
+  const encountersJson = JSON.stringify(encountersSeed);
+  const encounterPageSizeJson = JSON.stringify(ENCOUNTER_LOG_PAGE_SIZE);
   const friendAvatarUsageJson = JSON.stringify(SEED_FRIEND_AVATAR_USAGE);
   const friendsJson = JSON.stringify(SEED_FRIENDS);
   const activityStatsJson = JSON.stringify(SEED_ACTIVITY_STATS);
@@ -183,6 +199,7 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
       const pathSettings = ${pathSettingsJson};
       const screenshots = ${screenshotsJson};
       const encounters = ${encountersJson};
+      const encounterPageSize = ${encounterPageSizeJson};
       const friendAvatarUsage = ${friendAvatarUsageJson};
       const friends = ${friendsJson};
       const activityStats = ${activityStatsJson};
@@ -195,6 +212,8 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
       const resolveUserProfileSeed = ${resolveUserProfileSeedJson};
       const resolveSelfProfileSeed = ${resolveSelfProfileSeedJson};
       const loggedIn = ${loggedInJson};
+      const activityPlaytimeWithData = ${activityPlaytimeWithDataJson};
+      const activityPlaytimeEmpty = ${activityPlaytimeEmptyJson};
       const startupAppUpdatePrompt = ${startupAppUpdatePromptJson};
       const ytdlpMaintainStatus = ${ytdlpMaintainStatusJson};
       const serverStatus = ${serverStatusJson};
@@ -265,6 +284,82 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
 
       function encountersByWorldId(list, worldId) {
         return list.filter(function(e) { return e.worldId === worldId; });
+      }
+
+      function encounterStayOverlapsRange(joinedAt, leftAt, fromISO, toISO) {
+        if (!fromISO || !toISO) return true;
+        var rangeStart = new Date(String(fromISO).trim() + 'T00:00:00');
+        var rangeEnd = new Date(String(toISO).trim() + 'T23:59:59.999');
+        var joined = new Date(joinedAt);
+        if (isNaN(joined.getTime()) || joined > rangeEnd) return false;
+        var leftStr = String(leftAt || '').trim();
+        if (!leftStr) return true;
+        var left = new Date(leftStr);
+        if (isNaN(left.getTime())) return true;
+        return left >= rangeStart;
+      }
+
+      function buildPlaytimeStatsForRange(fromISO, toISO, withData) {
+        var from = String(fromISO || '').trim();
+        var to = String(toISO || '').trim();
+        if (!from || !to) return { dailyPlaySeconds: [], topWorlds: [] };
+        var cur = new Date(from + 'T12:00:00');
+        var end = new Date(to + 'T12:00:00');
+        if (isNaN(cur.getTime()) || isNaN(end.getTime()) || cur > end) {
+          return { dailyPlaySeconds: [], topWorlds: [] };
+        }
+        var daily = [];
+        var i = 0;
+        while (cur <= end) {
+          var y = cur.getFullYear();
+          var m = String(cur.getMonth() + 1).padStart(2, '0');
+          var d = String(cur.getDate()).padStart(2, '0');
+          daily.push({
+            date: y + '-' + m + '-' + d,
+            seconds: withData ? 3600 + i * 180 : 0,
+          });
+          cur.setDate(cur.getDate() + 1);
+          i += 1;
+        }
+        return {
+          dailyPlaySeconds: daily,
+          topWorlds: withData
+            ? [
+                {
+                  worldId: 'wrld_e2e_test',
+                  worldName: 'E2E Gallery World',
+                  seconds: 7200,
+                  sessions: 4,
+                },
+              ]
+            : [],
+        };
+      }
+
+      function paginateEncountersList(list, page, displayNameFilter, fromISO, toISO) {
+        var q = String(displayNameFilter || '').trim().toLowerCase();
+        var filtered = list;
+        if (q) {
+          filtered = list.filter(function(e) {
+            return String(e.displayName || '').toLowerCase().indexOf(q) >= 0;
+          });
+        }
+        if (fromISO && toISO) {
+          filtered = filtered.filter(function(e) {
+            return encounterStayOverlapsRange(
+              e.joinedAt,
+              e.leftAt,
+              fromISO,
+              toISO,
+            );
+          });
+        }
+        var pageNum = Math.max(1, Number(page) || 1);
+        var start = (pageNum - 1) * encounterPageSize;
+        return {
+          items: filtered.slice(start, start + encounterPageSize),
+          total: filtered.length,
+        };
       }
 
       function friendAvatarUsageByVrcUserId(list, vrcUserId) {
@@ -574,6 +669,16 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         IsGalleryScanning: () => Promise.resolve(false),
         ReindexScreenshotDir: () => Promise.resolve(0),
         Encounters: () => Promise.resolve(encounters),
+        EncountersPage: (page, displayNameFilter, fromISO, toISO) =>
+          Promise.resolve(
+            paginateEncountersList(
+              encounters,
+              page,
+              displayNameFilter,
+              fromISO,
+              toISO,
+            ),
+          ),
         VideoPlaybackHistory: () => Promise.resolve([]),
         OpenExternalURL: () => Promise.resolve(),
         EncountersByVRCUserID: (vrcUserId) =>
@@ -585,7 +690,19 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         EncountersByWorldID: (worldId) =>
           Promise.resolve(encountersByWorldId(encounters, worldId)),
         RotateEncounters: () => Promise.resolve(0),
-        GetActivityStats: (_fromISO, _toISO) => Promise.resolve(activityStats),
+        GetActivityStats: (fromISO, toISO) => {
+          if (activityPlaytimeWithData) {
+            return Promise.resolve(
+              buildPlaytimeStatsForRange(fromISO, toISO, true),
+            );
+          }
+          if (activityPlaytimeEmpty) {
+            return Promise.resolve(
+              buildPlaytimeStatsForRange(fromISO, toISO, false),
+            );
+          }
+          return Promise.resolve(activityStats);
+        },
         Friends: () => Promise.resolve(friends),
         ResolveUserProfileNavigation: (id) =>
           Promise.resolve(resolveUserProfileNavigation(id)),

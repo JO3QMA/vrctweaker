@@ -124,6 +124,10 @@ func (stubEncounterRepo) ListWithContext(context.Context, *activity.EncounterFil
 	return nil, nil
 }
 
+func (stubEncounterRepo) CountMatching(context.Context, *activity.EncounterFilter) (int, error) {
+	return 0, nil
+}
+
 func (stubEncounterRepo) Save(context.Context, *activity.UserEncounter) error { return nil }
 
 func (stubEncounterRepo) FindByVRCUserIDAndJoinedAt(context.Context, string, time.Time) (*activity.UserEncounter, error) {
@@ -305,11 +309,34 @@ func (m *memEncounterRepo) List(_ context.Context, _ *activity.EncounterFilter) 
 	return out, nil
 }
 
-func (m *memEncounterRepo) ListWithContext(_ context.Context, _ *activity.EncounterFilter) ([]*activity.EncounterWithContext, error) {
+func (m *memEncounterRepo) CountMatching(_ context.Context, _ *activity.EncounterFilter) (int, error) {
 	if m.contexts != nil {
-		return m.contexts, nil
+		return len(m.contexts), nil
 	}
-	return nil, nil
+	return len(m.encounters), nil
+}
+
+func (m *memEncounterRepo) ListWithContext(_ context.Context, filter *activity.EncounterFilter) ([]*activity.EncounterWithContext, error) {
+	var rows []*activity.EncounterWithContext
+	if m.contexts != nil {
+		rows = m.contexts
+	} else {
+		for _, e := range m.encounters {
+			rows = append(rows, &activity.EncounterWithContext{Encounter: e})
+		}
+	}
+	if filter != nil && filter.Limit > 0 {
+		start := filter.Offset
+		if start >= len(rows) {
+			return []*activity.EncounterWithContext{}, nil
+		}
+		end := start + filter.Limit
+		if end > len(rows) {
+			end = len(rows)
+		}
+		rows = rows[start:end]
+	}
+	return rows, nil
 }
 
 func (m *memEncounterRepo) Save(_ context.Context, e *activity.UserEncounter) error {
@@ -1042,6 +1069,31 @@ func TestActivityUseCase_ListEncountersWithContext_nilWorldRepo(t *testing.T) {
 	rows, err := uc.ListEncountersWithContext(context.Background(), nil)
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("rows = %+v err=%v", rows, err)
+	}
+}
+
+func TestActivityUseCase_ListEncountersWithContextPage_returnsTotalAndSlice(t *testing.T) {
+	ctx := context.Background()
+	contexts := make([]*activity.EncounterWithContext, 3)
+	for i := range contexts {
+		contexts[i] = &activity.EncounterWithContext{
+			Encounter: &activity.UserEncounter{ID: "e", VRCUserID: "u"},
+		}
+	}
+	enc := &memEncounterRepo{contexts: contexts}
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	rows, total, err := uc.ListEncountersWithContextPage(ctx, &activity.EncounterFilter{
+		Limit:  2,
+		Offset: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 3 {
+		t.Fatalf("total = %d, want 3", total)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("rows len = %d, want 2", len(rows))
 	}
 }
 

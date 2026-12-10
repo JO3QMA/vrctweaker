@@ -2,6 +2,7 @@ package activity
 
 import (
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -11,6 +12,19 @@ func StartOfLocalCalendarDay(t time.Time) time.Time {
 	lt := t.In(loc)
 	y, m, d := lt.Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, loc)
+}
+
+// ParseLocalDateISO parses YYYY-MM-DD as midnight on that local calendar day.
+func ParseLocalDateISO(dateISO string) (time.Time, error) {
+	dateISO = strings.TrimSpace(dateISO)
+	if dateISO == "" {
+		return time.Time{}, fmt.Errorf("empty date")
+	}
+	t, err := time.ParseInLocation("2006-01-02", dateISO, time.Local)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return StartOfLocalCalendarDay(t), nil
 }
 
 // LocalDateISO formats t's local calendar date as YYYY-MM-DD.

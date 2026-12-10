@@ -147,6 +147,30 @@ func (uc *ActivityUseCase) ListEncountersWithContext(ctx context.Context, filter
 	if err != nil {
 		return nil, err
 	}
+	return uc.enrichEncounterRows(ctx, rows)
+}
+
+// ListEncountersWithContextPage returns one page of encounters and the total matching count.
+func (uc *ActivityUseCase) ListEncountersWithContextPage(ctx context.Context, filter *activity.EncounterFilter) ([]*activity.EncounterWithContext, int, error) {
+	countFilter := filter
+	if filter != nil {
+		cp := *filter
+		cp.Limit = 0
+		cp.Offset = 0
+		countFilter = &cp
+	}
+	total, err := uc.encounterRepo.CountMatching(ctx, countFilter)
+	if err != nil {
+		return nil, 0, err
+	}
+	rows, err := uc.ListEncountersWithContext(ctx, filter)
+	if err != nil {
+		return nil, 0, err
+	}
+	return rows, total, nil
+}
+
+func (uc *ActivityUseCase) enrichEncounterRows(ctx context.Context, rows []*activity.EncounterWithContext) ([]*activity.EncounterWithContext, error) {
 	if uc.worldRepo == nil {
 		return rows, nil
 	}

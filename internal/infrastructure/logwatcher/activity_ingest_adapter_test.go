@@ -84,6 +84,10 @@ func (stubEncounterRepo) ListWithContext(context.Context, *activity.EncounterFil
 	return nil, nil
 }
 
+func (stubEncounterRepo) CountMatching(context.Context, *activity.EncounterFilter) (int, error) {
+	return 0, nil
+}
+
 func (stubEncounterRepo) Save(context.Context, *activity.UserEncounter) error { return nil }
 
 func (stubEncounterRepo) FindByVRCUserIDAndJoinedAt(context.Context, string, time.Time) (*activity.UserEncounter, error) {

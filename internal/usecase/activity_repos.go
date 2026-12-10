@@ -25,6 +25,7 @@ type playSessionRepo interface {
 type userEncounterRepo interface {
 	List(ctx context.Context, filter *activity.EncounterFilter) ([]*activity.UserEncounter, error)
 	ListWithContext(ctx context.Context, filter *activity.EncounterFilter) ([]*activity.EncounterWithContext, error)
+	CountMatching(ctx context.Context, filter *activity.EncounterFilter) (int, error)
 	Save(ctx context.Context, e *activity.UserEncounter) error
 	FindByVRCUserIDAndJoinedAt(ctx context.Context, vrcUserID string, joinedAt time.Time) (*activity.UserEncounter, error)
 	UpdateEncounter(ctx context.Context, e *activity.UserEncounter) error

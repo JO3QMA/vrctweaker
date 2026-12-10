@@ -36,6 +36,7 @@ export interface SeedEncounter {
   instanceId: string;
   joinedAt: string;
   leftAt: string;
+  isListableFriend?: boolean;
 }
 
 export interface SeedFriend {
@@ -173,6 +174,47 @@ export function friendAvatarUsageByVrcUserId(
   vrcUserId: string,
 ): SeedFriendAvatarUsage[] {
   return list.filter((row) => row.vrcUserId === vrcUserId);
+}
+
+export const ENCOUNTER_LOG_PAGE_SIZE = 50;
+
+export function paginateSeedEncounters(
+  list: SeedEncounter[],
+  page: number,
+  displayNameFilter: string,
+): { items: SeedEncounter[]; total: number } {
+  const q = displayNameFilter.trim().toLowerCase();
+  const filtered = q
+    ? list.filter((e) => e.displayName.toLowerCase().includes(q))
+    : list;
+  const start = (Math.max(1, page) - 1) * ENCOUNTER_LOG_PAGE_SIZE;
+  return {
+    items: filtered.slice(start, start + ENCOUNTER_LOG_PAGE_SIZE),
+    total: filtered.length,
+  };
+}
+
+/** E2E / スクショ用: ページネーション確認向けの遭遇ログ（55件） */
+export function buildPaginationTestEncounters(count = 55): SeedEncounter[] {
+  const rows: SeedEncounter[] = [];
+  for (let i = 0; i < count; i++) {
+    const month = i < 35 ? "06" : "07";
+    const day = String((i % 28) + 1).padStart(2, "0");
+    const hour = String(i % 24).padStart(2, "0");
+    rows.push({
+      id: `enc_page_${i}`,
+      vrcUserId: i % 3 === 0 ? E2E_TEST_USER_ID : `usr_page_${i}`,
+      displayName:
+        i % 3 === 0 ? E2E_TEST_USER_DISPLAY_NAME : `E2E PageUser ${i}`,
+      worldId: E2E_WORLD_ID,
+      worldDisplayName: "E2E Gallery World",
+      instanceId: E2E_ENCOUNTER_INSTANCE_KEY,
+      joinedAt: `2025-${month}-${day}T${hour}:15:00Z`,
+      leftAt: `2025-${month}-${day}T${hour}:45:00Z`,
+      isListableFriend: i % 4 === 0,
+    });
+  }
+  return rows;
 }
 
 export const SEED_ENCOUNTERS: SeedEncounter[] = [

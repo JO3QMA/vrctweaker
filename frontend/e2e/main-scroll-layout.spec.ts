@@ -19,8 +19,7 @@ for (const route of ROUTES_FOR_LAYOUT) {
       await expect(page.locator("h1").first()).toBeVisible({ timeout: 20_000 });
 
       if (route.name === "activity") {
-        const encounterCard = page.locator(".section-card--encounters");
-        await expect(encounterCard.getByText("遭遇ログ")).toBeVisible({
+        await expect(page.getByTestId("activity-tab-encounters")).toBeVisible({
           timeout: 15_000,
         });
       }

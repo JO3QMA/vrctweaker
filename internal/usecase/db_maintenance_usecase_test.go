@@ -25,6 +25,10 @@ func (m *maintEncounterRepo) ListWithContext(context.Context, *activity.Encounte
 	return nil, nil
 }
 
+func (m *maintEncounterRepo) CountMatching(context.Context, *activity.EncounterFilter) (int, error) {
+	return 0, nil
+}
+
 func (m *maintEncounterRepo) Save(context.Context, *activity.UserEncounter) error { return nil }
 
 func (m *maintEncounterRepo) FindByVRCUserIDAndJoinedAt(context.Context, string, time.Time) (*activity.UserEncounter, error) {

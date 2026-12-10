@@ -5,6 +5,21 @@ import (
 	"time"
 )
 
+func TestParseLocalDateISO(t *testing.T) {
+	got, err := ParseLocalDateISO("2024-06-15")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := StartOfLocalCalendarDay(time.Date(2024, 6, 15, 18, 30, 0, 0, time.Local))
+	if !got.Equal(want) {
+		t.Fatalf("ParseLocalDateISO = %v, want %v", got, want)
+	}
+	_, err = ParseLocalDateISO("not-a-date")
+	if err == nil {
+		t.Fatal("expected error for invalid date")
+	}
+}
+
 func TestEndOfLocalCalendarDay(t *testing.T) {
 	tm := time.Date(2024, 3, 19, 10, 30, 45, 123456789, time.Local)
 	got := EndOfLocalCalendarDay(tm)
