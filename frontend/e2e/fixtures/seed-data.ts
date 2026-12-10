@@ -36,6 +36,7 @@ export interface SeedEncounter {
   instanceId: string;
   joinedAt: string;
   leftAt: string;
+  isListableFriend?: boolean;
 }
 
 export interface SeedFriend {
@@ -210,6 +211,7 @@ export function buildPaginationTestEncounters(count = 55): SeedEncounter[] {
       instanceId: E2E_ENCOUNTER_INSTANCE_KEY,
       joinedAt: `2025-${month}-${day}T${hour}:15:00Z`,
       leftAt: `2025-${month}-${day}T${hour}:45:00Z`,
+      isListableFriend: i % 4 === 0,
     });
   }
   return rows;

@@ -133,18 +133,6 @@
                 >
                   <template #default="{ row }">
                     <div class="encounter-name-cell">
-                      <VtIcon
-                        v-if="row.isListableFriend"
-                        size="compact"
-                        :decorative="false"
-                        class="encounter-friend-mark"
-                        data-testid="encounter-friend-mark"
-                        role="img"
-                        :title="t('activity.friendMark')"
-                        :aria-label="t('activity.friendMark')"
-                      >
-                        <UserFilled />
-                      </VtIcon>
                       <VtButton
                         v-if="row.vrcUserId"
                         variant="primary"
@@ -157,6 +145,18 @@
                       <span v-else class="timeline-name-muted">{{
                         row.displayName
                       }}</span>
+                      <VtIcon
+                        v-if="row.isListableFriend"
+                        size="compact"
+                        :decorative="false"
+                        class="encounter-friend-mark"
+                        data-testid="encounter-friend-mark"
+                        role="img"
+                        :title="t('activity.friendMark')"
+                        :aria-label="t('activity.friendMark')"
+                      >
+                        <UserFilled />
+                      </VtIcon>
                     </div>
                   </template>
                 </el-table-column>
@@ -1009,12 +1009,18 @@ onUnmounted(() => {
 }
 
 .encounter-name-cell {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: flex-start;
   gap: var(--space-inline-tight);
   width: 100%;
   max-width: 100%;
+  min-width: 0;
+}
+
+.encounter-name-cell .timeline-link,
+.encounter-name-cell .timeline-name-muted {
+  flex: 1 1 auto;
   min-width: 0;
 }
 

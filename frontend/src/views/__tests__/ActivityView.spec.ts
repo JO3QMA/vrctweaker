@@ -472,6 +472,16 @@ describe("ActivityView", () => {
     expect(marks).toHaveLength(1);
     expect(marks[0]!.attributes("aria-label")).toBe("フレンド");
     expect(marks[0]!.attributes("title")).toBe("フレンド");
+
+    const friendCell = wrapper
+      .findAll(".encounter-name-cell")
+      .find((c) => c.find('[data-testid="encounter-friend-mark"]').exists());
+    expect(friendCell).toBeDefined();
+    const linkEl = friendCell!.find(".timeline-link").element;
+    const markEl = marks[0]!.element;
+    expect(linkEl.compareDocumentPosition(markEl)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it("loads encounters, stats, and retention days on mount", async () => {
