@@ -76,6 +76,34 @@ async function textContentLeftX(locator: Locator): Promise<number> {
   });
 }
 
+async function textContentRightX(locator: Locator): Promise<number> {
+  return locator.evaluate((root) => {
+    const pick =
+      root.querySelector<HTMLElement>(
+        "button.timeline-link, a.timeline-link, .timeline-name-muted",
+      ) ?? root;
+    const range = document.createRange();
+    range.selectNodeContents(pick);
+    const rect = range.getBoundingClientRect();
+    return rect.width > 0 ? rect.right : pick.getBoundingClientRect().right;
+  });
+}
+
+async function expectFriendNameMarkGap(
+  page: import("@playwright/test").Page,
+  row: Locator,
+): Promise<void> {
+  const displayCell = row.locator("td").nth(2).locator(".cell");
+  const mark = row.locator('[data-testid="encounter-friend-mark"]');
+  await expect(mark).toBeVisible();
+  const nameRight = await textContentRightX(displayCell);
+  const markBox = await mark.boundingBox();
+  expect(markBox).toBeTruthy();
+  const gap = markBox!.x - nameRight;
+  expect(gap).toBeGreaterThanOrEqual(2);
+  expect(gap).toBeLessThanOrEqual(6);
+}
+
 async function expectDisplayNameAlignsWithHeader(
   page: import("@playwright/test").Page,
   row: Locator,
@@ -109,6 +137,7 @@ async function expectEncounterNameColumnsAlignWithHeaders(
   });
   await expect(friendRow.first()).toBeVisible();
   await expectDisplayNameAlignsWithHeader(page, friendRow.first());
+  await expectFriendNameMarkGap(page, friendRow.first());
 
   const worldHeaderX = await textContentLeftX(worldHeader);
   const worldBodyX = await textContentLeftX(worldCell);
@@ -221,6 +250,29 @@ test.describe("Encounter log pagination screenshots", () => {
     await expandEncounterScroll(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/encounter-log-page1-ja.png",
+      fullPage: true,
+      animations: "disabled",
+    });
+  });
+
+  test("friend mark tooltip on hover screenshot", async ({ page }) => {
+    await page.addInitScript(getMockWailsInitScript({ largeEncounters: true }));
+    await page.goto("/#/activity");
+    const encounterCard = page.locator(".section-card--encounters");
+    await expect(encounterCard.getByText("読み込み中")).toBeHidden({
+      timeout: 15_000,
+    });
+    const friendMark = encounterCard
+      .locator('[data-testid="encounter-friend-mark"]')
+      .first();
+    await friendMark.scrollIntoViewIfNeeded();
+    await friendMark.hover();
+    const tooltip = page.locator(".activity-refresh-tooltip.el-popper").last();
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toContainText("フレンド");
+    await page.waitForTimeout(350);
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/activity-friend-mark-tooltip-ja.png",
       fullPage: true,
       animations: "disabled",
     });

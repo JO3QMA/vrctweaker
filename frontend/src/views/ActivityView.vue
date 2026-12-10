@@ -133,30 +133,42 @@
                 >
                   <template #default="{ row }">
                     <div class="encounter-name-cell">
-                      <VtButton
-                        v-if="row.vrcUserId"
-                        variant="primary"
-                        link
-                        class="timeline-link"
-                        @click="openUserFromEncounter(row as UserEncounterDTO)"
-                      >
-                        {{ row.displayName }}
-                      </VtButton>
-                      <span v-else class="timeline-name-muted">{{
-                        row.displayName
-                      }}</span>
-                      <VtIcon
-                        v-if="row.isListableFriend"
-                        size="compact"
-                        :decorative="false"
-                        class="encounter-friend-mark"
-                        data-testid="encounter-friend-mark"
-                        role="img"
-                        :title="t('activity.friendMark')"
-                        :aria-label="t('activity.friendMark')"
-                      >
-                        <UserFilled />
-                      </VtIcon>
+                      <span class="encounter-name-label">
+                        <VtButton
+                          v-if="row.vrcUserId"
+                          variant="primary"
+                          link
+                          class="timeline-link"
+                          @click="
+                            openUserFromEncounter(row as UserEncounterDTO)
+                          "
+                        >
+                          {{ row.displayName }}
+                        </VtButton>
+                        <span v-else class="timeline-name-muted">{{
+                          row.displayName
+                        }}</span>
+                        <el-tooltip
+                          v-if="row.isListableFriend"
+                          :content="t('activity.friendMark')"
+                          placement="top"
+                          effect="light"
+                          popper-class="activity-refresh-tooltip"
+                        >
+                          <span class="encounter-friend-mark-tooltip-anchor">
+                            <VtIcon
+                              size="compact"
+                              :decorative="false"
+                              class="encounter-friend-mark"
+                              data-testid="encounter-friend-mark"
+                              role="img"
+                              :aria-label="t('activity.friendMark')"
+                            >
+                              <UserFilled />
+                            </VtIcon>
+                          </span>
+                        </el-tooltip>
+                      </span>
                     </div>
                   </template>
                 </el-table-column>
@@ -1012,16 +1024,34 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--space-inline-tight);
   width: 100%;
   max-width: 100%;
   min-width: 0;
 }
 
-.encounter-name-cell .timeline-link,
-.encounter-name-cell .timeline-name-muted {
-  flex: 1 1 auto;
+.encounter-name-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  max-width: 100%;
   min-width: 0;
+}
+
+.encounter-name-label .timeline-link,
+.encounter-name-label .timeline-name-muted {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.encounter-friend-mark-tooltip-anchor {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: var(--space-inline-tight);
 }
 
 .encounter-friend-mark {

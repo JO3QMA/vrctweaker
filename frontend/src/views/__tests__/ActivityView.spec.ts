@@ -471,10 +471,10 @@ describe("ActivityView", () => {
     const marks = wrapper.findAll('[data-testid="encounter-friend-mark"]');
     expect(marks).toHaveLength(1);
     expect(marks[0]!.attributes("aria-label")).toBe("フレンド");
-    expect(marks[0]!.attributes("title")).toBe("フレンド");
+    expect(marks[0]!.attributes("title")).toBeUndefined();
 
     const friendCell = wrapper
-      .findAll(".encounter-name-cell")
+      .findAll(".encounter-name-label")
       .find((c) => c.find('[data-testid="encounter-friend-mark"]').exists());
     expect(friendCell).toBeDefined();
     const linkEl = friendCell!.find(".timeline-link").element;
