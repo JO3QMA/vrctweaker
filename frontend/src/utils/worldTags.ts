@@ -55,7 +55,8 @@ export type WorldTagChip = {
   label: string;
 };
 
-const HIDE_SYSTEM_WHEN_TAG_COUNT_OVER = 8;
+/** When total tag count exceeds this, author tags are shown without system/admin chips. */
+const HIDE_SYSTEM_WHEN_TOTAL_TAG_COUNT_OVER = 8;
 
 /**
  * Picks tags for display chips and applies VRChat prefix stripping on labels.
@@ -67,7 +68,8 @@ export function buildWorldTagChips(
   const cleaned = tags.map((x) => x.trim()).filter(Boolean);
   const nonSystem = cleaned.filter((id) => !isInternalWorldSystemTag(id));
   const includeSystem =
-    cleaned.length <= HIDE_SYSTEM_WHEN_TAG_COUNT_OVER || nonSystem.length === 0;
+    cleaned.length <= HIDE_SYSTEM_WHEN_TOTAL_TAG_COUNT_OVER ||
+    nonSystem.length === 0;
   const visible = includeSystem ? cleaned : nonSystem;
 
   const seenLabels = new Set<string>();

@@ -1,8 +1,9 @@
 /** World detail visit table: start column width (date + time, no seconds). */
 export const WORLD_VISIT_TABLE_START_COL_WIDTH = 148;
 
-/** End column: time-only on same day, otherwise same format as start. */
-export const WORLD_VISIT_TABLE_END_COL_WIDTH = 148;
+/** Same width as start: end uses full datetime when the visit spans local days. */
+export const WORLD_VISIT_TABLE_END_COL_WIDTH =
+  WORLD_VISIT_TABLE_START_COL_WIDTH;
 
 export const WORLD_VISIT_TABLE_INSTANCE_MIN_WIDTH = 108;
 

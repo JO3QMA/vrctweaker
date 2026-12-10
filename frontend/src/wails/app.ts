@@ -47,23 +47,8 @@ export type VideoPlaybackDTO = WailsDTO<wailsapp.VideoPlaybackDTO>;
 export type UserCacheDTO = WailsDTO<wailsapp.UserCacheDTO>;
 export type UserProfileNavigationDTO =
   WailsDTO<wailsapp.UserProfileNavigationDTO>;
-export type WorldVisitDTO = {
-  playSessionId: string;
-  startedAt: string;
-  endedAt?: string;
-  durationSec?: number | null;
-  instanceId: string;
-};
-export type WorldDetailDTO = {
-  worldId: string;
-  displayName: string;
-  description: string;
-  tags: string[];
-  thumbnailUrl?: string;
-  lastVisitedAt?: string;
-  visits: WorldVisitDTO[];
-  metadataStatus: string;
-};
+export type WorldVisitDTO = WailsDTO<wailsapp.WorldVisitDTO>;
+export type WorldDetailDTO = WailsDTO<wailsapp.WorldDetailDTO>;
 export type PathSettingsDTO = WailsDTO<usecase.PathSettings>;
 export type OnboardingFolderDefaultsDTO =
   WailsDTO<wailsapp.OnboardingFolderDefaultsDTO>;

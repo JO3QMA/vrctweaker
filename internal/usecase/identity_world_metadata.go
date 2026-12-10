@@ -89,27 +89,50 @@ func (uc *IdentityUseCase) ResolveWorldMetadata(ctx context.Context, worldID str
 	if thumb == "" {
 		thumb = strings.TrimSpace(w.ImageURL)
 	}
+	apiBundle := bundleFromAPIWorld(w, thumb, local)
 	if uc.worldInfoRepo != nil {
 		if upsertErr := uc.worldInfoRepo.UpsertAPIMetadata(ctx, worldID, w.Name, w.Description, tagsJSON, thumb, now); upsertErr != nil {
-			return out, upsertErr
+			log.Printf("identity: UpsertAPIMetadata %s: %v", worldID, upsertErr)
+			return apiBundle, nil
 		}
-		local, _ = uc.worldInfoRepo.GetByWorldID(ctx, worldID)
+		refreshed, getErr := uc.worldInfoRepo.GetByWorldID(ctx, worldID)
+		if getErr != nil {
+			log.Printf("identity: GetByWorldID after upsert %s: %v", worldID, getErr)
+			return apiBundle, nil
+		}
+		local = refreshed
 	}
 	out = bundleFromWorldInfo(local, WorldMetadataStatusOK)
-	if out.DisplayName == "" {
-		out.DisplayName = strings.TrimSpace(w.Name)
-	}
-	if out.Description == "" {
-		out.Description = strings.TrimSpace(w.Description)
-	}
-	if len(out.Tags) == 0 {
-		out.Tags = append([]string(nil), w.Tags...)
-	}
-	if out.ThumbnailURL == "" {
-		out.ThumbnailURL = thumb
-	}
+	mergeAPIMetadataIntoBundle(&out, w, thumb)
 	out.Status = WorldMetadataStatusOK
 	return out, nil
+}
+
+func bundleFromAPIWorld(w *vrchatapi.World, thumb string, local *activity.WorldInfo) WorldMetadataBundle {
+	out := bundleFromWorldInfo(local, WorldMetadataStatusOK)
+	if w != nil {
+		mergeAPIMetadataIntoBundle(&out, w, thumb)
+	}
+	out.Status = WorldMetadataStatusOK
+	return out
+}
+
+func mergeAPIMetadataIntoBundle(out *WorldMetadataBundle, w *vrchatapi.World, thumb string) {
+	if out == nil || w == nil {
+		return
+	}
+	if name := strings.TrimSpace(w.Name); name != "" {
+		out.DisplayName = name
+	}
+	if desc := strings.TrimSpace(w.Description); desc != "" {
+		out.Description = desc
+	}
+	if len(w.Tags) > 0 {
+		out.Tags = append(out.Tags[:0], w.Tags...)
+	}
+	if thumb = strings.TrimSpace(thumb); thumb != "" {
+		out.ThumbnailURL = thumb
+	}
 }
 
 func bundleFromWorldInfo(wi *activity.WorldInfo, fallback WorldMetadataStatus) WorldMetadataBundle {
@@ -144,8 +167,5 @@ func worldInfoCacheFresh(wi *activity.WorldInfo) bool {
 	if wi == nil || wi.APIFetchedAt == nil {
 		return false
 	}
-	if strings.TrimSpace(wi.APIDescription) == "" && strings.TrimSpace(wi.APITagsJSON) == "" && strings.TrimSpace(wi.ThumbnailURL) == "" {
-		return false
-	}
-	return time.Since(*wi.APIFetchedAt) < identity.UserCacheTTL
+	return time.Since(*wi.APIFetchedAt) < identity.WorldMetadataCacheTTL
 }

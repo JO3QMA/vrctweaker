@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 	"time"
 
@@ -68,6 +69,69 @@ func TestIdentityUseCase_ResolveWorldMetadata_notAuthenticated(t *testing.T) {
 	}
 	if api.getWorldCalls != 0 {
 		t.Fatalf("GetWorld calls = %d", api.getWorldCalls)
+	}
+}
+
+func TestIdentityUseCase_ResolveWorldMetadata_usesCacheWhenFieldsEmptyButFresh(t *testing.T) {
+	ctx := context.Background()
+	ft := time.Now().UTC()
+	worldRepo := &memWorldInfoRepo{
+		byID: map[string]*activity.WorldInfo{
+			"wrld_empty_meta": {
+				WorldID:     "wrld_empty_meta",
+				DisplayName: "Cached Name",
+				APIFetchedAt: func() *time.Time {
+					tm := ft
+					return &tm
+				}(),
+			},
+		},
+	}
+	api := &mockAPIClient{token: "tok"}
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc.SetWorldInfoRepo(worldRepo)
+
+	bundle, err := uc.ResolveWorldMetadata(ctx, "wrld_empty_meta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bundle.Status != WorldMetadataStatusCached || bundle.DisplayName != "Cached Name" {
+		t.Fatalf("bundle: %+v", bundle)
+	}
+	if api.getWorldCalls != 0 {
+		t.Fatalf("GetWorld calls = %d", api.getWorldCalls)
+	}
+}
+
+type failingUpsertWorldRepo struct {
+	*memWorldInfoRepo
+}
+
+func (f *failingUpsertWorldRepo) UpsertAPIMetadata(context.Context, string, string, string, string, string, time.Time) error {
+	return errors.New("upsert failed")
+}
+
+func TestIdentityUseCase_ResolveWorldMetadata_upsertFailureStillReturnsAPI(t *testing.T) {
+	ctx := context.Background()
+	worldRepo := &failingUpsertWorldRepo{memWorldInfoRepo: &memWorldInfoRepo{byID: map[string]*activity.WorldInfo{}}}
+	api := &mockAPIClient{
+		token: "tok",
+		getWorld: &vrchatapi.World{
+			ID:          "wrld_api",
+			Name:        "API World",
+			Description: "Desc",
+			Tags:        []string{"tag_a"},
+		},
+	}
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc.SetWorldInfoRepo(worldRepo)
+
+	bundle, err := uc.ResolveWorldMetadata(ctx, "wrld_api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bundle.Status != WorldMetadataStatusOK || bundle.DisplayName != "API World" {
+		t.Fatalf("bundle: %+v", bundle)
 	}
 }
 

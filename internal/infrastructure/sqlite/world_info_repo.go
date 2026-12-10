@@ -68,18 +68,20 @@ func (r *WorldInfoRepository) UpsertAPIMetadata(ctx context.Context, worldID, di
 		}
 	}
 	fetched := fetchedAt.UTC().Format(time.RFC3339)
-	placeholderVisited := fetchedAt.UTC().Format(time.RFC3339)
 	_, err := r.db.ExecContext(ctx, `INSERT INTO world_info (
 			world_id, display_name, last_visited_at, api_description, api_tags_json, thumbnail_url, api_fetched_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?)
+		) VALUES (?, ?, '', ?, ?, ?, ?)
 		ON CONFLICT(world_id) DO UPDATE SET
 			display_name = CASE WHEN excluded.display_name IS NOT NULL AND TRIM(excluded.display_name) != ''
 				THEN excluded.display_name ELSE world_info.display_name END,
-			api_description = excluded.api_description,
-			api_tags_json = excluded.api_tags_json,
-			thumbnail_url = excluded.thumbnail_url,
+			api_description = CASE WHEN excluded.api_description IS NOT NULL
+				THEN excluded.api_description ELSE world_info.api_description END,
+			api_tags_json = CASE WHEN excluded.api_tags_json IS NOT NULL
+				THEN excluded.api_tags_json ELSE world_info.api_tags_json END,
+			thumbnail_url = CASE WHEN excluded.thumbnail_url IS NOT NULL
+				THEN excluded.thumbnail_url ELSE world_info.thumbnail_url END,
 			api_fetched_at = excluded.api_fetched_at`,
-		worldID, sqlNullString(displayName), placeholderVisited, sqlNullString(description), sqlNullString(tagsJSON), sqlNullString(thumbnailURL), fetched)
+		worldID, sqlNullString(displayName), sqlNullString(description), sqlNullString(tagsJSON), sqlNullString(thumbnailURL), fetched)
 	return err
 }
 
@@ -104,7 +106,12 @@ func (r *WorldInfoRepository) GetByWorldID(ctx context.Context, worldID string) 
 		}
 		return nil, err
 	}
-	t, _ := time.Parse(time.RFC3339, lva)
+	var t time.Time
+	if strings.TrimSpace(lva) != "" {
+		if parsed, parseErr := time.Parse(time.RFC3339, lva); parseErr == nil {
+			t = parsed
+		}
+	}
 	name := ""
 	if dn.Valid {
 		name = dn.String

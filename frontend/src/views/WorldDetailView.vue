@@ -33,6 +33,7 @@
       >
         <span>{{ t(`worldDetail.metadata.${metadataAlertKey}`) }}</span>
         <button
+          v-if="metadataShowsRetry"
           type="button"
           class="world-metadata-retry"
           data-testid="world-detail-metadata-retry"
@@ -90,7 +91,7 @@
             >
               {{
                 t("worldDetail.lastVisited", {
-                  when: formatVisitTime(detail.lastVisitedAt),
+                  when: formatVisitStart(detail.lastVisitedAt),
                 })
               }}
             </p>
@@ -155,7 +156,6 @@
             size="small"
             :border="false"
             stripe
-            :empty-text="visitEmptyText"
             :aria-label="t('worldDetail.visitSection')"
           >
             <template #empty>
@@ -240,7 +240,9 @@ import {
 
 const route = useRoute();
 const router = useRouter();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+
+let loadGeneration = 0;
 
 const loading = ref(true);
 const loadError = ref<string | null>(null);
@@ -268,6 +270,10 @@ const metadataAlertKey = computed(() => {
   return "";
 });
 
+const metadataShowsRetry = computed(
+  () => metadataAlertKey.value === "unavailable",
+);
+
 const visitEmptyText = computed(() => t("worldDetail.visitsEmpty"));
 
 const displayTags = computed(() =>
@@ -286,10 +292,6 @@ function formatVisitEnd(endIso: string, startIso: string): string {
   return formatWorldVisitEndDateTime(endIso, startIso) ?? t("common.dash");
 }
 
-function formatVisitTime(iso: string): string {
-  return formatVisitStart(iso);
-}
-
 function formatDuration(sec?: number | null): string {
   if (sec == null || Number.isNaN(sec) || sec < 0) {
     return t("common.dash");
@@ -306,15 +308,29 @@ function formatDuration(sec?: number | null): string {
 }
 
 const instanceCellCache = new Map<string, VrcInstanceCell | null>();
+let instanceCellCacheLocale = locale.value;
+
+function clearInstanceCellCache(): void {
+  instanceCellCache.clear();
+  instanceCellCacheLocale = locale.value;
+}
 
 function instanceCell(instanceId: string): VrcInstanceCell | null {
   const key = instanceId.trim();
   if (!key) return null;
-  if (!instanceCellCache.has(key)) {
-    instanceCellCache.set(key, formatVrcInstanceCell(key, t));
+  if (instanceCellCacheLocale !== locale.value) {
+    clearInstanceCellCache();
   }
-  return instanceCellCache.get(key) ?? null;
+  const cacheKey = `${locale.value}:${key}`;
+  if (!instanceCellCache.has(cacheKey)) {
+    instanceCellCache.set(cacheKey, formatVrcInstanceCell(key, t));
+  }
+  return instanceCellCache.get(cacheKey) ?? null;
 }
+
+watch(locale, () => {
+  clearInstanceCellCache();
+});
 
 function onThumbnailError(): void {
   thumbnailFailed.value = true;
@@ -325,7 +341,8 @@ function goBack(): void {
 }
 
 async function load(): Promise<void> {
-  instanceCellCache.clear();
+  const generation = ++loadGeneration;
+  clearInstanceCellCache();
   thumbnailFailed.value = false;
   loading.value = true;
   loadError.value = null;
@@ -338,6 +355,9 @@ async function load(): Promise<void> {
   }
   try {
     const row = await App.getWorldDetail(id);
+    if (generation !== loadGeneration || id !== worldId.value) {
+      return;
+    }
     if (!row?.worldId) {
       loadError.value = t("worldDetail.loadFailed");
       return;
@@ -348,9 +368,14 @@ async function load(): Promise<void> {
       visits: row.visits ?? [],
     };
   } catch {
+    if (generation !== loadGeneration || id !== worldId.value) {
+      return;
+    }
     loadError.value = t("worldDetail.loadFailed");
   } finally {
-    loading.value = false;
+    if (generation === loadGeneration) {
+      loading.value = false;
+    }
   }
 }
 

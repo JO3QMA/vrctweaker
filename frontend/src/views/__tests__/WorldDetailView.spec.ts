@@ -154,6 +154,24 @@ describe("WorldDetailView", () => {
     ).toBeTruthy();
   });
 
+  it("shows metadata retry only when API unavailable", async () => {
+    mockGetWorldDetail.mockResolvedValue({
+      worldId: "wrld_sess",
+      displayName: "Local",
+      description: "",
+      tags: [],
+      metadataStatus: "session_expired",
+      visits: [],
+    });
+    const { wrapper } = await mountView("wrld_sess");
+    expect(
+      wrapper.find('[data-testid="world-detail-metadata-alert"]').exists(),
+    ).toBe(true);
+    expect(
+      wrapper.find('[data-testid="world-detail-metadata-retry"]').exists(),
+    ).toBe(false);
+  });
+
   it("shows metadata alert when API unavailable", async () => {
     mockGetWorldDetail.mockResolvedValue({
       worldId: "wrld_x",
