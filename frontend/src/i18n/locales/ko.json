@@ -340,8 +340,13 @@
   "activity": {
     "title": "활동",
     "playtimeSection": "플레이 시간 (최근 {days}일)",
+    "playtimePanelTitle": "최근 {days}일 플레이 시간",
+    "playtimeEmptyRecent": "최근 {days}일 플레이 기록이 없습니다",
     "encounterSection": "조우 로그",
     "tabEncounters": "조우 로그",
+    "tabPlaytime": "플레이 시간",
+    "refreshTooltip": "새로고침",
+    "refreshAria": "새로고침",
     "panelSwitchLabel": "액티비티 표시 전환",
     "searchDisplayName": "표시 이름으로 검색",
     "dateShortcutToday": "오늘",

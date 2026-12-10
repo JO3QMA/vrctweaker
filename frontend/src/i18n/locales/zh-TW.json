@@ -339,8 +339,13 @@
   "activity": {
     "title": "活動",
     "playtimeSection": "遊玩時間（近 {days} 天）",
+    "playtimePanelTitle": "近{days}天遊玩時間",
+    "playtimeEmptyRecent": "近{days}天沒有遊玩紀錄",
     "encounterSection": "相遇紀錄",
     "tabEncounters": "相遇紀錄",
+    "tabPlaytime": "遊玩時間",
+    "refreshTooltip": "重新取得",
+    "refreshAria": "重新取得",
     "panelSwitchLabel": "活動顯示切換",
     "searchDisplayName": "以顯示名稱搜尋",
     "dateShortcutToday": "今天",

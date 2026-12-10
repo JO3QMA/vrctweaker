@@ -339,8 +339,13 @@
   "activity": {
     "title": "Activity",
     "playtimeSection": "Play time (last {days} days)",
+    "playtimePanelTitle": "Play time in the last {days} days",
+    "playtimeEmptyRecent": "No play sessions in the last {days} days",
     "encounterSection": "Encounter log",
     "tabEncounters": "Encounter log",
+    "tabPlaytime": "Play time",
+    "refreshTooltip": "Refresh",
+    "refreshAria": "Refresh",
     "panelSwitchLabel": "Activity view switch",
     "searchDisplayName": "Search by display name",
     "dateShortcutToday": "Today",

@@ -197,6 +197,7 @@ export function paginateSeedEncounters(
 export function buildPaginationTestEncounters(count = 55): SeedEncounter[] {
   const rows: SeedEncounter[] = [];
   for (let i = 0; i < count; i++) {
+    const month = i < 35 ? "06" : "07";
     const day = String((i % 28) + 1).padStart(2, "0");
     const hour = String(i % 24).padStart(2, "0");
     rows.push({
@@ -207,8 +208,8 @@ export function buildPaginationTestEncounters(count = 55): SeedEncounter[] {
       worldId: E2E_WORLD_ID,
       worldDisplayName: "E2E Gallery World",
       instanceId: E2E_ENCOUNTER_INSTANCE_KEY,
-      joinedAt: `2025-06-${day}T${hour}:00:00Z`,
-      leftAt: `2025-06-${day}T${hour}:30:00Z`,
+      joinedAt: `2025-${month}-${day}T${hour}:15:00Z`,
+      leftAt: `2025-${month}-${day}T${hour}:45:00Z`,
     });
   }
   return rows;

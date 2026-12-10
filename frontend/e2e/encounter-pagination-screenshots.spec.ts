@@ -20,11 +20,27 @@ async function expandEncounterScroll(page: import("@playwright/test").Page) {
       encounterCard.style.maxHeight = "none";
       encounterCard.style.height = "auto";
     }
+    const playtimeCard = document.querySelector(".section-card--playtime");
+    if (playtimeCard instanceof HTMLElement) {
+      playtimeCard.style.maxHeight = "none";
+      playtimeCard.style.height = "auto";
+    }
+    const tabsContent = document.querySelector(
+      ".activity-view-tabs .el-tabs__content",
+    );
+    if (tabsContent instanceof HTMLElement) {
+      tabsContent.style.overflow = "visible";
+      tabsContent.style.maxHeight = "none";
+    }
   });
 }
 
 test.describe("Encounter log pagination screenshots", () => {
-  test.use({ viewport: { width: 1280, height: 900 }, locale: "ja-JP" });
+  test.use({
+    viewport: { width: 1280, height: 900 },
+    deviceScaleFactor: 1,
+    locale: "ja-JP",
+  });
 
   test("page 1 with more than 50 rows", async ({ page }) => {
     await page.addInitScript(getMockWailsInitScript({ largeEncounters: true }));
@@ -34,18 +50,16 @@ test.describe("Encounter log pagination screenshots", () => {
     await expect(encounterCard.getByText("読み込み中")).toBeHidden({
       timeout: 15_000,
     });
-    await expect(
-      encounterCard.locator(".encounter-log-pagination"),
-    ).toBeVisible();
-    await expect(
-      encounterCard.locator(".encounter-log-pagination").getByText("総計"),
-    ).toBeVisible();
+    await expect(page.getByTestId("encounter-log-pagination")).toBeVisible();
+    await expect(page.getByTestId("encounter-log-pagination-total")).toHaveText(
+      "全55件",
+    );
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(50);
     const scrollBox = await encounterCard
       .locator(".encounter-log-scroll")
       .boundingBox();
-    const paginationBox = await encounterCard
-      .locator(".encounter-log-pagination")
+    const paginationBox = await page
+      .getByTestId("encounter-log-pagination")
       .boundingBox();
     expect(scrollBox && paginationBox).toBeTruthy();
     if (scrollBox && paginationBox) {
@@ -53,9 +67,6 @@ test.describe("Encounter log pagination screenshots", () => {
         scrollBox.y + scrollBox.height - 2,
       );
     }
-    await expect(
-      encounterCard.locator(".encounter-log-pagination .el-pagination__total"),
-    ).toBeVisible();
     await expandEncounterScroll(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/encounter-log-page1-ja.png",
@@ -66,12 +77,16 @@ test.describe("Encounter log pagination screenshots", () => {
 
   test("page 2 with more than 50 rows", async ({ page }) => {
     await page.addInitScript(getMockWailsInitScript({ largeEncounters: true }));
-    await page.goto("/#/activity");
+    await page.goto("/#/activity?page=2");
     const encounterCard = page.locator(".section-card--encounters");
     await expect(encounterCard.getByText("読み込み中")).toBeHidden({
       timeout: 15_000,
     });
-    await encounterCard.locator(".encounter-log-pagination .btn-next").click();
+    await expect(
+      page.getByTestId("encounter-log-pagination").getByRole("listitem", {
+        name: "page 2",
+      }),
+    ).toHaveClass(/is-active/);
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(5, {
       timeout: 15_000,
     });
@@ -83,17 +98,49 @@ test.describe("Encounter log pagination screenshots", () => {
     });
   });
 
-  test("playtime tab screenshot", async ({ page }) => {
-    await page.addInitScript(getMockWailsInitScript({ largeEncounters: true }));
+  test("playtime tab with data screenshot", async ({ page }) => {
+    await page.addInitScript(
+      getMockWailsInitScript({
+        largeEncounters: true,
+        activityPlaytimeWithData: true,
+      }),
+    );
     await page.goto("/#/activity");
-    await page.locator('[data-testid="activity-tab-playtime"]').click();
+    await page.getByTestId("activity-tab-playtime").click();
     const playtimeCard = page.locator(".section-card--playtime");
     await expect(playtimeCard.getByText("読み込み中")).toBeHidden({
       timeout: 15_000,
     });
+    await expect(playtimeCard.locator("canvas")).toBeVisible();
+    await expect(playtimeCard.getByText("直近14日のプレイ時間")).toBeVisible();
     await expandEncounterScroll(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/activity-playtime-tab-ja.png",
+      fullPage: true,
+      animations: "disabled",
+    });
+  });
+
+  test("playtime tab empty state screenshot", async ({ page }) => {
+    await page.addInitScript(
+      getMockWailsInitScript({
+        largeEncounters: true,
+        activityPlaytimeEmpty: true,
+      }),
+    );
+    await page.goto("/#/activity");
+    await page.getByTestId("activity-tab-playtime").click();
+    const playtimeCard = page.locator(".section-card--playtime");
+    await expect(playtimeCard.getByText("読み込み中")).toBeHidden({
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("activity-playtime-empty")).toBeVisible();
+    await expect(
+      playtimeCard.getByText("直近14日のプレイ記録はありません"),
+    ).toBeVisible();
+    await expandEncounterScroll(page);
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/activity-playtime-empty-ja.png",
       fullPage: true,
       animations: "disabled",
     });
@@ -106,13 +153,9 @@ test.describe("Encounter log pagination screenshots", () => {
     await expect(encounterCard.getByText("読み込み中")).toBeHidden({
       timeout: 15_000,
     });
-    await expect(page.getByRole("combobox", { name: "開始日" })).toHaveValue(
-      "2025-06-01",
-    );
-    await expect(page.getByRole("combobox", { name: "終了日" })).toHaveValue(
-      "2025-06-30",
-    );
-    await expect(encounterCard.locator(".el-table__row").first()).toBeVisible();
+    await expect(encounterCard.locator(".el-table__row")).toHaveCount(35);
+    await expect(page.getByTestId("encounter-log-pagination")).toHaveCount(0);
+    await expect(encounterCard).not.toContainText("全55件");
     await expandEncounterScroll(page);
     await page.screenshot({
       path: "/opt/cursor/artifacts/encounter-log-date-filter-ja.png",
@@ -128,9 +171,7 @@ test.describe("Encounter log pagination screenshots", () => {
     await expect(encounterCard.getByText("読み込み中")).toBeHidden({
       timeout: 15_000,
     });
-    await expect(
-      encounterCard.locator(".encounter-log-pagination"),
-    ).toHaveCount(0);
+    await expect(page.getByTestId("encounter-log-pagination")).toHaveCount(0);
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(3);
     await expandEncounterScroll(page);
     await page.screenshot({

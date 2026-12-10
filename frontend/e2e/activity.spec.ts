@@ -17,10 +17,9 @@ test.describe("Activity", () => {
     await expect(encounterCard.getByText("読み込み中")).toBeHidden({
       timeout: 15_000,
     });
-    await expect(page.getByTestId("activity-tab-encounters")).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(
+      page.locator(".activity-view-tabs .el-tabs__item.is-active"),
+    ).toContainText("遭遇ログ");
     await expect(page.locator(".page-retention-hint")).toContainText("30");
 
     const playtimeTab = page.getByTestId("activity-tab-playtime");
@@ -67,10 +66,10 @@ test.describe("Activity", () => {
       timeout: 15_000,
     });
 
-    await encounterCard.getByRole("button", { name: "更新" }).click();
-    await expect(encounterCard.getByText("読み込み中")).toBeHidden({
-      timeout: 15_000,
-    });
+    await page.getByTestId("activity-refresh").click({ force: true });
+    await expect(
+      encounterCard.locator(".encounter-log-scroll .loading"),
+    ).toHaveCount(0, { timeout: 15_000 });
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(3);
   });
 });

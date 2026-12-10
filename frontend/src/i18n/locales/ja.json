@@ -339,8 +339,13 @@
   "activity": {
     "title": "アクティビティ",
     "playtimeSection": "プレイ時間（直近{days}日）",
+    "playtimePanelTitle": "直近{days}日のプレイ時間",
+    "playtimeEmptyRecent": "直近{days}日のプレイ記録はありません",
     "encounterSection": "遭遇ログ",
     "tabEncounters": "遭遇ログ",
+    "tabPlaytime": "プレイ時間",
+    "refreshTooltip": "再取得",
+    "refreshAria": "再取得",
     "panelSwitchLabel": "アクティビティ表示の切り替え",
     "searchDisplayName": "表示名で検索",
     "dateShortcutToday": "今日",

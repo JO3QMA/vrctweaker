@@ -32,6 +32,10 @@ import {
 export interface MockWailsOptions {
   /** true のとき遭遇ログを55件に増やす（ページネーション E2E / スクショ用） */
   largeEncounters?: boolean;
+  /** true のとき GetActivityStats が要求範囲で非ゼロの日次プレイ時間を返す */
+  activityPlaytimeWithData?: boolean;
+  /** true のとき GetActivityStats が要求範囲ですべて0秒を返す（グラフ非表示用） */
+  activityPlaytimeEmpty?: boolean;
   /** true のとき IsLoggedIn / GetSelfProfile がログイン済みを返す */
   loggedIn?: boolean;
   /** true のとき起動時に AppUpdateDialog が開く */
@@ -63,6 +67,10 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
     ? buildPaginationTestEncounters()
     : SEED_ENCOUNTERS;
   const loggedIn = options.loggedIn ?? false;
+  const activityPlaytimeWithData = options.activityPlaytimeWithData ?? false;
+  const activityPlaytimeEmpty = options.activityPlaytimeEmpty ?? false;
+  const activityPlaytimeWithDataJson = JSON.stringify(activityPlaytimeWithData);
+  const activityPlaytimeEmptyJson = JSON.stringify(activityPlaytimeEmpty);
   const startupAppUpdatePrompt = options.startupAppUpdatePrompt ?? false;
   const profilesJson = JSON.stringify(SEED_LAUNCH_PROFILES);
   const pathSettingsJson = JSON.stringify(SEED_PATH_SETTINGS);
@@ -204,6 +212,8 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
       const resolveUserProfileSeed = ${resolveUserProfileSeedJson};
       const resolveSelfProfileSeed = ${resolveSelfProfileSeedJson};
       const loggedIn = ${loggedInJson};
+      const activityPlaytimeWithData = ${activityPlaytimeWithDataJson};
+      const activityPlaytimeEmpty = ${activityPlaytimeEmptyJson};
       const startupAppUpdatePrompt = ${startupAppUpdatePromptJson};
       const ytdlpMaintainStatus = ${ytdlpMaintainStatusJson};
       const serverStatus = ${serverStatusJson};
@@ -287,6 +297,43 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         var left = new Date(leftStr);
         if (isNaN(left.getTime())) return true;
         return left >= rangeStart;
+      }
+
+      function buildPlaytimeStatsForRange(fromISO, toISO, withData) {
+        var from = String(fromISO || '').trim();
+        var to = String(toISO || '').trim();
+        if (!from || !to) return { dailyPlaySeconds: [], topWorlds: [] };
+        var cur = new Date(from + 'T12:00:00');
+        var end = new Date(to + 'T12:00:00');
+        if (isNaN(cur.getTime()) || isNaN(end.getTime()) || cur > end) {
+          return { dailyPlaySeconds: [], topWorlds: [] };
+        }
+        var daily = [];
+        var i = 0;
+        while (cur <= end) {
+          var y = cur.getFullYear();
+          var m = String(cur.getMonth() + 1).padStart(2, '0');
+          var d = String(cur.getDate()).padStart(2, '0');
+          daily.push({
+            date: y + '-' + m + '-' + d,
+            seconds: withData ? 3600 + i * 180 : 0,
+          });
+          cur.setDate(cur.getDate() + 1);
+          i += 1;
+        }
+        return {
+          dailyPlaySeconds: daily,
+          topWorlds: withData
+            ? [
+                {
+                  worldId: 'wrld_e2e_test',
+                  worldName: 'E2E Gallery World',
+                  seconds: 7200,
+                  sessions: 4,
+                },
+              ]
+            : [],
+        };
       }
 
       function paginateEncountersList(list, page, displayNameFilter, fromISO, toISO) {
@@ -643,7 +690,19 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         EncountersByWorldID: (worldId) =>
           Promise.resolve(encountersByWorldId(encounters, worldId)),
         RotateEncounters: () => Promise.resolve(0),
-        GetActivityStats: (_fromISO, _toISO) => Promise.resolve(activityStats),
+        GetActivityStats: (fromISO, toISO) => {
+          if (activityPlaytimeWithData) {
+            return Promise.resolve(
+              buildPlaytimeStatsForRange(fromISO, toISO, true),
+            );
+          }
+          if (activityPlaytimeEmpty) {
+            return Promise.resolve(
+              buildPlaytimeStatsForRange(fromISO, toISO, false),
+            );
+          }
+          return Promise.resolve(activityStats);
+        },
         Friends: () => Promise.resolve(friends),
         ResolveUserProfileNavigation: (id) =>
           Promise.resolve(resolveUserProfileNavigation(id)),

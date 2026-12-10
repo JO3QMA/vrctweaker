@@ -192,36 +192,44 @@ describe("ActivityView", () => {
     return { wrapper, router };
   }
 
+  async function clickPlaytimeTab(
+    wrapper: Awaited<ReturnType<typeof mountActivity>>["wrapper"],
+  ) {
+    const items = wrapper.findAll(".el-tabs__item");
+    const playtime = items.find((tab) => tab.text().includes("プレイ時間"));
+    if (!playtime) throw new Error("playtime tab not found");
+    await playtime.trigger("click");
+    await flushPromises();
+  }
+
   it("uses tab layout with encounter scroll region and playtime panel", async () => {
     const { wrapper } = await mountActivity();
 
     expect(wrapper.find(".activity-view-tabs").exists()).toBe(true);
-    expect(
-      wrapper
-        .get('[data-testid="activity-tab-encounters"]')
-        .attributes("aria-selected"),
-    ).toBe("true");
+    expect(wrapper.find(".el-tabs__item.is-active").text()).toContain(
+      "遭遇ログ",
+    );
     expect(wrapper.find(".encounter-log-scroll").exists()).toBe(true);
   });
 
   it("starts on the encounter log tab by default", async () => {
     const { wrapper } = await mountActivity();
-    const encountersTab = wrapper.get(
-      '[data-testid="activity-tab-encounters"]',
+    expect(wrapper.find(".el-tabs__item.is-active").text()).toContain(
+      "遭遇ログ",
     );
-    expect(encountersTab.attributes("aria-selected")).toBe("true");
     expect(wrapper.find(".encounter-log-scroll").exists()).toBe(true);
   });
 
   it("switches to playtime tab when clicked", async () => {
+    mockGetActivityStats.mockImplementation(async (fromISO: string) => ({
+      dailyPlaySeconds: [{ date: fromISO, seconds: 1200 }],
+      topWorlds: [],
+    }));
     const { wrapper } = await mountActivity();
-    await wrapper.get('[data-testid="activity-tab-playtime"]').trigger("click");
-    await wrapper.vm.$nextTick();
-    expect(
-      wrapper
-        .get('[data-testid="activity-tab-playtime"]')
-        .attributes("aria-selected"),
-    ).toBe("true");
+    await clickPlaytimeTab(wrapper);
+    expect(wrapper.find(".el-tabs__item.is-active").text()).toContain(
+      "プレイ時間",
+    );
     expect(wrapper.find(".playtime-chart-stub").exists()).toBe(true);
   });
 
@@ -487,23 +495,35 @@ describe("ActivityView", () => {
     ).toBe(false);
   });
 
-  it("shows dynamic playtime section title from retention cap", async () => {
+  it("shows dynamic playtime panel title from retention cap", async () => {
     mockGetLogRetentionDays.mockResolvedValue(7);
     const { wrapper } = await mountActivity();
-    expect(
-      wrapper.get('[data-testid="activity-tab-playtime"]').text(),
-    ).toContain("7");
+    await clickPlaytimeTab(wrapper);
+    expect(wrapper.find(".playtime-panel-title").text()).toContain("7");
   });
 
   it("shows playtime chart when stats are available on playtime tab", async () => {
+    mockGetActivityStats.mockImplementation(async (fromISO: string) => ({
+      dailyPlaySeconds: [{ date: fromISO, seconds: 3600 }],
+      topWorlds: [],
+    }));
+    const { wrapper } = await mountActivity();
+    await clickPlaytimeTab(wrapper);
+    expect(wrapper.find(".playtime-chart-stub").exists()).toBe(true);
+  });
+
+  it("shows playtime empty state when recent days are all zero", async () => {
     mockGetActivityStats.mockResolvedValue({
-      dailyPlaySeconds: [{ date: "2026-06-01", seconds: 3600 }],
+      dailyPlaySeconds: [],
       topWorlds: [],
     });
     const { wrapper } = await mountActivity();
-    await wrapper.get('[data-testid="activity-tab-playtime"]').trigger("click");
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find(".playtime-chart-stub").exists()).toBe(true);
+    await flushPromises();
+    await clickPlaytimeTab(wrapper);
+    expect(
+      wrapper.find('[data-testid="activity-playtime-empty"]').exists(),
+    ).toBe(true);
+    expect(wrapper.find(".playtime-chart-stub").exists()).toBe(false);
   });
 
   it("filters encounters by display name", async () => {
@@ -539,11 +559,7 @@ describe("ActivityView", () => {
     mockEncountersPage.mockClear();
     mockGetActivityStats.mockClear();
 
-    const refresh = wrapper
-      .find(".filters")
-      .findAllComponents({ name: "VtButton" })
-      .find((b: { text: () => string }) => /更新|Refresh/.test(b.text()));
-    await refresh!.trigger("click");
+    await wrapper.get('[data-testid="activity-refresh"]').trigger("click");
     await flushPromises();
 
     expect(mockEncountersPage).toHaveBeenCalledTimes(1);
@@ -709,11 +725,7 @@ describe("ActivityView", () => {
     mockEncountersPage.mockReturnValue(
       new Promise(() => {}) as ReturnType<typeof mockEncountersPage>,
     );
-    const refresh = wrapper
-      .find(".filters")
-      .findAllComponents({ name: "VtButton" })
-      .find((b: { text: () => string }) => /更新|Refresh/.test(b.text()));
-    await refresh!.trigger("click");
+    await wrapper.get('[data-testid="activity-refresh"]').trigger("click");
     await wrapper.vm.$nextTick();
 
     expect(wrapper.find(".encounter-log-scroll .loading").exists()).toBe(true);
@@ -722,7 +734,6 @@ describe("ActivityView", () => {
   });
 
   it("discards a stale background encounters response after a foreground load", async () => {
-    vi.useFakeTimers();
     encounterFixture.value = [
       {
         id: "1",
@@ -736,13 +747,37 @@ describe("ActivityView", () => {
 
     // バックグラウンド更新を保留にし、その後に明示更新（新世代）を完了させる
     let resolveBg!: (v: { items: UserEncounterDTO[]; total: number }) => void;
-    mockEncountersPage.mockReturnValue(
-      new Promise((res) => {
-        resolveBg = res;
-      }),
+    const backgroundPromise = new Promise<{
+      items: UserEncounterDTO[];
+      total: number;
+    }>((res) => {
+      resolveBg = res;
+    });
+    let deferBackgroundResponse = false;
+    mockEncountersPage.mockImplementation(
+      (page, displayNameFilter, fromISO, toISO) => {
+        if (deferBackgroundResponse) {
+          deferBackgroundResponse = false;
+          return backgroundPromise;
+        }
+        return Promise.resolve(
+          paginateEncounters(
+            encounterFixture.value,
+            page,
+            displayNameFilter,
+            fromISO,
+            toISO,
+          ),
+        );
+      },
     );
+    deferBackgroundResponse = true;
+    vi.useFakeTimers();
     runtimeHooks.encountersChangedHandler?.();
     await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+    vi.useRealTimers();
+    expect(deferBackgroundResponse).toBe(false);
 
     encounterFixture.value = [
       {
@@ -753,25 +788,11 @@ describe("ActivityView", () => {
         joinedAt: "2024-01-02T12:00:00.000Z",
       },
     ];
-    mockEncountersPage.mockImplementation(
-      (page, displayNameFilter, fromISO, toISO) =>
-        Promise.resolve(
-          paginateEncounters(
-            encounterFixture.value,
-            page,
-            displayNameFilter,
-            fromISO,
-            toISO,
-          ),
-        ),
-    );
-    const refresh = wrapper
-      .find(".filters")
-      .findAllComponents({ name: "VtButton" })
-      .find((b: { text: () => string }) => /更新|Refresh/.test(b.text()));
-    await refresh!.trigger("click");
+    const filterInput = wrapper.find(".filters .el-input input");
+    await filterInput.setValue("Beta");
     await flushPromises();
-    expect(wrapper.text()).toContain("Beta");
+    expect(mockEncountersPage.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(wrapper.find(".section-card--encounters").text()).toContain("Beta");
 
     // 古いバックグラウンド応答が後から届いても上書きしない
     resolveBg({
@@ -790,9 +811,10 @@ describe("ActivityView", () => {
     });
     await flushPromises();
 
-    expect(wrapper.text()).toContain("Beta");
-    expect(wrapper.text()).not.toContain("Stale");
-    vi.useRealTimers();
+    expect(wrapper.find(".section-card--encounters").text()).toContain("Beta");
+    expect(wrapper.find(".section-card--encounters").text()).not.toContain(
+      "Stale",
+    );
   });
 
   it("requests the selected page and scrolls the log on page change", async () => {
@@ -813,7 +835,10 @@ describe("ActivityView", () => {
     const scrollEl = wrapper.find(".encounter-log-scroll").element;
     scrollEl.scrollTop = 120;
 
-    await wrapper.find(".encounter-log-pagination .btn-next").trigger("click");
+    const pageButtons = wrapper.findAll(
+      ".encounter-log-pagination .el-pager li.number",
+    );
+    await pageButtons[pageButtons.length - 1]!.trigger("click");
     await flushPromises();
 
     expect(mockEncountersPage).toHaveBeenCalledWith(2, "", "", "");
