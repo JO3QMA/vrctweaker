@@ -37,12 +37,12 @@ describe("oscHubHost (Wails-backed)", () => {
     const rule = makeOscHubHostRule(t);
     mockOscHubHostIsValid.mockResolvedValue(false);
     await expect(
-      rule.asyncValidator?.({}, "example.com", () => undefined, {} as never),
+      rule.asyncValidator?.(rule, "example.com", () => undefined, {}, {}),
     ).rejects.toThrow("oscHub.errors.invalidHost");
 
     mockOscHubHostIsValid.mockResolvedValue(true);
     await expect(
-      rule.asyncValidator?.({}, "127.0.0.1", () => undefined, {} as never),
+      rule.asyncValidator?.(rule, "127.0.0.1", () => undefined, {}, {}),
     ).resolves.toBeUndefined();
   });
 });
