@@ -14,6 +14,12 @@ const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: "/", component: { template: "<div />" } },
+    { path: "/activity", component: { template: "<div />" } },
+    {
+      path: "/worlds/:worldId",
+      component: { template: "<div />" },
+      meta: { sidebarMenuPath: "/activity" },
+    },
     { path: "/video", component: { template: "<div />" } },
     { path: "/settings", component: { template: "<div />" } },
   ],
@@ -56,6 +62,23 @@ describe("Sidebar", () => {
     });
     await flushPromises();
     expect(wrapper.text()).toContain("動画");
+  });
+
+  it("highlights activity for world detail route", async () => {
+    await router.push("/worlds/wrld_test");
+    await router.isReady();
+    const wrapper = mount(Sidebar, {
+      global: { plugins: [router] },
+    });
+    await flushPromises();
+    const activityItem = wrapper
+      .findAll(".el-menu-item")
+      .find((w) => w.text().includes("アクティビティ"));
+    expect(activityItem?.classes()).toContain("is-active");
+    const dashboardItem = wrapper
+      .findAll(".el-menu-item")
+      .find((w) => w.text().includes("ダッシュボード"));
+    expect(dashboardItem?.classes()).not.toContain("is-active");
   });
 
   it("renders VtIcon navigation glyphs without emoji", async () => {

@@ -97,6 +97,9 @@ func (m *mockAPIClientPresence) GetUser(context.Context, string) (*vrchatapi.Fri
 func (m *mockAPIClientPresence) GetAvatar(context.Context, string) (*vrchatapi.Avatar, error) {
 	return nil, nil
 }
+func (m *mockAPIClientPresence) GetWorld(context.Context, string) (*vrchatapi.World, error) {
+	return nil, nil
+}
 func (m *mockAPIClientPresence) SetUserStatus(context.Context, string, vrchatapi.UserStatus) error {
 	return nil
 }

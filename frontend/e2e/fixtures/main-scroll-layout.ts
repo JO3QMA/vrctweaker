@@ -14,6 +14,7 @@ export const SELF_SCROLL_ROUTE_NAMES = [
   "me",
   "friends",
   "user-profile",
+  "world-detail",
   "automation",
   "settings",
   "settings-account",
@@ -62,6 +63,10 @@ const ROUTE_SCROLL_LAYOUT: Record<string, RouteScrollLayoutConfig> = {
   friends: { paddingRoot: ".friends-view.main-scroll-region" },
   "user-profile": {
     paddingRoot: ".user-profile-detail-view.main-scroll-region",
+  },
+  "world-detail": {
+    paddingRoot: ".world-detail-view.main-scroll-region",
+    edgeScroller: ".world-detail-view.main-scroll-region",
   },
   automation: { paddingRoot: ".automation-view.main-scroll-region" },
   config: { paddingRoot: ".config-view.route-scroll-root" },

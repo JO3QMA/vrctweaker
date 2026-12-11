@@ -171,6 +171,10 @@ func (m *mockWorldInfoRepo) UpsertVisit(_ context.Context, worldID string, at ti
 	return nil
 }
 
+func (m *mockWorldInfoRepo) UpsertAPIMetadata(context.Context, string, string, string, string, string, time.Time) error {
+	return nil
+}
+
 func (m *mockWorldInfoRepo) UpsertDisplayName(_ context.Context, worldID, displayName string, at time.Time) error {
 	m.upsertDisplayCalls = append(m.upsertDisplayCalls, struct {
 		worldID, displayName string

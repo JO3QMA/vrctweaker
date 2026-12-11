@@ -23,6 +23,7 @@
     "gallery": "갤러리",
     "activity": "활동",
     "encounterHistory": "조우 기록",
+    "worldDetail": "월드 상세",
     "friends": "친구",
     "me": "나",
     "user": "사용자",
@@ -370,6 +371,32 @@
     "colWorldName": "월드 이름",
     "colInstance": "인스턴스",
     "openInVrchat": "VRChat에서 열기: {text}"
+  },
+  "worldDetail": {
+    "back": "← 뒤로",
+    "title": "월드 상세",
+    "loading": "불러오는 중…",
+    "idMissing": "월드 ID가 지정되지 않았습니다.",
+    "loadFailed": "월드 정보를 불러오지 못했습니다.",
+    "noDescription": "아직 설명을 가져올 수 없습니다.",
+    "lastVisited": "마지막 방문: {when}",
+    "visitSection": "참가 기록",
+    "visitsEmpty": "이 월드의 참가 기록이 아직 없습니다.",
+    "openEncounters": "조우 기록 보기",
+    "refreshAria": "참여 기록 새로고침",
+    "refreshTooltip": "새로고침",
+    "metadataRetry": "다시 가져오기",
+    "colStarted": "시작",
+    "colEnded": "종료",
+    "colDuration": "시간",
+    "colInstance": "인스턴스",
+    "durationHoursMinutes": "{hours}시간 {minutes}분",
+    "durationMinutes": "{minutes}분",
+    "metadata": {
+      "not_authenticated": "VRChat에 로그인하지 않아 API 설명·태그를 가져올 수 없습니다. 로그 기반 이름과 참가 기록만 표시합니다.",
+      "session_expired": "VRChat 세션이 만료되어 API 설명·태그를 가져올 수 없습니다.",
+      "unavailable": "월드 API 정보를 가져오지 못했습니다. 로컬에 저장된 정보만 표시합니다."
+    }
   },
   "friendAvatars": {
     "empty": "로그에 기록된 아바타가 없습니다.",

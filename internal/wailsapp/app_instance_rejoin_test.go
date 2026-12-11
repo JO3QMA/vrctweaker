@@ -17,6 +17,9 @@ type errRejoinPlayRepo struct{}
 func (errRejoinPlayRepo) List(context.Context, time.Time, time.Time) ([]*activity.PlaySession, error) {
 	return nil, errors.New("db down")
 }
+func (errRejoinPlayRepo) ListByWorldID(context.Context, string) ([]*activity.PlaySession, error) {
+	return nil, errors.New("db down")
+}
 func (errRejoinPlayRepo) ListOverlappingAt(context.Context, time.Time) ([]*activity.PlaySession, error) {
 	return nil, errors.New("db down")
 }
@@ -192,6 +195,9 @@ type memRejoinPlayRepo struct {
 func (r *memRejoinPlayRepo) List(context.Context, time.Time, time.Time) ([]*activity.PlaySession, error) {
 	return nil, nil
 }
+func (r *memRejoinPlayRepo) ListByWorldID(context.Context, string) ([]*activity.PlaySession, error) {
+	return nil, nil
+}
 func (r *memRejoinPlayRepo) ListOverlappingAt(context.Context, time.Time) ([]*activity.PlaySession, error) {
 	return nil, nil
 }
@@ -228,6 +234,9 @@ type memRejoinWorldRepo struct {
 
 func (memRejoinWorldRepo) UpsertVisit(context.Context, string, time.Time) error { return nil }
 func (memRejoinWorldRepo) UpsertDisplayName(context.Context, string, string, time.Time) error {
+	return nil
+}
+func (memRejoinWorldRepo) UpsertAPIMetadata(context.Context, string, string, string, string, string, time.Time) error {
 	return nil
 }
 func (r *memRejoinWorldRepo) GetByWorldID(_ context.Context, worldID string) (*activity.WorldInfo, error) {

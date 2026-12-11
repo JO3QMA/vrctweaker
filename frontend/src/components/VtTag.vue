@@ -5,6 +5,12 @@ import { type VtTagProps, vtTagElementType } from "./vtTagVariants";
 const props = defineProps<VtTagProps>();
 const attrs = useAttrs();
 
+const passthroughAttrs = computed(() => {
+  const rest = { ...attrs };
+  delete (rest as Record<string, unknown>).class;
+  return rest;
+});
+
 defineOptions({
   inheritAttrs: false,
 });
@@ -15,16 +21,10 @@ const isNeutral = computed(() => tagType.value === undefined);
 
 <template>
   <el-tag
-    v-bind="attrs"
+    v-bind="passthroughAttrs"
     :type="isNeutral ? 'info' : tagType"
     :effect="isNeutral ? 'plain' : undefined"
-    :class="
-      isNeutral
-        ? attrs.class
-          ? ['vt-tag--neutral', attrs.class]
-          : 'vt-tag--neutral'
-        : undefined
-    "
+    :class="[isNeutral ? 'vt-tag--neutral' : undefined, attrs.class]"
     :size="props.size"
   >
     <slot />

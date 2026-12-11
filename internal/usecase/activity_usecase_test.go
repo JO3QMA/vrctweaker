@@ -24,6 +24,21 @@ func (f *fakePlaySessionRepo) List(_ context.Context, _, _ time.Time) ([]*activi
 	return out, nil
 }
 
+func (f *fakePlaySessionRepo) ListByWorldID(_ context.Context, worldID string) ([]*activity.PlaySession, error) {
+	worldID = strings.TrimSpace(worldID)
+	if worldID == "" {
+		return []*activity.PlaySession{}, nil
+	}
+	prefix := worldID + ":"
+	var out []*activity.PlaySession
+	for _, s := range f.sessions {
+		if strings.HasPrefix(s.InstanceID, prefix) {
+			out = append(out, s)
+		}
+	}
+	return out, nil
+}
+
 func (f *fakePlaySessionRepo) ListOverlappingAt(_ context.Context, at time.Time) ([]*activity.PlaySession, error) {
 	var out []*activity.PlaySession
 	for _, s := range f.sessions {
@@ -478,6 +493,10 @@ func (w *worldInfoLookupRepo) UpsertDisplayName(_ context.Context, worldID, _ st
 	return nil
 }
 
+func (w *worldInfoLookupRepo) UpsertAPIMetadata(context.Context, string, string, string, string, string, time.Time) error {
+	return nil
+}
+
 func (w *worldInfoLookupRepo) GetByWorldID(_ context.Context, worldID string) (*activity.WorldInfo, error) {
 	if w.byWorld == nil {
 		return nil, nil
@@ -666,6 +685,23 @@ func TestActivityUseCase_PlaySessionLifecycle(t *testing.T) {
 	list, err := uc.ListPlaySessions(ctx, from, to)
 	if err != nil || len(list) < 2 {
 		t.Fatalf("ListPlaySessions = %d err=%v", len(list), err)
+	}
+}
+
+func TestActivityUseCase_ListWorldVisits(t *testing.T) {
+	ctx := context.Background()
+	play := &fakePlaySessionRepo{}
+	at := time.Date(2025, 3, 1, 12, 0, 0, 0, time.UTC)
+	_ = play.Save(ctx, &activity.PlaySession{ID: "a", StartTime: at, InstanceID: "wrld_x:1~public"})
+	_ = play.Save(ctx, &activity.PlaySession{ID: "b", StartTime: at, InstanceID: "wrld_y:2~public"})
+	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+
+	visits, err := uc.ListWorldVisits(ctx, "wrld_x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(visits) != 1 || visits[0].ID != "a" {
+		t.Fatalf("visits: %+v", visits)
 	}
 }
 

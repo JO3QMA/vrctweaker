@@ -11,6 +11,15 @@ describe("VtTag", () => {
     expect(wrapper.find(".el-tag--danger").exists()).toBe(true);
   });
 
+  it("merges external class with neutral styling", () => {
+    const wrapper = mount(VtTag, {
+      props: { variant: "neutral" },
+      attrs: { class: "my-extra-class" },
+      slots: { default: "3" },
+    });
+    expect(wrapper.find(".vt-tag--neutral.my-extra-class").exists()).toBe(true);
+  });
+
   it("maps neutral variant to neutral styling class", () => {
     const wrapper = mount(VtTag, {
       props: { variant: "neutral" },

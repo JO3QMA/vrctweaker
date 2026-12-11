@@ -42,6 +42,7 @@ export function withWailsApp(
 export function withRouter(route: {
   name: string;
   query?: Record<string, string>;
+  params?: Record<string, string>;
 }): Decorator {
   return (story) => ({
     components: { story },
