@@ -12,6 +12,13 @@ import type {
 } from "../../wailsjs/go/models";
 import type * as WailsApp from "../../wailsjs/go/wailsapp/App";
 import { DEFAULT_LOGICAL_PROCESSOR_COUNT } from "../utils/affinityMask";
+import {
+  WORLD_METADATA_STATUS,
+  type WorldMetadataStatus,
+} from "./worldMetadataStatus";
+
+export type { WorldMetadataStatus };
+export { WORLD_METADATA_STATUS };
 
 /** Data fields only (wailsjs model classes may include convertValues). */
 type WailsDTO<T> = Omit<T, "convertValues">;
@@ -48,7 +55,12 @@ export type UserCacheDTO = WailsDTO<wailsapp.UserCacheDTO>;
 export type UserProfileNavigationDTO =
   WailsDTO<wailsapp.UserProfileNavigationDTO>;
 export type WorldVisitDTO = WailsDTO<wailsapp.WorldVisitDTO>;
-export type WorldDetailDTO = WailsDTO<wailsapp.WorldDetailDTO>;
+export type WorldDetailDTO = Omit<
+  WailsDTO<wailsapp.WorldDetailDTO>,
+  "metadataStatus"
+> & {
+  metadataStatus: WorldMetadataStatus;
+};
 export type PathSettingsDTO = WailsDTO<usecase.PathSettings>;
 export type OnboardingFolderDefaultsDTO =
   WailsDTO<wailsapp.OnboardingFolderDefaultsDTO>;
@@ -314,6 +326,17 @@ const EMPTY_VRCHAT_CURRENT_USER: VRChatCurrentUserDTO = {
   profilePicOverrideThumbnail: "",
 };
 
+const WORLD_METADATA_STATUS_VALUES = new Set<string>(
+  Object.values(WORLD_METADATA_STATUS),
+);
+
+function asWorldDetail(dto: WailsDTO<wailsapp.WorldDetailDTO>): WorldDetailDTO {
+  const metadataStatus = WORLD_METADATA_STATUS_VALUES.has(dto.metadataStatus)
+    ? (dto.metadataStatus as WorldMetadataStatus)
+    : WORLD_METADATA_STATUS.unavailable;
+  return { ...dto, metadataStatus };
+}
+
 function emptyWorldDetail(): WorldDetailDTO {
   return {
     worldId: "",
@@ -321,7 +344,7 @@ function emptyWorldDetail(): WorldDetailDTO {
     description: "",
     tags: [],
     visits: [],
-    metadataStatus: "unavailable",
+    metadataStatus: WORLD_METADATA_STATUS.unavailable,
   };
 }
 
@@ -848,7 +871,8 @@ export const App = {
     [],
   ),
   getWorldDetail: bindGo(
-    (a, worldID: string) => a.GetWorldDetail(worldID),
+    async (a, worldID: string) =>
+      asWorldDetail(await a.GetWorldDetail(worldID)),
     emptyWorldDetail(),
   ),
   clearEncounters: bindGo((a) => a.ClearEncounters(), 0),

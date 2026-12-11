@@ -13,14 +13,14 @@ export function isInternalWorldSystemTag(tag: string): boolean {
   );
 }
 
-function authorTagLabel(suffix: string): string {
-  return suffix.trim().replace(/_/g, " ");
-}
-
-function humanizeTagSuffix(suffix: string): string {
+function humanizeTagSuffix(suffix: string, capitalize = true): string {
   const s = suffix.trim().replace(/_/g, " ");
   if (!s) return "";
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  return capitalize ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+function authorTagLabel(suffix: string): string {
+  return humanizeTagSuffix(suffix, false);
 }
 
 export function formatWorldTagLabel(

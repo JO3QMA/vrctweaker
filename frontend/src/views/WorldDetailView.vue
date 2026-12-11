@@ -195,13 +195,10 @@
               :min-width="WORLD_VISIT_TABLE_INSTANCE_MIN_WIDTH"
             >
               <template #default="{ row }">
-                <SafeExternalUrlLink
-                  v-if="instanceCell(row.instanceId)"
-                  :url="instanceCell(row.instanceId)!.href"
-                  :label="instanceCell(row.instanceId)!.text"
-                  :test-id="`world-visit-instance-${row.playSessionId}`"
+                <WorldDetailVisitInstanceCell
+                  :instance-id="row.instanceId"
+                  :play-session-id="row.playSessionId"
                 />
-                <span v-else>{{ row.instanceId || t("common.dash") }}</span>
               </template>
             </el-table-column>
           </el-table>
@@ -216,13 +213,13 @@ import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import CollapsibleSectionCard from "../components/CollapsibleSectionCard.vue";
-import SafeExternalUrlLink from "../components/SafeExternalUrlLink.vue";
+import WorldDetailVisitInstanceCell from "../components/WorldDetailVisitInstanceCell.vue";
 import VtAlert from "../components/VtAlert.vue";
 import VtButton from "../components/VtButton.vue";
 import VtTag from "../components/VtTag.vue";
 import VtIcon from "../components/VtIcon.vue";
 import { Picture, Refresh } from "@element-plus/icons-vue";
-import { App, type WorldDetailDTO } from "../wails/app";
+import { App, WORLD_METADATA_STATUS, type WorldDetailDTO } from "../wails/app";
 import { buildWorldTagChips } from "../utils/worldTags";
 import { navigateBackWithFallback } from "../utils/navigateBackWithFallback";
 import { openEncounterHistoryWindow } from "../utils/openEncounterHistoryWindow";
@@ -233,14 +230,9 @@ import {
   WORLD_VISIT_TABLE_INSTANCE_MIN_WIDTH,
   WORLD_VISIT_TABLE_START_COL_WIDTH,
 } from "../utils/formatWorldVisitTableTime";
-import {
-  formatVrcInstanceCell,
-  type VrcInstanceCell,
-} from "../utils/vrcInstanceDisplay";
-
 const route = useRoute();
 const router = useRouter();
-const { t, locale } = useI18n();
+const { t } = useI18n();
 
 let loadGeneration = 0;
 
@@ -261,9 +253,9 @@ const worldId = computed(() => {
 const metadataAlertKey = computed(() => {
   const status = detail.value?.metadataStatus ?? "";
   if (
-    status === "not_authenticated" ||
-    status === "session_expired" ||
-    status === "unavailable"
+    status === WORLD_METADATA_STATUS.notAuthenticated ||
+    status === WORLD_METADATA_STATUS.sessionExpired ||
+    status === WORLD_METADATA_STATUS.unavailable
   ) {
     return status;
   }
@@ -271,7 +263,7 @@ const metadataAlertKey = computed(() => {
 });
 
 const metadataShowsRetry = computed(
-  () => metadataAlertKey.value === "unavailable",
+  () => metadataAlertKey.value === WORLD_METADATA_STATUS.unavailable,
 );
 
 const visitEmptyText = computed(() => t("worldDetail.visitsEmpty"));
@@ -307,31 +299,6 @@ function formatDuration(sec?: number | null): string {
   return t("worldDetail.durationMinutes", { minutes: String(m) });
 }
 
-const instanceCellCache = new Map<string, VrcInstanceCell | null>();
-let instanceCellCacheLocale = locale.value;
-
-function clearInstanceCellCache(): void {
-  instanceCellCache.clear();
-  instanceCellCacheLocale = locale.value;
-}
-
-function instanceCell(instanceId: string): VrcInstanceCell | null {
-  const key = instanceId.trim();
-  if (!key) return null;
-  if (instanceCellCacheLocale !== locale.value) {
-    clearInstanceCellCache();
-  }
-  const cacheKey = `${locale.value}:${key}`;
-  if (!instanceCellCache.has(cacheKey)) {
-    instanceCellCache.set(cacheKey, formatVrcInstanceCell(key, t));
-  }
-  return instanceCellCache.get(cacheKey) ?? null;
-}
-
-watch(locale, () => {
-  clearInstanceCellCache();
-});
-
 function onThumbnailError(): void {
   thumbnailFailed.value = true;
 }
@@ -342,7 +309,6 @@ function goBack(): void {
 
 async function load(): Promise<void> {
   const generation = ++loadGeneration;
-  clearInstanceCellCache();
   thumbnailFailed.value = false;
   loading.value = true;
   loadError.value = null;

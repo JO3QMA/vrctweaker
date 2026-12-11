@@ -1,11 +1,30 @@
 package wailsapp
 
 import (
+	"log"
 	"strings"
 
 	"vrchat-tweaker/internal/domain/activity"
 	"vrchat-tweaker/internal/usecase"
 )
+
+func applyWorldDetailMetadata(dto *WorldDetailDTO, meta usecase.WorldMetadataBundle, metaErr error) {
+	if metaErr != nil {
+		log.Printf("wailsapp: GetWorldDetail metadata %s: %v", dto.WorldID, metaErr)
+		dto.MetadataStatus = string(usecase.WorldMetadataStatusUnavailable)
+		return
+	}
+	dto.DisplayName = strings.TrimSpace(meta.DisplayName)
+	dto.Description = strings.TrimSpace(meta.Description)
+	dto.ThumbnailURL = strings.TrimSpace(meta.ThumbnailURL)
+	dto.MetadataStatus = string(meta.Status)
+	if len(meta.Tags) > 0 {
+		dto.Tags = append([]string(nil), meta.Tags...)
+	}
+	if meta.LastVisitedAt != nil {
+		dto.LastVisitedAt = formatRFC3339(*meta.LastVisitedAt)
+	}
+}
 
 func worldDetailLastVisitedAt(apiLast string, sessions []*activity.PlaySession) string {
 	if strings.TrimSpace(apiLast) != "" {
@@ -29,23 +48,12 @@ func (a *App) GetWorldDetail(worldID string) (WorldDetailDTO, error) {
 		Visits:  []WorldVisitDTO{},
 	}
 	if worldID == "" {
+		dto.MetadataStatus = string(usecase.WorldMetadataStatusUnavailable)
 		return dto, nil
 	}
 	if a.identity != nil {
 		meta, err := a.identity.ResolveWorldMetadata(a.ctx, worldID)
-		if err != nil {
-			return WorldDetailDTO{}, err
-		}
-		dto.DisplayName = strings.TrimSpace(meta.DisplayName)
-		dto.Description = strings.TrimSpace(meta.Description)
-		dto.ThumbnailURL = strings.TrimSpace(meta.ThumbnailURL)
-		dto.MetadataStatus = string(meta.Status)
-		if len(meta.Tags) > 0 {
-			dto.Tags = append([]string(nil), meta.Tags...)
-		}
-		if meta.LastVisitedAt != nil {
-			dto.LastVisitedAt = formatRFC3339(*meta.LastVisitedAt)
-		}
+		applyWorldDetailMetadata(&dto, meta, err)
 	}
 	if dto.MetadataStatus == "" {
 		dto.MetadataStatus = string(usecase.WorldMetadataStatusUnavailable)
