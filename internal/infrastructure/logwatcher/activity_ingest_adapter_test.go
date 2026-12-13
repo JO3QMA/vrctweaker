@@ -32,6 +32,10 @@ func (s *spyWorldInfoRepo) UpsertDisplayName(_ context.Context, worldID, display
 	return nil
 }
 
+func (s *spyWorldInfoRepo) UpsertAPIMetadata(context.Context, string, string, string, string, string, time.Time) error {
+	return nil
+}
+
 func (s *spyWorldInfoRepo) GetByWorldID(context.Context, string) (*activity.WorldInfo, error) {
 	return nil, nil
 }
@@ -40,6 +44,10 @@ type stubPlaySessionRepo struct{}
 
 func (stubPlaySessionRepo) List(context.Context, time.Time, time.Time) ([]*activity.PlaySession, error) {
 	return nil, nil
+}
+
+func (stubPlaySessionRepo) ListByWorldID(context.Context, string) ([]*activity.PlaySession, error) {
+	return []*activity.PlaySession{}, nil
 }
 
 func (stubPlaySessionRepo) ListOverlappingAt(context.Context, time.Time) ([]*activity.PlaySession, error) {

@@ -1,6 +1,6 @@
 <template>
   <nav class="sidebar">
-    <el-menu :default-active="route.path" router class="sidebar-nav">
+    <el-menu :default-active="sidebarActivePath" router class="sidebar-nav">
       <el-menu-item
         v-for="item in menuItems"
         :key="item.path"
@@ -14,7 +14,7 @@
       </el-menu-item>
     </el-menu>
     <div class="sidebar-footer">
-      <el-menu :default-active="route.path" router class="sidebar-nav">
+      <el-menu :default-active="sidebarActivePath" router class="sidebar-nav">
         <el-menu-item :index="settingsItem.path" class="vt-focus-ring--inset">
           <VtIcon size="default" class="sidebar-icon">
             <component :is="settingsItem.icon" />
@@ -40,6 +40,14 @@ import { App } from "../wails/app";
 const route = useRoute();
 const { t } = useI18n();
 const isWindows = ref(false);
+
+const sidebarActivePath = computed(() => {
+  const override = route.meta.sidebarMenuPath;
+  if (typeof override === "string" && override.trim() !== "") {
+    return override;
+  }
+  return route.path;
+});
 
 onMounted(async () => {
   try {

@@ -26,6 +26,7 @@ import {
   SEED_SCREENSHOTS,
   SEED_SELF_PROFILE,
   SEED_VRCHAT_CONFIG,
+  SEED_WORLD_DETAILS,
   seedUserProfileNavigation,
 } from "./seed-data";
 
@@ -80,6 +81,7 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
   const friendAvatarUsageJson = JSON.stringify(SEED_FRIEND_AVATAR_USAGE);
   const friendsJson = JSON.stringify(SEED_FRIENDS);
   const activityStatsJson = JSON.stringify(SEED_ACTIVITY_STATS);
+  const worldDetailsJson = JSON.stringify(SEED_WORLD_DETAILS);
   const automationItemsJson = JSON.stringify(SEED_AUTOMATION_ITEMS);
   const automationRunLogJson = JSON.stringify(SEED_AUTOMATION_RUN_LOG);
   const vrchatConfigJson = JSON.stringify(SEED_VRCHAT_CONFIG);
@@ -203,6 +205,7 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
       const friendAvatarUsage = ${friendAvatarUsageJson};
       const friends = ${friendsJson};
       const activityStats = ${activityStatsJson};
+      const worldDetails = ${worldDetailsJson};
       const automationItems = ${automationItemsJson};
       const automationRunLog = ${automationRunLogJson};
       const vrchatConfig = ${vrchatConfigJson};
@@ -284,6 +287,40 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
 
       function encountersByWorldId(list, worldId) {
         return list.filter(function(e) { return e.worldId === worldId; });
+      }
+      function resolveWorldDetail(worldId) {
+        var id = String(worldId || '').trim();
+        if (!id) {
+          return {
+            worldId: '',
+            displayName: '',
+            description: '',
+            tags: [],
+            visits: [],
+            metadataStatus: 'unavailable',
+          };
+        }
+        var row = worldDetails[id];
+        if (!row) {
+          return {
+            worldId: id,
+            displayName: id,
+            description: '',
+            tags: [],
+            visits: [],
+            metadataStatus: 'not_authenticated',
+          };
+        }
+        var copy = JSON.parse(JSON.stringify(row));
+        if (
+          !copy.lastVisitedAt &&
+          copy.visits &&
+          copy.visits.length > 0 &&
+          copy.visits[0].startedAt
+        ) {
+          copy.lastVisitedAt = copy.visits[0].startedAt;
+        }
+        return copy;
       }
 
       function encounterStayOverlapsRange(joinedAt, leftAt, fromISO, toISO) {
@@ -690,6 +727,8 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
           ),
         EncountersByWorldID: (worldId) =>
           Promise.resolve(encountersByWorldId(encounters, worldId)),
+        GetWorldDetail: (worldId) =>
+          Promise.resolve(resolveWorldDetail(worldId)),
         RotateEncounters: () => Promise.resolve(0),
         GetActivityStats: (fromISO, toISO) => {
           if (activityPlaytimeWithData) {

@@ -259,11 +259,8 @@ func normalizeOscHubSettings(s OscHubSettings) OscHubSettings {
 }
 
 func validateOscHubSettingsRaw(s OscHubSettings) error {
-	if strings.ContainsAny(s.ListenHost, "\n\r") {
-		return ErrOscHubInvalidHost
-	}
 	for _, t := range s.Targets {
-		if strings.ContainsAny(t.Name, "\n\r") || strings.ContainsAny(t.Host, "\n\r") {
+		if strings.ContainsAny(t.Name, "\n\r") {
 			return ErrOscHubInvalidHost
 		}
 	}
@@ -282,9 +279,6 @@ func validateOscHubSettings(s OscHubSettings) error {
 	}
 	listenKey := hostPortKey(s.ListenHost, s.ListenPort)
 	for _, t := range s.Targets {
-		if t.Host == "" {
-			return ErrOscHubInvalidHost
-		}
 		if err := validateOscHubHost(t.Host); err != nil {
 			return err
 		}
@@ -299,11 +293,8 @@ func validateOscHubSettings(s OscHubSettings) error {
 }
 
 func validateOscHubHost(host string) error {
-	if host == "" || strings.ContainsAny(host, "\n\r") {
-		return ErrOscHubInvalidHost
-	}
-	if strings.Contains(host, " ") {
-		return ErrOscHubInvalidHost
+	if _, err := parseOscHubHostIP(host); err != nil {
+		return err
 	}
 	return nil
 }

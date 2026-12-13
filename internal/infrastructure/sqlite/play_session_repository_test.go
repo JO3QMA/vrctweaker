@@ -161,6 +161,40 @@ func TestPlaySessionRepository_GetByID_missing(t *testing.T) {
 	}
 }
 
+func TestPlaySessionRepository_ListByWorldID(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	db, err := sql.Open("sqlite", filepath.Join(dir, "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if schemaErr := applySchema(db, nil); schemaErr != nil {
+		t.Fatal(schemaErr)
+	}
+
+	repo := NewPlaySessionRepository(db)
+	at := time.Date(2024, 6, 1, 12, 0, 0, 0, time.UTC)
+	_ = repo.Save(ctx, &activity.PlaySession{
+		ID: "s1", StartTime: at, InstanceID: "wrld_a:123~public",
+	})
+	_ = repo.Save(ctx, &activity.PlaySession{
+		ID: "s2", StartTime: at.Add(time.Hour), InstanceID: "wrld_b:456~public",
+	})
+
+	list, err := repo.ListByWorldID(ctx, "wrld_a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].ID != "s1" {
+		t.Fatalf("ListByWorldID wrld_a: %+v", list)
+	}
+	empty, err := repo.ListByWorldID(ctx, "   ")
+	if err != nil || len(empty) != 0 {
+		t.Fatalf("empty world id: len=%d err=%v", len(empty), err)
+	}
+}
+
 func TestPlaySessionRepository_DeleteOlderThan(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()

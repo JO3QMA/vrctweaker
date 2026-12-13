@@ -12,6 +12,13 @@ import type {
 } from "../../wailsjs/go/models";
 import type * as WailsApp from "../../wailsjs/go/wailsapp/App";
 import { DEFAULT_LOGICAL_PROCESSOR_COUNT } from "../utils/affinityMask";
+import {
+  WORLD_METADATA_STATUS,
+  type WorldMetadataStatus,
+} from "./worldMetadataStatus";
+
+export type { WorldMetadataStatus };
+export { WORLD_METADATA_STATUS };
 
 /** Data fields only (wailsjs model classes may include convertValues). */
 type WailsDTO<T> = Omit<T, "convertValues">;
@@ -48,6 +55,13 @@ export type VideoPlaybackDTO = WailsDTO<wailsapp.VideoPlaybackDTO>;
 export type UserCacheDTO = WailsDTO<wailsapp.UserCacheDTO>;
 export type UserProfileNavigationDTO =
   WailsDTO<wailsapp.UserProfileNavigationDTO>;
+export type WorldVisitDTO = WailsDTO<wailsapp.WorldVisitDTO>;
+export type WorldDetailDTO = Omit<
+  WailsDTO<wailsapp.WorldDetailDTO>,
+  "metadataStatus"
+> & {
+  metadataStatus: WorldMetadataStatus;
+};
 export type PathSettingsDTO = WailsDTO<usecase.PathSettings>;
 export type OnboardingFolderDefaultsDTO =
   WailsDTO<wailsapp.OnboardingFolderDefaultsDTO>;
@@ -318,6 +332,28 @@ const EMPTY_ENCOUNTER_PAGE: UserEncounterPageDTO = {
   total: 0,
   pageSize: 50,
 };
+
+const WORLD_METADATA_STATUS_VALUES = new Set<string>(
+  Object.values(WORLD_METADATA_STATUS),
+);
+
+function asWorldDetail(dto: WailsDTO<wailsapp.WorldDetailDTO>): WorldDetailDTO {
+  const metadataStatus = WORLD_METADATA_STATUS_VALUES.has(dto.metadataStatus)
+    ? (dto.metadataStatus as WorldMetadataStatus)
+    : WORLD_METADATA_STATUS.unavailable;
+  return { ...dto, metadataStatus };
+}
+
+function emptyWorldDetail(): WorldDetailDTO {
+  return {
+    worldId: "",
+    displayName: "",
+    description: "",
+    tags: [],
+    visits: [],
+    metadataStatus: WORLD_METADATA_STATUS.unavailable,
+  };
+}
 
 const EMPTY_ACTIVITY_STATS: ActivityStatsDTO = {
   dailyPlaySeconds: [],
@@ -851,6 +887,11 @@ export const App = {
     (a, worldID: string) => a.EncountersByWorldID(worldID),
     [],
   ),
+  getWorldDetail: bindGo(
+    async (a, worldID: string) =>
+      asWorldDetail(await a.GetWorldDetail(worldID)),
+    emptyWorldDetail(),
+  ),
   clearEncounters: bindGo((a) => a.ClearEncounters(), 0),
   getActivityStats: bindGo(
     (a, fromISO: string, toISO: string) => a.GetActivityStats(fromISO, toISO),
@@ -916,4 +957,12 @@ export const App = {
   startOscHub: bindGo((a) => a.StartOscHub(), undefined),
   stopOscHub: bindGo((a) => a.StopOscHub(), undefined),
   getOscHubStatus: bindGo((a) => a.GetOscHubStatus(), EMPTY_OSC_HUB_STATUS),
+  oscHubHostIsValid: bindGo(
+    (a, host: string) => a.OscHubHostIsValid(host),
+    false,
+  ),
+  oscHubHostIsLoopback: bindGo(
+    (a, host: string) => a.OscHubHostIsLoopback(host),
+    false,
+  ),
 };

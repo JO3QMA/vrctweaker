@@ -23,6 +23,7 @@
     "gallery": "Gallery",
     "activity": "Activity",
     "encounterHistory": "Encounter history",
+    "worldDetail": "World detail",
     "friends": "Friends",
     "me": "Me",
     "user": "User",
@@ -381,6 +382,32 @@
     "colInstance": "Instance",
     "openInVrchat": "Open in VRChat: {text}"
   },
+  "worldDetail": {
+    "back": "← Back",
+    "title": "World detail",
+    "loading": "Loading…",
+    "idMissing": "World ID is missing.",
+    "loadFailed": "Failed to load world details.",
+    "noDescription": "No description available yet.",
+    "lastVisited": "Last visited: {when}",
+    "visitSection": "Visit history",
+    "visitsEmpty": "No visits to this world recorded yet.",
+    "openEncounters": "View encounters",
+    "refreshAria": "Refresh visit history",
+    "refreshTooltip": "Refresh",
+    "metadataRetry": "Retry",
+    "colStarted": "Started",
+    "colEnded": "Ended",
+    "colDuration": "Duration",
+    "colInstance": "Instance",
+    "durationHoursMinutes": "{hours}h {minutes}m",
+    "durationMinutes": "{minutes}m",
+    "metadata": {
+      "not_authenticated": "Not signed in to VRChat — description and tags from the API are unavailable. Showing log-derived names and visit history only.",
+      "session_expired": "VRChat session expired — API description and tags are unavailable.",
+      "unavailable": "Could not fetch world info from the API. Showing locally stored data only."
+    }
+  },
   "friendAvatars": {
     "empty": "No avatars recorded from logs yet.",
     "tableEmpty": "No avatars yet",
@@ -550,6 +577,7 @@
     "saveSuccess": "OSC hub settings saved",
     "autoStart": "Start automatically when the app launches",
     "listenHost": "Listen host",
+    "listenHostLanWarning": "Listening on a non-loopback address opens an unauthenticated UDP port. Packets from devices on your LAN may be forwarded to targets. Use 127.0.0.1 unless you intend to expose the hub.",
     "listenPort": "Listen port",
     "targetsHeader": "Forward targets",
     "targetsHelp": "Point VRChat OSC output to the listen address above. Enabled targets receive identical UDP packets, including bundles.",
@@ -564,7 +592,7 @@
     "noTargets": "No forward targets configured.",
     "errors": {
       "portInUse": "Could not bind the listen port. Another app may already be using it.",
-      "invalidHost": "Enter a valid host name or IP address.",
+      "invalidHost": "Enter a valid IP address (e.g. 127.0.0.1).",
       "invalidPort": "Enter a port between 1 and 65535.",
       "loopTarget": "A forward target cannot use the same host and port as the listen address.",
       "alreadyRunning": "The OSC hub is already running.",

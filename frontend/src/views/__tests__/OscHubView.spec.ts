@@ -17,6 +17,19 @@ vi.mock("../../wails/app", () => ({
     stopOscHub: (...args: unknown[]) => mockStopOscHub(...args),
     setOscHubSettings: vi.fn(),
     openExternalURL: vi.fn(),
+    oscHubHostIsValid: vi.fn(async (host: string) => {
+      const h = String(host).trim();
+      if (!h || (h.includes(".") === false && !h.includes(":"))) return false;
+      return (
+        /^(\d{1,3}\.){3}\d{1,3}$/.test(h) ||
+        h === "localhost" ||
+        h.includes(":")
+      );
+    }),
+    oscHubHostIsLoopback: vi.fn(async (host: string) => {
+      const h = String(host).trim().toLowerCase();
+      return h === "localhost" || h.startsWith("127.") || h === "::1";
+    }),
   },
 }));
 
@@ -117,6 +130,22 @@ describe("OscHubView", () => {
     expect(badge.text()).toContain("Stopped");
     expect(badge.text()).toContain("○");
     expect(badge.classes()).toContain("vt-tag--neutral");
+  });
+
+  it("shows LAN bind warning for non-loopback listen host", async () => {
+    mockGetOscHubSettings.mockResolvedValue({
+      listenHost: "0.0.0.0",
+      listenPort: 9001,
+      autoStart: false,
+      targets: [],
+    });
+    const wrapper = mountView();
+    await flushPromises();
+
+    const warning = wrapper.get(
+      '[data-testid="osc-hub-listen-host-lan-warning"]',
+    );
+    expect(warning.text()).toMatch(/loopback|127\.0\.0\.1/i);
   });
 
   it("disables save while the hub is running", async () => {

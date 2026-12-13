@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"strings"
 	"time"
 
 	"vrchat-tweaker/internal/domain/activity"
@@ -99,6 +100,36 @@ func (r *PlaySessionRepository) FindAllWithoutEndTime(ctx context.Context) ([]*a
 			return nil, err
 		}
 		list = append(list, s)
+	}
+	return list, rows.Err()
+}
+
+// ListByWorldID returns play sessions whose instance key belongs to the world, newest first.
+func (r *PlaySessionRepository) ListByWorldID(ctx context.Context, worldID string) ([]*activity.PlaySession, error) {
+	worldID = strings.TrimSpace(worldID)
+	if worldID == "" {
+		return []*activity.PlaySession{}, nil
+	}
+	rows, err := r.db.QueryContext(ctx, `SELECT id, start_time, end_time, duration_sec, IFNULL(instance_id, ''), IFNULL(log_source_path, '')
+		FROM play_sessions
+		WHERE TRIM(instance_id) != ''
+		  AND instr(instance_id, ':') > 0
+		  AND substr(instance_id, 1, instr(instance_id, ':') - 1) = ?
+		ORDER BY start_time DESC`, worldID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var list []*activity.PlaySession
+	for rows.Next() {
+		s, err := scanPlaySession(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, s)
+	}
+	if list == nil {
+		list = []*activity.PlaySession{}
 	}
 	return list, rows.Err()
 }

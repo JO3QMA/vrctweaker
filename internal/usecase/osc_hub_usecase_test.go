@@ -75,14 +75,31 @@ func TestOscHubUseCase_validate_rejectsInvalidPort(t *testing.T) {
 	}
 }
 
+func TestOscHubUseCase_validate_rejectsHostname(t *testing.T) {
+	repo := &fakeAppSettingsRepo{m: make(map[string]string)}
+	uc := NewOscHubUseCase(repo)
+	ctx := context.Background()
+
+	err := uc.SetSettings(ctx, OscHubSettings{
+		ListenHost: "my-pc.local",
+		ListenPort: 9001,
+	})
+	if !errors.Is(err, ErrOscHubInvalidHost) {
+		t.Fatalf("want ErrOscHubInvalidHost, got %v", err)
+	}
+}
+
 func TestOscHubUseCase_validate_rejectsNewlinesInHost(t *testing.T) {
 	repo := &fakeAppSettingsRepo{m: make(map[string]string)}
 	uc := NewOscHubUseCase(repo)
 	ctx := context.Background()
 
 	err := uc.SetSettings(ctx, OscHubSettings{
-		ListenHost: "127.0.0.1\n",
+		ListenHost: "127.0.0.1",
 		ListenPort: 9001,
+		Targets: []OscHubTarget{
+			{Name: "app\n", Host: "127.0.0.1", Port: 9002, Enabled: true},
+		},
 	})
 	if !errors.Is(err, ErrOscHubInvalidHost) {
 		t.Fatalf("want ErrOscHubInvalidHost, got %v", err)

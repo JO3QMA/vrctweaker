@@ -107,6 +107,14 @@
           />
         </el-form-item>
 
+        <VtAlert
+          v-if="showListenHostLanWarning"
+          variant="warning"
+          :title="t('oscHub.listenHostLanWarning')"
+          data-testid="osc-hub-listen-host-lan-warning"
+          class="osc-hub-alert"
+        />
+
         <div class="osc-hub-listen-fields">
           <el-form-item :label="t('oscHub.listenHost')" prop="listenHost">
             <el-input
@@ -259,7 +267,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  watch,
+} from "vue";
 import type { FormInstance, FormRules } from "element-plus";
 import { Delete } from "@element-plus/icons-vue";
 import { useI18n } from "vue-i18n";
@@ -278,6 +293,10 @@ import { showToast } from "../utils/showToast";
 import { oscHubErrorI18nKey } from "./oscHubErrors";
 import { integerRangeRule, requiredTrimmedRule } from "../utils/elFormRules";
 import { validateElForm } from "../utils/elFormValidate";
+import {
+  makeOscHubHostRule,
+  oscHubListenHostShowsLanWarning,
+} from "../utils/oscHubHost";
 
 const { t, te } = useI18n();
 
@@ -310,6 +329,29 @@ const listenPreview = computed(
   () => `${draft.listenHost || "127.0.0.1"}:${draft.listenPort || 9001}`,
 );
 
+const effectiveListenHost = computed(() => {
+  if (status.value.running) {
+    return status.value.listenHost ?? draft.listenHost ?? "";
+  }
+  return draft.listenHost ?? "";
+});
+
+const showListenHostLanWarning = ref(false);
+let listenHostLanWarnGen = 0;
+
+watch(
+  effectiveListenHost,
+  (host) => {
+    const gen = ++listenHostLanWarnGen;
+    void oscHubListenHostShowsLanWarning(host).then((show) => {
+      if (gen === listenHostLanWarnGen) {
+        showListenHostLanWarning.value = show;
+      }
+    });
+  },
+  { immediate: true },
+);
+
 const displayRuntimeError = computed(() => {
   if (runtimeError.value) return runtimeError.value;
   const backend = status.value.lastError?.trim();
@@ -336,12 +378,15 @@ const statusBadgeText = computed(() => {
 });
 
 const formRules = computed<FormRules>(() => ({
-  listenHost: [requiredTrimmedRule(t)],
+  listenHost: [requiredTrimmedRule(t), makeOscHubHostRule(t)],
   listenPort: [integerRangeRule(1, 65535, t)],
 }));
 
 const targetNameRules = [requiredTrimmedRule(t)];
-const targetHostRules = [requiredTrimmedRule(t)];
+const targetHostRules = computed(() => [
+  requiredTrimmedRule(t),
+  makeOscHubHostRule(t),
+]);
 const targetPortRules = [integerRangeRule(1, 65535, t)];
 
 let loadGen = 0;
