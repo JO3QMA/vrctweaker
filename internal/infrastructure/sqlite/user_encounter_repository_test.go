@@ -932,3 +932,34 @@ func TestUserEncounterRepository_StayOverlapAndDisplayNameFilter(t *testing.T) {
 		t.Fatalf("CountMatching after edge leave = %d, want 3", afterEdge)
 	}
 }
+
+func TestUserEncounterRepository_DisplayNameLikeEscapesWildcards(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	dbPath := filepath.Join(dir, "like_escape.db")
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if schemaErr := applySchema(db, nil); schemaErr != nil {
+		t.Fatal(schemaErr)
+	}
+	repo := NewUserEncounterRepository(db)
+	t0 := time.Date(2024, 6, 1, 12, 0, 0, 0, time.Local)
+	for _, enc := range []*activity.UserEncounter{
+		{ID: "pct", VRCUserID: "u1", DisplayName: "50% sale", InstanceID: "i", JoinedAt: t0},
+		{ID: "plain", VRCUserID: "u2", DisplayName: "50X sale", InstanceID: "i", JoinedAt: t0.Add(time.Minute)},
+	} {
+		if saveErr := repo.Save(ctx, enc); saveErr != nil {
+			t.Fatal(saveErr)
+		}
+	}
+	total, err := repo.CountMatching(ctx, &activity.EncounterFilter{DisplayName: "50%"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 1 {
+		t.Fatalf("CountMatching(50%%) = %d, want 1 (literal percent only)", total)
+	}
+}

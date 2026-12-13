@@ -282,6 +282,7 @@ import { navigateToUserProfile } from "../utils/userProfileNavigation";
 import {
   addLocalDays,
   eachLocalDateISO,
+  isValidLocalDateISO,
   localDateISO,
 } from "../utils/localDate";
 import {
@@ -293,8 +294,6 @@ import {
 const PLAYTIME_CHART_MAX_DAYS = 14;
 const ACTIVITY_ENCOUNTERS_CHANGED_DEBOUNCE_MS = 400;
 const ENCOUNTER_FILTER_DEBOUNCE_MS = 300;
-/** el-table :height 用。flex 計測が 0 になる瞬間の下限（ResizeObserver フォールバック） */
-const ENCOUNTER_LOG_SCROLL_MIN_HEIGHT_PX = 300;
 const ENCOUNTER_TABLE_HEIGHT_MAX_RETRIES = 30;
 
 const route = useRoute();
@@ -444,7 +443,9 @@ function parseEncounterDateRangeQuery(
     typeof from === "string" &&
     typeof to === "string" &&
     dateRe.test(from) &&
-    dateRe.test(to)
+    dateRe.test(to) &&
+    isValidLocalDateISO(from) &&
+    isValidLocalDateISO(to)
   ) {
     if (from > to) {
       return [to, from];
@@ -521,14 +522,11 @@ function syncEncounterTableHeight(): void {
   const measured = el.clientHeight;
   if (measured === 0) {
     encounterTableHeight.value = undefined;
-    encounterTableHeightRetryCount = 0;
-    return;
-  }
-  if (measured < ENCOUNTER_LOG_SCROLL_MIN_HEIGHT_PX) {
-    encounterTableHeight.value = ENCOUNTER_LOG_SCROLL_MIN_HEIGHT_PX;
     if (encounterTableHeightRetryCount < ENCOUNTER_TABLE_HEIGHT_MAX_RETRIES) {
       encounterTableHeightRetryCount++;
       scheduleEncounterTableHeightRetry();
+    } else {
+      encounterTableHeightRetryCount = 0;
     }
     return;
   }
@@ -1023,7 +1021,7 @@ onUnmounted(() => {
 /* セクションカードの残り高さに合わせてスクロール（親チェーンに flex + min-height:0 あり） */
 .encounter-log-scroll {
   flex: 1 1 0;
-  min-height: 300px;
+  min-height: 0;
   overflow: hidden;
   width: 100%;
   box-sizing: border-box;

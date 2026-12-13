@@ -233,6 +233,13 @@ func NewUserEncounterRepository(db *sql.DB) *UserEncounterRepository {
 	return &UserEncounterRepository{db: db}
 }
 
+func escapeLikePatternLiteral(s string) string {
+	s = strings.ReplaceAll(s, `\`, `\\`)
+	s = strings.ReplaceAll(s, `%`, `\%`)
+	s = strings.ReplaceAll(s, `_`, `\_`)
+	return s
+}
+
 func encounterFilterColumn(alias, column string) string {
 	if alias == "" {
 		return column
@@ -254,8 +261,9 @@ func appendEncounterFilterConditions(filter *activity.EncounterFilter, alias str
 		*args = append(*args, filter.VRCUserID)
 	}
 	if filter.DisplayName != "" {
-		*query += ` AND ` + displayCol + ` LIKE ?`
-		*args = append(*args, "%"+filter.DisplayName+"%")
+		*query += ` AND ` + displayCol + ` LIKE ? ESCAPE '\'`
+		pattern := "%" + escapeLikePatternLiteral(filter.DisplayName) + "%"
+		*args = append(*args, pattern)
 	}
 	if filter.InstanceID != "" {
 		*query += ` AND ` + instanceCol + ` = ?`
