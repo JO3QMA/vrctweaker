@@ -467,6 +467,21 @@ func (uc *ActivityUseCase) ListPlaySessions(ctx context.Context, from, to time.T
 	return uc.playRepo.List(ctx, from, to)
 }
 
+// ListWorldVisits returns local play sessions for the given world, newest first.
+func (uc *ActivityUseCase) ListWorldVisits(ctx context.Context, worldID string) ([]*activity.PlaySession, error) {
+	if uc.playRepo == nil {
+		return []*activity.PlaySession{}, nil
+	}
+	list, err := uc.playRepo.ListByWorldID(ctx, worldID)
+	if err != nil {
+		return nil, err
+	}
+	if list == nil {
+		return []*activity.PlaySession{}, nil
+	}
+	return list, nil
+}
+
 // GetRejoinTarget returns the latest play session suitable for Instance rejoin, or nil when none.
 func (uc *ActivityUseCase) GetRejoinTarget(ctx context.Context) (*RejoinTarget, error) {
 	s, err := uc.playRepo.FindLatestWithInstanceID(ctx)

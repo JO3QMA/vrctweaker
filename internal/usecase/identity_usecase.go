@@ -23,6 +23,7 @@ type IdentityUseCase struct {
 	notify              func(title, message string) error // optional; nil skips online notifications
 	onSelfCacheChanged  func()
 	avatarNameCacheRepo avatarNameCacheRepo
+	worldInfoRepo       worldInfoRepo
 }
 
 // NewIdentityUseCase creates a new IdentityUseCase.

@@ -11,6 +11,7 @@ import (
 
 type playSessionRepo interface {
 	List(ctx context.Context, from, to time.Time) ([]*activity.PlaySession, error)
+	ListByWorldID(ctx context.Context, worldID string) ([]*activity.PlaySession, error)
 	ListOverlappingAt(ctx context.Context, at time.Time) ([]*activity.PlaySession, error)
 	GetByID(ctx context.Context, id string) (*activity.PlaySession, error)
 	Save(ctx context.Context, s *activity.PlaySession) error
@@ -41,6 +42,7 @@ type userEncounterRepo interface {
 type worldInfoRepo interface {
 	UpsertVisit(ctx context.Context, worldID string, at time.Time) error
 	UpsertDisplayName(ctx context.Context, worldID, displayName string, at time.Time) error
+	UpsertAPIMetadata(ctx context.Context, worldID, displayName, description, tagsJSON, thumbnailURL string, fetchedAt time.Time) error
 	GetByWorldID(ctx context.Context, worldID string) (*activity.WorldInfo, error)
 }
 

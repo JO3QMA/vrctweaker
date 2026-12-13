@@ -159,7 +159,7 @@ import { getRuntime } from "../wails/runtime";
 import PlayTimeChart, {
   type PlayTimeDayPoint,
 } from "../components/PlayTimeChart.vue";
-import { openEncounterHistoryWindow } from "../utils/openEncounterHistoryWindow";
+import { openWorldDetail } from "../utils/openWorldDetail";
 import { navigateToUserProfile } from "../utils/userProfileNavigation";
 import {
   addLocalDays,
@@ -258,7 +258,7 @@ async function openUserFromEncounter(row: UserEncounterDTO): Promise<void> {
 }
 
 function openWorldHistory(worldId: string): void {
-  openEncounterHistoryWindow(router, "world", worldId);
+  openWorldDetail(router, worldId);
 }
 
 let encountersChangedDebounceTimer: ReturnType<typeof setTimeout> | null = null;
