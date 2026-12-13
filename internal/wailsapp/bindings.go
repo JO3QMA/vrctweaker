@@ -203,8 +203,9 @@ func toFriendAvatarUsageDTOs(list []usecase.EnrichedFriendAvatarUsage) []FriendA
 
 // UserEncounterPageDTO is a paginated slice of encounters for the activity log.
 type UserEncounterPageDTO struct {
-	Items []UserEncounterDTO `json:"items"`
-	Total int                `json:"total"`
+	Items    []UserEncounterDTO `json:"items"`
+	Total    int                `json:"total"`
+	PageSize int                `json:"pageSize"`
 }
 
 // UserEncounterDTO is the frontend-facing encounter (one row = one stay in an instance).

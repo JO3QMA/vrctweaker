@@ -223,7 +223,7 @@ func appendEncounterFilterConditions(filter *activity.EncounterFilter, alias str
 		*args = append(*args, filter.VRCUserID)
 	}
 	if filter.DisplayName != "" {
-		*query += ` AND ` + displayCol + ` LIKE ? COLLATE NOCASE`
+		*query += ` AND ` + displayCol + ` LIKE ?`
 		*args = append(*args, "%"+filter.DisplayName+"%")
 	}
 	if filter.InstanceID != "" {
@@ -280,7 +280,7 @@ func (r *UserEncounterRepository) List(ctx context.Context, filter *activity.Enc
 	query := `SELECT id, vrc_user_id, display_name, instance_id, world_id, joined_at, left_at, IFNULL(log_source_path, '') FROM user_encounters WHERE 1=1`
 	args := []interface{}{}
 	appendEncounterFilterConditions(filter, "", &query, &args)
-	query += ` ORDER BY joined_at DESC`
+	query += ` ORDER BY joined_at DESC, id DESC`
 	if filter != nil && filter.Limit > 0 {
 		query += ` LIMIT ? OFFSET ?`
 		args = append(args, filter.Limit, filter.Offset)
@@ -313,7 +313,7 @@ func (r *UserEncounterRepository) ListWithContext(ctx context.Context, filter *a
 		WHERE 1=1`
 	args := []interface{}{}
 	appendEncounterFilterConditions(filter, "e", &query, &args)
-	query += ` ORDER BY e.joined_at DESC`
+	query += ` ORDER BY e.joined_at DESC, e.id DESC`
 	if filter != nil && filter.Limit > 0 {
 		query += ` LIMIT ? OFFSET ?`
 		args = append(args, filter.Limit, filter.Offset)

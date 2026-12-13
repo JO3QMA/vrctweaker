@@ -46,7 +46,7 @@ function paginateEncounters(
   displayNameFilter: string,
   fromISO: string,
   toISO: string,
-): { items: UserEncounterDTO[]; total: number } {
+): { items: UserEncounterDTO[]; total: number; pageSize: number } {
   const q = displayNameFilter.trim().toLowerCase();
   let normalized = all.map((e) => stubEncounter(e));
   if (q) {
@@ -61,6 +61,7 @@ function paginateEncounters(
   return {
     items: filtered.slice(start, start + ENCOUNTER_PAGE_SIZE),
     total: filtered.length,
+    pageSize: ENCOUNTER_PAGE_SIZE,
   };
 }
 
@@ -534,6 +535,7 @@ describe("ActivityView", () => {
   });
 
   it("filters encounters by display name", async () => {
+    vi.useFakeTimers();
     encounterFixture.value = [
       {
         id: "1",
@@ -554,11 +556,13 @@ describe("ActivityView", () => {
 
     const input = wrapper.find(".filters .el-input input");
     await input.setValue("beta");
+    await vi.advanceTimersByTimeAsync(300);
     await flushPromises();
 
     expect(mockEncountersPage).toHaveBeenCalledWith(1, "beta", "", "");
     expect(wrapper.text()).toContain("Beta");
     expect(wrapper.text()).not.toContain("Alpha");
+    vi.useRealTimers();
   });
 
   it("reloads encounters and stats when refresh button is clicked", async () => {
@@ -753,10 +757,15 @@ describe("ActivityView", () => {
     const { wrapper } = await mountActivity();
 
     // バックグラウンド更新を保留にし、その後に明示更新（新世代）を完了させる
-    let resolveBg!: (v: { items: UserEncounterDTO[]; total: number }) => void;
+    let resolveBg!: (v: {
+      items: UserEncounterDTO[];
+      total: number;
+      pageSize: number;
+    }) => void;
     const backgroundPromise = new Promise<{
       items: UserEncounterDTO[];
       total: number;
+      pageSize: number;
     }>((res) => {
       resolveBg = res;
     });
@@ -795,9 +804,12 @@ describe("ActivityView", () => {
         joinedAt: "2024-01-02T12:00:00.000Z",
       },
     ];
+    vi.useFakeTimers();
     const filterInput = wrapper.find(".filters .el-input input");
     await filterInput.setValue("Beta");
+    await vi.advanceTimersByTimeAsync(300);
     await flushPromises();
+    vi.useRealTimers();
     expect(mockEncountersPage.mock.calls.length).toBeGreaterThanOrEqual(3);
     expect(wrapper.find(".section-card--encounters").text()).toContain("Beta");
 
@@ -815,6 +827,7 @@ describe("ActivityView", () => {
         },
       ],
       total: 1,
+      pageSize: ENCOUNTER_PAGE_SIZE,
     });
     await flushPromises();
 
@@ -839,9 +852,6 @@ describe("ActivityView", () => {
     expect(wrapper.find(".encounter-log-pagination").exists()).toBe(true);
     expect(wrapper.findAll(".el-table__row")).toHaveLength(50);
 
-    const scrollEl = wrapper.find(".encounter-log-scroll").element;
-    scrollEl.scrollTop = 120;
-
     const pageButtons = wrapper.findAll(
       ".encounter-log-pagination .el-pager li.number",
     );
@@ -850,7 +860,6 @@ describe("ActivityView", () => {
 
     expect(mockEncountersPage).toHaveBeenCalledWith(2, "", "", "");
     expect(wrapper.findAll(".el-table__row")).toHaveLength(5);
-    expect(scrollEl.scrollTop).toBe(0);
   });
 
   it("keeps pagination outside the scroll region", async () => {

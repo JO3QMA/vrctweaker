@@ -380,6 +380,7 @@ onBeforeUnmount(() => {
 .playtime-chart-wrap canvas {
   width: 100%;
   height: 100%;
+  min-height: 240px;
   display: block;
 }
 

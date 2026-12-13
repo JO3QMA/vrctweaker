@@ -1,6 +1,7 @@
 package wailsapp
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -54,16 +55,29 @@ func (a *App) Encounters() ([]UserEncounterDTO, error) {
 	return toEncounterDTOsFromContext(list), nil
 }
 
+func clampEncounterListPage(page int) int {
+	if page < 1 {
+		return 1
+	}
+	maxPage := math.MaxInt / activity.EncounterPageSize
+	if page > maxPage {
+		return maxPage
+	}
+	return page
+}
+
 // EncountersPage returns a page of encounters for the activity log (newest first).
 // fromDateISO and toDateISO are inclusive local calendar days (YYYY-MM-DD); empty skips date filtering.
 func (a *App) EncountersPage(page int, displayNameFilter, fromDateISO, toDateISO string) (UserEncounterPageDTO, error) {
-	empty := UserEncounterPageDTO{Items: []UserEncounterDTO{}, Total: 0}
+	empty := UserEncounterPageDTO{
+		Items:    []UserEncounterDTO{},
+		Total:    0,
+		PageSize: activity.EncounterPageSize,
+	}
 	if err := a.requireReady(); err != nil {
 		return empty, err
 	}
-	if page < 1 {
-		page = 1
-	}
+	page = clampEncounterListPage(page)
 	overlapFrom, overlapTo, err := activity.EncounterFilterFromStayOverlapDates(fromDateISO, toDateISO)
 	if err != nil {
 		return empty, err
@@ -80,8 +94,9 @@ func (a *App) EncountersPage(page int, displayNameFilter, fromDateISO, toDateISO
 		return empty, err
 	}
 	return UserEncounterPageDTO{
-		Items: toEncounterDTOsFromContext(list),
-		Total: total,
+		Items:    toEncounterDTOsFromContext(list),
+		Total:    total,
+		PageSize: activity.EncounterPageSize,
 	}, nil
 }
 

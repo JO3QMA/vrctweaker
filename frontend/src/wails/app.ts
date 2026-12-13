@@ -313,7 +313,11 @@ const EMPTY_VRCHAT_CURRENT_USER: VRChatCurrentUserDTO = {
   profilePicOverrideThumbnail: "",
 };
 
-const EMPTY_ENCOUNTER_PAGE: UserEncounterPageDTO = { items: [], total: 0 };
+const EMPTY_ENCOUNTER_PAGE: UserEncounterPageDTO = {
+  items: [],
+  total: 0,
+  pageSize: 50,
+};
 
 const EMPTY_ACTIVITY_STATS: ActivityStatsDTO = {
   dailyPlaySeconds: [],

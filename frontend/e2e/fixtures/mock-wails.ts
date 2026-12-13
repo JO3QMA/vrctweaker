@@ -359,6 +359,7 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         return {
           items: filtered.slice(start, start + encounterPageSize),
           total: filtered.length,
+          pageSize: encounterPageSize,
         };
       }
 

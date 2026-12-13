@@ -32,6 +32,7 @@ export const WithSampleData: Story = {
         Promise.resolve({
           items: sampleActivityEncounters,
           total: sampleActivityEncounters.length,
+          pageSize: 50,
         }),
       GetActivityStats: (_from: string, _to: string) =>
         Promise.resolve(sampleActivityStats()),

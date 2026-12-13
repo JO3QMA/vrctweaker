@@ -20,7 +20,7 @@ function parseEncounterInstant(iso: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-export function sameLocalCalendarDay(a: Date, b: Date): boolean {
+function sameLocalCalendarDay(a: Date, b: Date): boolean {
   return (
     a.getFullYear() === b.getFullYear() &&
     a.getMonth() === b.getMonth() &&
@@ -65,8 +65,7 @@ export function formatEncounteredAt(
 export function formatEncounterLogTimestamp(iso: string): string | null {
   const trimmed = iso.trim();
   if (!trimmed) return null;
-  const d = new Date(trimmed);
-  if (Number.isNaN(d.getTime())) return null;
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const d = parseEncounterInstant(trimmed);
+  if (!d) return null;
+  return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
 }

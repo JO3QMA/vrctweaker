@@ -48,7 +48,7 @@
                     :end-placeholder="t('gallery.dateRangeEnd')"
                     format="YYYY/MM/DD"
                     value-format="YYYY-MM-DD"
-                    range-separator="〜"
+                    :range-separator="t('activity.dateRangeSeparator')"
                     :shortcuts="encounterDateShortcuts"
                     clearable
                     class="encounter-date-range"
@@ -84,6 +84,7 @@
               </div>
               <el-table
                 v-else
+                ref="encounterTableRef"
                 class="encounter-log-table"
                 :data="encounters"
                 :height="encounterTableHeight"
@@ -98,7 +99,7 @@
                   <div class="empty">
                     <p class="empty-title">{{ encounterTableEmptyText }}</p>
                     <p
-                      v-if="encounterTotal === 0"
+                      v-if="encounterTotal === 0 && !encounterHasActiveFilters"
                       class="empty-hint text-body-sm"
                     >
                       {{ t("activity.noEncountersHint") }}
@@ -199,13 +200,15 @@
               <span
                 class="encounter-log-pagination-total"
                 data-testid="encounter-log-pagination-total"
-                >全{{ encounterTotal }}件</span
+                >{{
+                  t("activity.paginationTotal", { count: encounterTotal })
+                }}</span
               >
               <el-pagination
-                v-if="encounterTotal > ENCOUNTER_PAGE_SIZE"
+                v-if="encounterTotal > encounterPageSize"
                 data-testid="encounter-log-pager"
                 :current-page="encounterPage"
-                :page-size="ENCOUNTER_PAGE_SIZE"
+                :page-size="encounterPageSize"
                 :total="encounterTotal"
                 layout="prev, pager, next"
                 @current-change="onEncounterPageChange"
@@ -259,6 +262,7 @@
 
 <script setup lang="ts">
 import { Refresh, Search, UserFilled } from "@element-plus/icons-vue";
+import type { TableInstance } from "element-plus";
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
@@ -288,9 +292,10 @@ import {
 
 const PLAYTIME_CHART_MAX_DAYS = 14;
 const ACTIVITY_ENCOUNTERS_CHANGED_DEBOUNCE_MS = 400;
-const ENCOUNTER_PAGE_SIZE = 50;
+const ENCOUNTER_FILTER_DEBOUNCE_MS = 300;
 /** el-table :height 用。flex 計測が 0 になる瞬間の下限（ResizeObserver フォールバック） */
 const ENCOUNTER_LOG_SCROLL_MIN_HEIGHT_PX = 300;
+const ENCOUNTER_TABLE_HEIGHT_MAX_RETRIES = 30;
 
 const route = useRoute();
 const router = useRouter();
@@ -337,42 +342,47 @@ const playtimeHasRecordedSeconds = computed(() =>
 const encounters = ref<UserEncounterDTO[]>([]);
 const encounterTotal = ref(0);
 const encounterPage = ref(1);
+const encounterPageSize = ref(50);
 const encounterLogScrollRef = ref<HTMLElement | null>(null);
+const encounterTableRef = ref<TableInstance>();
 const encounterTableHeight = ref<number | undefined>(undefined);
 let encounterLogScrollResizeObserver: ResizeObserver | undefined;
 let encounterTableHeightRetryHandle: number | undefined;
+let encounterTableHeightRetryCount = 0;
+let displayNameFilterDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 const encountersLoading = ref(false);
 const displayNameFilter = ref("");
 const encounterDateRange = ref<[string, string] | null>(null);
 
 const encounterDateShortcuts = computed(() => {
-  const today = localDateISO(new Date());
-  const last7From = localDateISO(addLocalDays(new Date(), -6));
-  const last30From = localDateISO(addLocalDays(new Date(), -29));
+  const rangeEndingToday = (daysBack: number): [Date, Date] => {
+    const now = new Date();
+    return [
+      new Date(localDateISO(addLocalDays(now, -daysBack)) + "T12:00:00"),
+      new Date(localDateISO(now) + "T12:00:00"),
+    ];
+  };
   return [
     {
       text: t("activity.dateShortcutToday"),
-      value: () => [
-        new Date(today + "T12:00:00"),
-        new Date(today + "T12:00:00"),
-      ],
+      value: () => rangeEndingToday(0),
     },
     {
       text: t("activity.dateShortcutLast7Days"),
-      value: () => [
-        new Date(last7From + "T12:00:00"),
-        new Date(today + "T12:00:00"),
-      ],
+      value: () => rangeEndingToday(6),
     },
     {
       text: t("activity.dateShortcutLast30Days"),
-      value: () => [
-        new Date(last30From + "T12:00:00"),
-        new Date(today + "T12:00:00"),
-      ],
+      value: () => rangeEndingToday(29),
     },
   ];
 });
+
+const encounterHasActiveFilters = computed(
+  () =>
+    Boolean(displayNameFilter.value.trim()) ||
+    Boolean(encounterDateRange.value && encounterDateRange.value.length === 2),
+);
 
 const stats = ref<ActivityStatsDTO>({ dailyPlaySeconds: [], topWorlds: [] });
 const statsLoading = ref(false);
@@ -398,14 +408,11 @@ const dailyPlayChartSeries = computed((): PlayTimeDayPoint[] => {
 });
 
 const encounterTableEmptyText = computed(() => {
+  if (encounterHasActiveFilters.value) {
+    return t("activity.encounterTableEmptyFiltered");
+  }
   if (encounterTotal.value === 0) {
     return t("activity.encounterTableEmpty");
-  }
-  if (
-    displayNameFilter.value.trim() ||
-    (encounterDateRange.value && encounterDateRange.value.length === 2)
-  ) {
-    return t("activity.encounterTableEmptyFiltered");
   }
   return t("activity.encounterTableEmpty");
 });
@@ -439,6 +446,9 @@ function parseEncounterDateRangeQuery(
     dateRe.test(from) &&
     dateRe.test(to)
   ) {
+    if (from > to) {
+      return [to, from];
+    }
     return [from, to];
   }
   return null;
@@ -488,10 +498,7 @@ function onActivityTabChange(name: string | number): void {
 }
 
 function scrollEncounterLogToTop(): void {
-  const el = encounterLogScrollRef.value;
-  if (el) {
-    el.scrollTop = 0;
-  }
+  encounterTableRef.value?.setScrollTop(0);
 }
 
 function scheduleEncounterTableHeightRetry(): void {
@@ -503,17 +510,29 @@ function scheduleEncounterTableHeightRetry(): void {
 }
 
 function syncEncounterTableHeight(): void {
+  if (activityPanel.value !== "encounters") {
+    return;
+  }
   const el = encounterLogScrollRef.value;
   if (!el) {
     encounterTableHeight.value = undefined;
     return;
   }
   const measured = el.clientHeight;
-  if (measured < ENCOUNTER_LOG_SCROLL_MIN_HEIGHT_PX) {
-    encounterTableHeight.value = ENCOUNTER_LOG_SCROLL_MIN_HEIGHT_PX;
-    scheduleEncounterTableHeightRetry();
+  if (measured === 0) {
+    encounterTableHeight.value = undefined;
+    encounterTableHeightRetryCount = 0;
     return;
   }
+  if (measured < ENCOUNTER_LOG_SCROLL_MIN_HEIGHT_PX) {
+    encounterTableHeight.value = ENCOUNTER_LOG_SCROLL_MIN_HEIGHT_PX;
+    if (encounterTableHeightRetryCount < ENCOUNTER_TABLE_HEIGHT_MAX_RETRIES) {
+      encounterTableHeightRetryCount++;
+      scheduleEncounterTableHeightRetry();
+    }
+    return;
+  }
+  encounterTableHeightRetryCount = 0;
   encounterTableHeight.value = measured;
 }
 
@@ -596,6 +615,21 @@ async function loadEncounters(background = false): Promise<void> {
     if (gen !== encountersLoadGeneration) return;
     encounters.value = page.items;
     encounterTotal.value = page.total;
+    if (page.pageSize > 0) {
+      encounterPageSize.value = page.pageSize;
+    }
+    const size = encounterPageSize.value;
+    const maxPage = Math.max(1, Math.ceil(page.total / size));
+    if (page.total > 0 && encounterPage.value > maxPage) {
+      encounterPage.value = maxPage;
+      syncEncounterPageQuery(maxPage);
+      await loadEncounters(background);
+      return;
+    }
+    if (page.total === 0 && encounterPage.value > 1) {
+      encounterPage.value = 1;
+      syncEncounterPageQuery(1);
+    }
   } finally {
     if (!background && gen === encountersForegroundGeneration) {
       encountersLoading.value = false;
@@ -642,7 +676,13 @@ watch(
       encounterPage.value = 1;
       syncEncounterPageQuery(1);
     }
-    void loadEncounters();
+    if (displayNameFilterDebounceTimer !== null) {
+      clearTimeout(displayNameFilterDebounceTimer);
+    }
+    displayNameFilterDebounceTimer = setTimeout(() => {
+      displayNameFilterDebounceTimer = null;
+      void loadEncounters();
+    }, ENCOUNTER_FILTER_DEBOUNCE_MS);
   },
 );
 
@@ -686,6 +726,10 @@ onUnmounted(() => {
   if (encountersChangedDebounceTimer !== null) {
     clearTimeout(encountersChangedDebounceTimer);
     encountersChangedDebounceTimer = null;
+  }
+  if (displayNameFilterDebounceTimer !== null) {
+    clearTimeout(displayNameFilterDebounceTimer);
+    displayNameFilterDebounceTimer = null;
   }
   unsubscribeEncountersChanged?.();
 });

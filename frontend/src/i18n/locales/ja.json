@@ -338,7 +338,6 @@
   },
   "activity": {
     "title": "アクティビティ",
-    "playtimeSection": "プレイ時間（直近{days}日）",
     "playtimePanelTitle": "直近{days}日のプレイ時間",
     "playtimeEmptyRecent": "直近{days}日のプレイ記録はありません",
     "encounterSection": "遭遇ログ",
@@ -351,6 +350,8 @@
     "dateShortcutToday": "今日",
     "dateShortcutLast7Days": "直近7日",
     "dateShortcutLast30Days": "直近30日",
+    "dateRangeSeparator": "〜",
+    "paginationTotal": "全{count}件",
     "retentionHint": "保存期間{days}日を超えた記録は自動削除されます",
     "noData": "データがありません",
     "noEncounters": "遭遇ログがありません。",
