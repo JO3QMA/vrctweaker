@@ -23,9 +23,13 @@ test.describe("Config", () => {
 
   test("particle limiter editor loads from nav", async ({ page }) => {
     await page.goto("/#/config/particle-limiter");
-    await expect(page.getByTestId("particle-limiter-restart-notice")).toBeVisible();
+    await expect(
+      page.getByTestId("particle-limiter-restart-notice"),
+    ).toBeVisible();
     await expect(page.getByTestId("particle-limiter-save-btn")).toBeVisible();
-    await expect(page.getByTestId("particle-limiter-enabled-switch")).toBeVisible();
+    await expect(
+      page.getByTestId("particle-limiter-enabled-switch"),
+    ).toBeVisible();
     await page.screenshot({
       path: "/opt/cursor/artifacts/particle-limiter-config-ui.png",
       fullPage: true,
