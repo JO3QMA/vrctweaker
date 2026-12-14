@@ -1,6 +1,7 @@
 package wailsapp
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -52,6 +53,51 @@ func (a *App) Encounters() ([]UserEncounterDTO, error) {
 		return nil, err
 	}
 	return toEncounterDTOsFromContext(list), nil
+}
+
+func clampEncounterListPage(page int) int {
+	if page < 1 {
+		return 1
+	}
+	maxPage := math.MaxInt / activity.EncounterPageSize
+	if page > maxPage {
+		return maxPage
+	}
+	return page
+}
+
+// EncountersPage returns a page of encounters for the activity log (newest first).
+// fromDateISO and toDateISO are inclusive local calendar days (YYYY-MM-DD); empty skips date filtering.
+func (a *App) EncountersPage(page int, displayNameFilter, fromDateISO, toDateISO string) (UserEncounterPageDTO, error) {
+	empty := UserEncounterPageDTO{
+		Items:    []UserEncounterDTO{},
+		Total:    0,
+		PageSize: activity.EncounterPageSize,
+	}
+	if err := a.requireReady(); err != nil {
+		return empty, err
+	}
+	page = clampEncounterListPage(page)
+	overlapFrom, overlapTo, err := activity.EncounterFilterFromStayOverlapDates(fromDateISO, toDateISO)
+	if err != nil {
+		return empty, err
+	}
+	filter := &activity.EncounterFilter{
+		DisplayName:     strings.TrimSpace(displayNameFilter),
+		StayOverlapFrom: overlapFrom,
+		StayOverlapTo:   overlapTo,
+		Limit:           activity.EncounterPageSize,
+		Offset:          (page - 1) * activity.EncounterPageSize,
+	}
+	list, total, err := a.activity.ListEncountersWithContextPage(a.ctx, filter)
+	if err != nil {
+		return empty, err
+	}
+	return UserEncounterPageDTO{
+		Items:    toEncounterDTOsFromContext(list),
+		Total:    total,
+		PageSize: activity.EncounterPageSize,
+	}, nil
 }
 
 // VideoPlaybackHistory returns video playback attempts for the video tab (newest first).

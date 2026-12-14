@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { addLocalDays, eachLocalDateISO, localDateISO } from "../localDate";
+import {
+  addLocalDays,
+  eachLocalDateISO,
+  isValidLocalDateISO,
+  localDateISO,
+} from "../localDate";
 
 describe("localDate", () => {
   it("formats local calendar date", () => {
@@ -10,6 +15,11 @@ describe("localDate", () => {
   it("adds local calendar days", () => {
     const d = new Date(2024, 0, 31, 12, 0, 0);
     expect(localDateISO(addLocalDays(d, 1))).toBe("2024-02-01");
+  });
+
+  it("rejects invalid calendar dates in YYYY-MM-DD", () => {
+    expect(isValidLocalDateISO("2026-02-31")).toBe(false);
+    expect(isValidLocalDateISO("2024-06-15")).toBe(true);
   });
 
   it("iterates inclusive local date range", () => {

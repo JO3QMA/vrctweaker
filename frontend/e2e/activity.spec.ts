@@ -17,18 +17,14 @@ test.describe("Activity", () => {
     await expect(encounterCard.getByText("読み込み中")).toBeHidden({
       timeout: 15_000,
     });
-    await expect(encounterCard.getByText("遭遇ログ")).toBeVisible();
+    await expect(
+      page.locator(".activity-view-tabs .el-tabs__item.is-active"),
+    ).toContainText("遭遇ログ");
     await expect(page.locator(".page-retention-hint")).toContainText("30");
 
-    const playtimeCard = page.locator(".section-card--playtime");
-    await expect(
-      playtimeCard.getByText("プレイ時間（直近14日）"),
-    ).toBeVisible();
-    await expect(playtimeCard).toHaveClass(/section-card--collapsed/);
-    await expect(playtimeCard.locator(".section-card__toggle")).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    const playtimeTab = page.getByTestId("activity-tab-playtime");
+    await expect(playtimeTab).toBeVisible();
+    await expect(page.locator(".section-card--playtime")).toBeHidden();
 
     const encounterTable = encounterCard.locator(".el-table");
     await expect(encounterTable).toBeVisible();
@@ -38,6 +34,17 @@ test.describe("Activity", () => {
         .first(),
     ).toBeVisible();
     await expect(encounterTable.locator(".el-table__row")).toHaveCount(3);
+    await expect(page.getByTestId("encounter-log-pagination-total")).toHaveText(
+      "全3件",
+    );
+    await expect(page.getByTestId("encounter-log-pager")).toHaveCount(0);
+    const firstRowBox = await encounterTable
+      .locator(".el-table__row")
+      .first()
+      .boundingBox();
+    expect(firstRowBox?.height ?? 0).toBeGreaterThan(20);
+    const encounterCardBox = await encounterCard.boundingBox();
+    expect(encounterCardBox?.height ?? 0).toBeGreaterThan(120);
   });
 
   test("filters encounters by display name and refresh works", async ({
@@ -53,21 +60,27 @@ test.describe("Activity", () => {
 
     const displayNameInput = encounterCard.getByPlaceholder("表示名で検索");
     await displayNameInput.fill("E2E Test");
-    await expect(encounterCard.locator(".el-table__row")).toHaveCount(2);
+    await expect(encounterCard.locator(".el-table__row")).toHaveCount(2, {
+      timeout: 15_000,
+    });
 
     await displayNameInput.fill("E2E Visitor");
-    await expect(encounterCard.locator(".el-table__row")).toHaveCount(1);
+    await expect(encounterCard.locator(".el-table__row")).toHaveCount(1, {
+      timeout: 15_000,
+    });
     await expect(
       encounterCard.getByRole("button", { name: "E2E Visitor" }),
     ).toBeVisible();
 
     await displayNameInput.clear();
-    await expect(encounterCard.locator(".el-table__row")).toHaveCount(3);
-
-    await encounterCard.getByRole("button", { name: "更新" }).click();
-    await expect(encounterCard.getByText("読み込み中")).toBeHidden({
+    await expect(encounterCard.locator(".el-table__row")).toHaveCount(3, {
       timeout: 15_000,
     });
+
+    await page.getByTestId("activity-refresh").click({ force: true });
+    await expect(
+      encounterCard.locator(".encounter-log-scroll .loading"),
+    ).toHaveCount(0, { timeout: 15_000 });
     await expect(encounterCard.locator(".el-table__row")).toHaveCount(3);
   });
 });

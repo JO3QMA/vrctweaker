@@ -1,3 +1,14 @@
+/** True when iso is YYYY-MM-DD and matches a real local calendar day. */
+export function isValidLocalDateISO(iso: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!m) return false;
+  const y = Number(m[1]);
+  const month = Number(m[2]) - 1;
+  const day = Number(m[3]);
+  const d = new Date(y, month, day);
+  return d.getFullYear() === y && d.getMonth() === month && d.getDate() === day;
+}
+
 /** Formats a Date as YYYY-MM-DD in the local calendar (not UTC). */
 export function localDateISO(d: Date): string {
   const y = d.getFullYear();

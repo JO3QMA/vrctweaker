@@ -49,6 +49,7 @@ export type ScreenshotExportOptionsDTO =
 export type ScreenshotExportResultDTO =
   WailsDTO<wailsapp.ScreenshotExportResultDTO>;
 export type UserEncounterDTO = WailsDTO<wailsapp.UserEncounterDTO>;
+export type UserEncounterPageDTO = WailsDTO<wailsapp.UserEncounterPageDTO>;
 export type FriendAvatarUsageDTO = WailsDTO<wailsapp.FriendAvatarUsageDTO>;
 export type VideoPlaybackDTO = WailsDTO<wailsapp.VideoPlaybackDTO>;
 export type UserCacheDTO = WailsDTO<wailsapp.UserCacheDTO>;
@@ -324,6 +325,12 @@ const EMPTY_VRCHAT_CURRENT_USER: VRChatCurrentUserDTO = {
   currentAvatarThumbnailImageUrl: "",
   userIcon: "",
   profilePicOverrideThumbnail: "",
+};
+
+const EMPTY_ENCOUNTER_PAGE: UserEncounterPageDTO = {
+  items: [],
+  total: 0,
+  pageSize: 50,
 };
 
 const WORLD_METADATA_STATUS_VALUES = new Set<string>(
@@ -857,6 +864,16 @@ export const App = {
   ),
   vacuumDb: bindGo((a) => a.VacuumDb(), undefined),
   encounters: bindGo((a) => a.Encounters(), []),
+  encountersPage: bindGo(
+    (
+      a,
+      page: number,
+      displayNameFilter: string,
+      fromDateISO: string,
+      toDateISO: string,
+    ) => a.EncountersPage(page, displayNameFilter, fromDateISO, toDateISO),
+    EMPTY_ENCOUNTER_PAGE,
+  ),
   videoPlaybackHistory: bindGo((a) => a.VideoPlaybackHistory(), []),
   encountersByVRCUserID: bindGo(
     (a, vrcUserID: string) => a.EncountersByVRCUserID(vrcUserID),
