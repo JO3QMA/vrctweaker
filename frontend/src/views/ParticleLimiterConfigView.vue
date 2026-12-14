@@ -57,15 +57,19 @@
         </p>
         <div class="setting-row particle-limiter-limiter-row">
           <div class="particle-limiter-field-label">
-            <span>{{ t("particleLimiter.limiterLabel") }}</span>
-            <VtTag
-              :variant="limiterStateTagVariant"
-              size="small"
-              class="particle-limiter-state-tag"
-              data-testid="limiter-state-tag"
-            >
-              {{ limiterStateTagLabel }}
-            </VtTag>
+            <span class="particle-limiter-label-line">
+              <span class="particle-limiter-label-text">{{
+                t("particleLimiter.limiterLabel")
+              }}</span>
+              <VtTag
+                :variant="limiterStateTagVariant"
+                size="small"
+                class="particle-limiter-state-tag"
+                data-testid="limiter-state-tag"
+              >
+                {{ limiterStateTagLabel }}
+              </VtTag>
+            </span>
           </div>
           <div class="particle-limiter-field-actions">
             <el-switch
@@ -422,14 +426,26 @@ onBeforeUnmount(() => {
 
 .particle-limiter-limiter-row {
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: var(--space-inline-tight);
 }
 
 .particle-limiter-field-label {
-  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.particle-limiter-label-line {
+  display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-inline-tight);
-  min-width: 0;
+  max-width: 100%;
+}
+
+.particle-limiter-label-text {
+  white-space: nowrap;
+  word-break: keep-all;
 }
 
 .particle-limiter-field-actions {
@@ -454,18 +470,34 @@ onBeforeUnmount(() => {
 
 .particle-limiter-field-header {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-inline-tight);
   margin-bottom: var(--space-inline-tight);
-  min-width: 0;
 }
 
-.particle-limiter-state-tag {
+/* Solid fills for dark-theme contrast (see LicensesView). */
+.particle-limiter-view :deep(.particle-limiter-state-tag.el-tag) {
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
+  white-space: nowrap;
+  min-width: min-content;
+  max-width: none;
+  overflow: visible;
+  opacity: 1;
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-tight);
+  padding: 0 var(--space-8);
+  height: 22px;
 }
 
-/* Neutral plain tags need solid fill for dark-theme contrast (see LicensesView). */
+.particle-limiter-view
+  :deep(.particle-limiter-state-tag.el-tag .el-tag__content) {
+  color: inherit;
+  overflow: visible;
+}
+
 .particle-limiter-view
   :deep(.particle-limiter-state-tag.vt-tag--neutral.el-tag) {
   --el-tag-bg-color: var(--color-bg-muted);
@@ -474,9 +506,6 @@ onBeforeUnmount(() => {
   background-color: var(--color-bg-muted);
   border-color: var(--color-border);
   color: var(--color-text-primary);
-  opacity: 1;
-  font-size: var(--font-size-12);
-  line-height: var(--line-height-tight);
 }
 
 .particle-limiter-view :deep(.particle-limiter-state-tag.el-tag--primary) {
@@ -491,8 +520,13 @@ onBeforeUnmount(() => {
     var(--color-border)
   );
   --el-tag-text-color: var(--color-text-primary);
-  font-size: var(--font-size-12);
-  line-height: var(--line-height-tight);
+  background-color: color-mix(
+    in srgb,
+    var(--color-brand) 22%,
+    var(--color-bg-muted)
+  );
+  border-color: color-mix(in srgb, var(--color-brand) 55%, var(--color-border));
+  color: var(--color-text-primary);
 }
 
 .particle-limiter-key {
