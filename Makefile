@@ -3,6 +3,7 @@
 
 LEFTHOOK_VERSION ?= v2.1.12
 GOVULNCHECK_VERSION ?= v1.10.0
+GO_MOD_VERSION ?= $(shell awk '/^go /{print $$2; exit}' go.mod)
 WAILS_VERSION ?= $(shell tr -d ' \n\r' < var/wails-cli-version)
 
 export PATH := $(shell go env GOPATH)/bin:$(PATH)
@@ -77,8 +78,10 @@ lint-front:
 audit: audit-back audit-front
 
 ## バックエンド脆弱性監査（govulncheck）
+## `go run pkg@version` は go.mod を無視して新しい Go toolchain へ切り替わるため、go.mod の go バージョンへ固定する
 audit-back:
-	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
+	@test -n "$(GO_MOD_VERSION)" || { echo "error: go directive not found in go.mod" >&2; exit 1; }
+	GOTOOLCHAIN=go$(GO_MOD_VERSION) go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
 ## フロントエンド脆弱性監査（pnpm audit）
 audit-front:
