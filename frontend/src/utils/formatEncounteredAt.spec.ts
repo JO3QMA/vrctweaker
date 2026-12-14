@@ -1,11 +1,11 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import {
-  ACTIVITY_ENCOUNTER_LOG_TIME_COL_WIDTH,
   ENCOUNTER_LOG_TIME_COL_WIDTH,
-  formatActivityEncounterJoinDisplay,
-  formatActivityEncounterLeaveDisplay,
+  LOCAL_DATETIME_MINUTE_COL_WIDTH,
   formatEncounteredAt,
   formatEncounterLogTimestamp,
+  formatLocalDateTimeMinute,
+  formatLocalRangeEndMinute,
 } from "./formatEncounteredAt";
 
 describe("formatEncounteredAt", () => {
@@ -45,9 +45,9 @@ describe("formatEncounteredAt", () => {
 });
 
 describe("formatEncounterLogTimestamp", () => {
-  it("exports encounter log column widths", () => {
+  it("exports table column widths", () => {
     expect(ENCOUNTER_LOG_TIME_COL_WIDTH).toBe(130);
-    expect(ACTIVITY_ENCOUNTER_LOG_TIME_COL_WIDTH).toBe(148);
+    expect(LOCAL_DATETIME_MINUTE_COL_WIDTH).toBe(148);
   });
 
   it("formats valid ISO in local time as yyyy/MM/DD HH:mm:ss", () => {
@@ -68,31 +68,88 @@ describe("formatEncounterLogTimestamp", () => {
   });
 });
 
-describe("formatActivityEncounterJoinDisplay", () => {
-  it("formats join without seconds", () => {
+describe("formatLocalDateTimeMinute", () => {
+  it("formats local datetime without seconds", () => {
+    expect(formatLocalDateTimeMinute("2025-06-01T09:30:00")).toBe(
+      "2025/06/01 09:30",
+    );
+    expect(formatLocalDateTimeMinute("2025-06-01T09:30:45")).toBe(
+      "2025/06/01 09:30",
+    );
+
     const iso = "2025-06-01T00:00:00.000Z";
     const d = new Date(iso);
     const pad = (n: number) => String(n).padStart(2, "0");
     const expected = `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    expect(formatActivityEncounterJoinDisplay(iso)).toBe(expected);
+    expect(formatLocalDateTimeMinute(iso)).toBe(expected);
+  });
+
+  it("returns null for empty or invalid input", () => {
+    expect(formatLocalDateTimeMinute("")).toBeNull();
+    expect(formatLocalDateTimeMinute("   ")).toBeNull();
+    expect(formatLocalDateTimeMinute("not-a-date")).toBeNull();
   });
 });
 
-describe("formatActivityEncounterLeaveDisplay", () => {
-  it("shows time only when leave is on the same local day as join", () => {
-    const joined = "2025-06-15T10:00:00.000Z";
-    const left = "2025-06-15T10:30:00.000Z";
-    const leftDate = new Date(left);
+describe("formatLocalRangeEndMinute", () => {
+  it("shows time only when end is on the same local day as start", () => {
+    expect(
+      formatLocalRangeEndMinute({
+        startIso: "2025-06-01T09:00:00",
+        endIso: "2025-06-01T11:00:00",
+      }),
+    ).toBe("11:00");
+
+    const startIso = "2025-06-15T10:00:00.000Z";
+    const endIso = "2025-06-15T10:30:00.000Z";
+    const endDate = new Date(endIso);
     const pad = (n: number) => String(n).padStart(2, "0");
-    const expected = `${pad(leftDate.getHours())}:${pad(leftDate.getMinutes())}`;
-    expect(formatActivityEncounterLeaveDisplay(joined, left)).toBe(expected);
+    const expected = `${pad(endDate.getHours())}:${pad(endDate.getMinutes())}`;
+    expect(formatLocalRangeEndMinute({ startIso, endIso })).toBe(expected);
   });
 
-  it("shows full datetime when leave is on a different local day", () => {
-    const joined = "2025-01-01T10:00:00.000Z";
-    const left = "2025-01-02T10:00:00.000Z";
-    expect(formatActivityEncounterLeaveDisplay(joined, left)).toBe(
-      formatActivityEncounterJoinDisplay(left),
+  it("shows full datetime when end is on a different local day", () => {
+    expect(
+      formatLocalRangeEndMinute({
+        startIso: "2025-06-01T22:00:00",
+        endIso: "2025-06-02T09:00:00",
+      }),
+    ).toBe("2025/06/02 09:00");
+
+    const startIso = "2025-01-01T10:00:00.000Z";
+    const endIso = "2025-01-02T10:00:00.000Z";
+    expect(formatLocalRangeEndMinute({ startIso, endIso })).toBe(
+      formatLocalDateTimeMinute(endIso),
     );
+  });
+
+  it("falls back to full datetime when startIso is empty or invalid", () => {
+    expect(
+      formatLocalRangeEndMinute({
+        startIso: "",
+        endIso: "2025-06-02T09:00:00",
+      }),
+    ).toBe("2025/06/02 09:00");
+    expect(
+      formatLocalRangeEndMinute({
+        startIso: "not-a-date",
+        endIso: "2025-06-02T09:00:00",
+      }),
+    ).toBe("2025/06/02 09:00");
+  });
+
+  it("returns null when endIso is empty or invalid", () => {
+    expect(
+      formatLocalRangeEndMinute({
+        startIso: "2025-06-01T09:00:00",
+        endIso: "",
+      }),
+    ).toBeNull();
+    expect(
+      formatLocalRangeEndMinute({
+        startIso: "2025-06-01T09:00:00",
+        endIso: "not-a-date",
+      }),
+    ).toBeNull();
   });
 });

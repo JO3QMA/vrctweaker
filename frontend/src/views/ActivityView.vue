@@ -108,7 +108,7 @@
                 </template>
                 <el-table-column
                   :label="t('activity.colJoin')"
-                  :width="ACTIVITY_ENCOUNTER_LOG_TIME_COL_WIDTH"
+                  :width="LOCAL_DATETIME_MINUTE_COL_WIDTH"
                 >
                   <template #default="{ row }">
                     <span class="timeline-time">{{
@@ -118,12 +118,15 @@
                 </el-table-column>
                 <el-table-column
                   :label="t('activity.colLeave')"
-                  :width="ACTIVITY_ENCOUNTER_LOG_TIME_COL_WIDTH"
+                  :width="LOCAL_DATETIME_MINUTE_COL_WIDTH"
                 >
                   <template #default="{ row }">
                     <span class="timeline-time">{{
                       row.leftAt
-                        ? formatEncounterLeaveLocal(row.joinedAt, row.leftAt)
+                        ? formatEncounterLeaveLocal({
+                            startIso: row.joinedAt,
+                            endIso: row.leftAt,
+                          })
                         : t("common.stillPresent")
                     }}</span>
                   </template>
@@ -286,9 +289,10 @@ import {
   localDateISO,
 } from "../utils/localDate";
 import {
-  ACTIVITY_ENCOUNTER_LOG_TIME_COL_WIDTH,
-  formatActivityEncounterJoinDisplay,
-  formatActivityEncounterLeaveDisplay,
+  formatLocalDateTimeMinute,
+  formatLocalRangeEndMinute,
+  LOCAL_DATETIME_MINUTE_COL_WIDTH,
+  type LocalTimeRange,
 } from "../utils/formatEncounteredAt";
 
 const PLAYTIME_CHART_MAX_DAYS = 14;
@@ -301,13 +305,11 @@ const router = useRouter();
 const { t } = useI18n();
 
 function formatEncounterJoinLocal(iso: string): string {
-  return formatActivityEncounterJoinDisplay(iso) ?? t("common.dash");
+  return formatLocalDateTimeMinute(iso) ?? t("common.dash");
 }
 
-function formatEncounterLeaveLocal(joinedIso: string, leftIso: string): string {
-  return (
-    formatActivityEncounterLeaveDisplay(joinedIso, leftIso) ?? t("common.dash")
-  );
+function formatEncounterLeaveLocal(range: LocalTimeRange): string {
+  return formatLocalRangeEndMinute(range) ?? t("common.dash");
 }
 
 type ActivityPanel = "encounters" | "playtime";

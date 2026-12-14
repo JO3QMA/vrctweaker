@@ -165,7 +165,7 @@
             </template>
             <el-table-column
               :label="t('worldDetail.colStarted')"
-              :width="WORLD_VISIT_TABLE_START_COL_WIDTH"
+              :width="LOCAL_DATETIME_MINUTE_COL_WIDTH"
             >
               <template #default="{ row }">
                 <span class="timeline-time">{{
@@ -175,12 +175,15 @@
             </el-table-column>
             <el-table-column
               :label="t('worldDetail.colEnded')"
-              :width="WORLD_VISIT_TABLE_END_COL_WIDTH"
+              :width="LOCAL_DATETIME_MINUTE_COL_WIDTH"
             >
               <template #default="{ row }">
                 <span class="timeline-time">{{
                   row.endedAt
-                    ? formatVisitEnd(row.endedAt, row.startedAt)
+                    ? formatVisitEnd({
+                        startIso: row.startedAt,
+                        endIso: row.endedAt,
+                      })
                     : t("common.stillPresent")
                 }}</span>
               </template>
@@ -192,7 +195,7 @@
             </el-table-column>
             <el-table-column
               :label="t('worldDetail.colInstance')"
-              :min-width="WORLD_VISIT_TABLE_INSTANCE_MIN_WIDTH"
+              :min-width="WORLD_VISIT_INSTANCE_MIN_WIDTH"
             >
               <template #default="{ row }">
                 <WorldDetailVisitInstanceCell
@@ -224,12 +227,13 @@ import { buildWorldTagChips } from "../utils/worldTags";
 import { navigateBackWithFallback } from "../utils/navigateBackWithFallback";
 import { openEncounterHistoryWindow } from "../utils/openEncounterHistoryWindow";
 import {
-  formatWorldVisitDateTime,
-  formatWorldVisitEndDateTime,
-  WORLD_VISIT_TABLE_END_COL_WIDTH,
-  WORLD_VISIT_TABLE_INSTANCE_MIN_WIDTH,
-  WORLD_VISIT_TABLE_START_COL_WIDTH,
-} from "../utils/formatWorldVisitTableTime";
+  formatLocalDateTimeMinute,
+  formatLocalRangeEndMinute,
+  LOCAL_DATETIME_MINUTE_COL_WIDTH,
+  type LocalTimeRange,
+} from "../utils/formatEncounteredAt";
+
+const WORLD_VISIT_INSTANCE_MIN_WIDTH = 108;
 const route = useRoute();
 const router = useRouter();
 const { t } = useI18n();
@@ -277,11 +281,11 @@ const showThumbnail = computed(
 );
 
 function formatVisitStart(iso: string): string {
-  return formatWorldVisitDateTime(iso) ?? t("common.dash");
+  return formatLocalDateTimeMinute(iso) ?? t("common.dash");
 }
 
-function formatVisitEnd(endIso: string, startIso: string): string {
-  return formatWorldVisitEndDateTime(endIso, startIso) ?? t("common.dash");
+function formatVisitEnd(range: LocalTimeRange): string {
+  return formatLocalRangeEndMinute(range) ?? t("common.dash");
 }
 
 function formatDuration(sec?: number | null): string {
