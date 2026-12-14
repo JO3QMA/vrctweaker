@@ -92,9 +92,6 @@ var DocumentedParticleLimiterFields = []ParticleLimiterField{
 	},
 }
 
-// DefaultLimiterEnabled matches the documented default configuration (betas includes particle_system_limiter).
-const DefaultLimiterEnabled = true
-
 // ValidateParticleLimiterInt returns an error when value is outside the documented field range.
 func ValidateParticleLimiterInt(jsonKey string, value int) error {
 	for _, f := range DocumentedParticleLimiterFields {

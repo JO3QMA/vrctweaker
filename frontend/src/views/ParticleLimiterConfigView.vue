@@ -61,13 +61,9 @@
             <VtTag
               :variant="limiterEnabled.isSet ? 'info' : 'neutral'"
               size="small"
-              data-testid="limiter-custom-tag"
+              data-testid="limiter-state-tag"
             >
-              {{
-                limiterEnabled.isSet
-                  ? t("particleLimiter.customValue")
-                  : t("particleLimiter.usingDefault")
-              }}
+              {{ limiterStateTagLabel }}
             </VtTag>
           </div>
           <div class="particle-limiter-field-actions">
@@ -82,12 +78,15 @@
               data-testid="reset-limiter-btn"
               @click="resetLimiter"
             >
-              {{ t("particleLimiter.resetKey") }}
+              {{ t("particleLimiter.limiterReset") }}
             </VtButton>
           </div>
         </div>
-        <p class="text-caption particle-limiter-default-hint">
-          {{ t("particleLimiter.limiterDefaultHint") }}
+        <p
+          class="text-caption particle-limiter-default-hint"
+          data-testid="limiter-state-hint"
+        >
+          {{ limiterStateHint }}
         </p>
       </el-card>
 
@@ -122,7 +121,9 @@
             <p class="text-body-sm particle-limiter-desc">
               {{ t(`particleLimiter.keys.${fieldKeyI18n(field.jsonKey)}`) }}
             </p>
-            <div class="setting-row">
+            <div
+              class="setting-row setting-row--number particle-limiter-value-row"
+            >
               <el-form-item
                 :prop="field.jsonKey"
                 :rules="rulesFor(field)"
@@ -184,7 +185,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessageBox, type FormInstance, type FormRules } from "element-plus";
 import VtAlert from "../components/VtAlert.vue";
@@ -227,6 +228,24 @@ const limiterEnabled = ref({
 const fields = ref<ParticleLimiterIntFieldDTO[]>([]);
 const formModel = ref<Record<string, number>>({});
 let loadGen = 0;
+
+const limiterStateTagLabel = computed(() => {
+  if (!limiterEnabled.value.isSet) {
+    return t("particleLimiter.limiterNotInFile");
+  }
+  return limiterEnabled.value.value
+    ? t("particleLimiter.limiterEnabledInFile")
+    : t("particleLimiter.limiterDisabledInFile");
+});
+
+const limiterStateHint = computed(() => {
+  if (!limiterEnabled.value.isSet) {
+    return t("particleLimiter.limiterHintNotInFile");
+  }
+  return limiterEnabled.value.value
+    ? t("particleLimiter.limiterHintEnabledInFile")
+    : t("particleLimiter.limiterHintDisabledInFile");
+});
 
 function fieldKeyI18n(jsonKey: string): string {
   return jsonKey.replace(/_/g, "");
@@ -446,9 +465,24 @@ onBeforeUnmount(() => {
   margin-bottom: 0;
 }
 
-.particle-limiter-number {
-  width: 100%;
-  max-width: 16rem;
+.particle-limiter-value-row.setting-row--number .setting-row__control {
+  flex: 0 0 auto;
+}
+
+.particle-limiter-number.el-input-number {
+  width: var(--particle-limiter-number-width);
+  min-width: var(--particle-limiter-number-width);
+  max-width: 100%;
+  flex: 0 0 var(--particle-limiter-number-width);
+}
+
+.particle-limiter-number.el-input-number .el-input__wrapper {
+  padding-left: var(--space-8);
+  padding-right: var(--space-8);
+}
+
+.particle-limiter-view {
+  --particle-limiter-number-width: 12.5rem;
 }
 
 .particle-limiter-actions {

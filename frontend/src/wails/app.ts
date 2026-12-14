@@ -367,7 +367,7 @@ const EMPTY_ACTIVITY_STATS: ActivityStatsDTO = {
 
 const EMPTY_PARTICLE_LIMITER_SETTINGS = {
   configExists: false,
-  limiterEnabled: { value: true, isSet: false, default: true },
+  limiterEnabled: { value: false, isSet: false, default: false },
   fields: [],
 } as ParticleLimiterSettingsDTO;
 

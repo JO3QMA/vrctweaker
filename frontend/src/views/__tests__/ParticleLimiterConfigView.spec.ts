@@ -8,7 +8,7 @@ import * as elFormValidate from "../../utils/elFormValidate";
 
 const sampleSettings: ParticleLimiterSettingsDTO = {
   configExists: true,
-  limiterEnabled: { value: true, isSet: true, default: true },
+  limiterEnabled: { value: true, isSet: true, default: false },
   fields: [
     {
       jsonKey: "ps_max_particles",

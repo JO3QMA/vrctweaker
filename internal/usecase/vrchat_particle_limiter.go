@@ -65,13 +65,9 @@ func (uc *VRChatParticleLimiterUseCase) Get() (ParticleLimiterSettingsDTO, error
 		return ParticleLimiterSettingsDTO{}, err
 	}
 	out := ParticleLimiterSettingsDTO{
-		ConfigExists: exists,
-		LimiterEnabled: ParticleLimiterBoolFieldDTO{
-			Value:   vrchatconfig.DefaultLimiterEnabled,
-			IsSet:   false,
-			Default: vrchatconfig.DefaultLimiterEnabled,
-		},
-		Fields: make([]ParticleLimiterIntFieldDTO, 0, len(vrchatconfig.DocumentedParticleLimiterFields)),
+		ConfigExists:   exists,
+		LimiterEnabled: particleLimiterUnsetDTO(),
+		Fields:         make([]ParticleLimiterIntFieldDTO, 0, len(vrchatconfig.DocumentedParticleLimiterFields)),
 	}
 	if !exists {
 		for _, f := range vrchatconfig.DocumentedParticleLimiterFields {
@@ -172,19 +168,22 @@ func particleFieldDTO(f vrchatconfig.ParticleLimiterField, value int, isSet bool
 	}
 }
 
+func particleLimiterUnsetDTO() ParticleLimiterBoolFieldDTO {
+	return ParticleLimiterBoolFieldDTO{
+		Value:   false,
+		IsSet:   false,
+		Default: false,
+	}
+}
+
 func limiterFieldDTO(betas []string, betasPresent bool) ParticleLimiterBoolFieldDTO {
-	enabled := vrchatconfig.LimiterEnabledFromBetas(betas)
 	if !betasPresent {
-		return ParticleLimiterBoolFieldDTO{
-			Value:   vrchatconfig.DefaultLimiterEnabled,
-			IsSet:   false,
-			Default: vrchatconfig.DefaultLimiterEnabled,
-		}
+		return particleLimiterUnsetDTO()
 	}
 	return ParticleLimiterBoolFieldDTO{
-		Value:   enabled,
+		Value:   vrchatconfig.LimiterEnabledFromBetas(betas),
 		IsSet:   true,
-		Default: vrchatconfig.DefaultLimiterEnabled,
+		Default: false,
 	}
 }
 
@@ -212,8 +211,15 @@ func intFromDoc(doc map[string]json.RawMessage, key string, def int) (int, bool)
 }
 
 func setLimiterInDoc(doc map[string]json.RawMessage, enabled bool) error {
-	betas, _ := decodeBetas(doc["betas"])
+	betas, present := decodeBetas(doc["betas"])
+	if !present && !enabled {
+		return nil
+	}
 	next := vrchatconfig.SetLimiterInBetas(betas, enabled)
+	if len(next) == 0 {
+		delete(doc, "betas")
+		return nil
+	}
 	raw, err := json.Marshal(next)
 	if err != nil {
 		return err
@@ -281,7 +287,7 @@ func particleAllDefaultsIntMap() map[string]int {
 // ResetAll removes all particle limiter keys from config.json (not the rest of the file).
 func (uc *VRChatParticleLimiterUseCase) ResetAll() error {
 	dto := ParticleLimiterSaveDTO{
-		LimiterEnabled: vrchatconfig.DefaultLimiterEnabled,
+		LimiterEnabled: false,
 		IntValues:      particleAllDefaultsIntMap(),
 		ResetKeys:      particleResetAllKeys(),
 	}

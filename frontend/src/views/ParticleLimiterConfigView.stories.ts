@@ -6,7 +6,7 @@ const particleWails = {
   GetParticleLimiterSettings: () =>
     Promise.resolve({
       configExists: true,
-      limiterEnabled: { value: true, isSet: false, default: true },
+      limiterEnabled: { value: true, isSet: true, default: false },
       fields: [
         {
           jsonKey: "ps_max_particles",

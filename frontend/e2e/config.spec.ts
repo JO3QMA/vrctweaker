@@ -30,9 +30,5 @@ test.describe("Config", () => {
     await expect(
       page.getByTestId("particle-limiter-enabled-switch"),
     ).toBeVisible();
-    await page.screenshot({
-      path: "/opt/cursor/artifacts/particle-limiter-config-ui.png",
-      fullPage: true,
-    });
   });
 });
