@@ -45,6 +45,11 @@ const router = createRouter({
       component: { template: "<div />" },
     },
     { path: "/config", name: "config", component: { template: "<div />" } },
+    {
+      path: "/avatar-moderations",
+      name: "avatar-moderations",
+      component: { template: "<div />" },
+    },
     { path: "/me", name: "me", component: { template: "<div />" } },
     {
       path: "/settings",
