@@ -59,8 +59,9 @@
           <div class="particle-limiter-field-label">
             <span>{{ t("particleLimiter.limiterLabel") }}</span>
             <VtTag
-              :variant="limiterEnabled.isSet ? 'info' : 'neutral'"
+              :variant="limiterStateTagVariant"
               size="small"
+              class="particle-limiter-state-tag"
               data-testid="limiter-state-tag"
             >
               {{ limiterStateTagLabel }}
@@ -110,7 +111,11 @@
               <span class="text-body-sm particle-limiter-key">{{
                 field.jsonKey
               }}</span>
-              <VtTag :variant="field.isSet ? 'info' : 'neutral'" size="small">
+              <VtTag
+                :variant="field.isSet ? 'primary' : 'neutral'"
+                size="small"
+                class="particle-limiter-state-tag"
+              >
                 {{
                   field.isSet
                     ? t("particleLimiter.customValue")
@@ -237,6 +242,10 @@ const limiterStateTagLabel = computed(() => {
     ? t("particleLimiter.limiterEnabledInFile")
     : t("particleLimiter.limiterDisabledInFile");
 });
+
+const limiterStateTagVariant = computed(() =>
+  limiterEnabled.value.isSet ? "primary" : "neutral",
+);
 
 const limiterStateHint = computed(() => {
   if (!limiterEnabled.value.isSet) {
@@ -417,9 +426,10 @@ onBeforeUnmount(() => {
 
 .particle-limiter-field-label {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-inline-tight);
+  min-width: 0;
 }
 
 .particle-limiter-field-actions {
@@ -444,10 +454,45 @@ onBeforeUnmount(() => {
 
 .particle-limiter-field-header {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-inline-tight);
   margin-bottom: var(--space-inline-tight);
+  min-width: 0;
+}
+
+.particle-limiter-state-tag {
+  flex-shrink: 0;
+}
+
+/* Neutral plain tags need solid fill for dark-theme contrast (see LicensesView). */
+.particle-limiter-view
+  :deep(.particle-limiter-state-tag.vt-tag--neutral.el-tag) {
+  --el-tag-bg-color: var(--color-bg-muted);
+  --el-tag-border-color: var(--color-border);
+  --el-tag-text-color: var(--color-text-primary);
+  background-color: var(--color-bg-muted);
+  border-color: var(--color-border);
+  color: var(--color-text-primary);
+  opacity: 1;
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-tight);
+}
+
+.particle-limiter-view :deep(.particle-limiter-state-tag.el-tag--primary) {
+  --el-tag-bg-color: color-mix(
+    in srgb,
+    var(--color-brand) 22%,
+    var(--color-bg-muted)
+  );
+  --el-tag-border-color: color-mix(
+    in srgb,
+    var(--color-brand) 55%,
+    var(--color-border)
+  );
+  --el-tag-text-color: var(--color-text-primary);
+  font-size: var(--font-size-12);
+  line-height: var(--line-height-tight);
 }
 
 .particle-limiter-key {

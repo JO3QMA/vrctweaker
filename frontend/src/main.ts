@@ -99,7 +99,7 @@ const routes: RouteRecordRaw[] = [
     path: "/config/particle-limiter",
     name: "config-particle-limiter",
     component: () => import("./views/ParticleLimiterConfigView.vue"),
-    meta: { titleKey: "routes.particleLimiter", sidebarMenuPath: "/config" },
+    meta: { titleKey: "routes.particleLimiter" },
   },
   {
     path: "/osc-hub",

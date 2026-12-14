@@ -67,6 +67,40 @@ test.describe("Navigation", () => {
     });
   }
 
+  test("particle limiter route activates only particle limiter sidebar item", async ({
+    page,
+  }) => {
+    await page.goto("/#/config/particle-limiter");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "アバターパーティクル制限",
+    );
+    const particleNav = page.getByRole("menuitem", {
+      name: "アバターパーティクル制限",
+    });
+    const configOtherNav = page.getByRole("menuitem", {
+      name: "その他の設定",
+    });
+    await expect(particleNav).toHaveClass(/is-active/);
+    await expect(configOtherNav).not.toHaveClass(/is-active/);
+  });
+
+  test("config other route activates only config other sidebar item", async ({
+    page,
+  }) => {
+    await page.goto("/#/config");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "その他の設定",
+    );
+    const particleNav = page.getByRole("menuitem", {
+      name: "アバターパーティクル制限",
+    });
+    const configOtherNav = page.getByRole("menuitem", {
+      name: "その他の設定",
+    });
+    await expect(configOtherNav).toHaveClass(/is-active/);
+    await expect(particleNav).not.toHaveClass(/is-active/);
+  });
+
   test("footer settings navigates to settings", async ({ page }) => {
     await page.goto("/");
     await page
