@@ -807,6 +807,25 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         GetVRChatConfig: () => Promise.resolve(vrchatConfig),
         SaveVRChatConfig: () => Promise.resolve(),
         DeleteVRChatConfig: () => Promise.resolve(),
+        GetParticleLimiterSettings: () =>
+          Promise.resolve({
+            configExists: true,
+            limiterEnabled: { value: true, isSet: false, default: true },
+            fields: [
+              {
+                jsonKey: 'ps_max_particles',
+                value: 50000,
+                isSet: false,
+                default: 50000,
+                min: 1,
+                max: 10000000,
+              },
+            ],
+          }),
+        SaveParticleLimiterSettings: () => Promise.resolve(),
+        ResetParticleLimiterKeys: () => Promise.resolve(),
+        ResetAllParticleLimiterSettings: () => Promise.resolve(),
+        CreateVRChatConfigForParticleLimiter: () => Promise.resolve(),
         GetVRChatConfigDiskUsage: (kind) => {
           const base = {
             resolvedPath: 'C:\\\\VRChat\\\\Cache',

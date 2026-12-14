@@ -34,6 +34,11 @@ export const APP_ROUTES = [
   },
   { path: "/automation", name: "automation", titleJa: "オートメーション" },
   { path: "/config", name: "config", titleJa: "その他の設定" },
+  {
+    path: "/config/particle-limiter",
+    name: "config-particle-limiter",
+    titleJa: "アバターパーティクル制限",
+  },
   { path: "/video", name: "video", titleJa: "動画" },
   { path: "/settings", name: "settings", titleJa: "設定" },
   { path: "/settings/account", name: "settings-account", titleJa: "設定" },

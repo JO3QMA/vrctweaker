@@ -80,6 +80,11 @@ export type AutomationRunLogEntryDTO = WailsDTO<automation.RunLogEntry>;
 export type AutomationRuntimeStatusDTO = WailsDTO<automation.RuntimeStatus>;
 export type DetectedPowerPlanDTO = WailsDTO<automation.DetectedPowerPlan>;
 export type VRChatConfigDTO = WailsDTO<wailsapp.VRChatConfigDTO>;
+export type ParticleLimiterSettingsDTO =
+  WailsDTO<usecase.ParticleLimiterSettingsDTO>;
+export type ParticleLimiterSaveDTO = WailsDTO<usecase.ParticleLimiterSaveDTO>;
+export type ParticleLimiterIntFieldDTO =
+  WailsDTO<usecase.ParticleLimiterIntFieldDTO>;
 export type DirectoryDiskUsageDTO = WailsDTO<usecase.DirectoryDiskUsageDTO>;
 export type CookieLinkageStatusDTO = WailsDTO<usecase.CookieLinkageStatus>;
 export type AppUpdateStatusDTO = WailsDTO<usecase.AppUpdateStatus>;
@@ -359,6 +364,12 @@ const EMPTY_ACTIVITY_STATS: ActivityStatsDTO = {
   dailyPlaySeconds: [],
   topWorlds: [],
 };
+
+const EMPTY_PARTICLE_LIMITER_SETTINGS = {
+  configExists: false,
+  limiterEnabled: { value: true, isSet: false, default: true },
+  fields: [],
+} as ParticleLimiterSettingsDTO;
 
 const EMPTY_VRCHAT_CONFIG: VRChatConfigDTO = {
   cameraResWidth: 0,
@@ -942,6 +953,26 @@ export const App = {
   defaultVRChatPictureFolder: bindGo((a) => a.DefaultVRChatPictureFolder(), ""),
   getVRChatConfigDiskUsage: bindGoRequiresBindings(
     (a, kind: "cache" | "picture") => a.GetVRChatConfigDiskUsage(kind),
+  ),
+  getParticleLimiterSettings: bindGo(
+    (a) => a.GetParticleLimiterSettings(),
+    EMPTY_PARTICLE_LIMITER_SETTINGS,
+  ),
+  saveParticleLimiterSettings: bindGo(
+    (a, dto: ParticleLimiterSaveDTO) => a.SaveParticleLimiterSettings(dto),
+    undefined,
+  ),
+  resetParticleLimiterKeys: bindGo(
+    (a, keys: string[]) => a.ResetParticleLimiterKeys(keys),
+    undefined,
+  ),
+  resetAllParticleLimiterSettings: bindGo(
+    (a) => a.ResetAllParticleLimiterSettings(),
+    undefined,
+  ),
+  createVRChatConfigForParticleLimiter: bindGo(
+    (a) => a.CreateVRChatConfigForParticleLimiter(),
+    undefined,
   ),
   openExternalURL: (rawUrl: string) =>
     callApp((a) => a.OpenExternalURL(rawUrl), undefined),

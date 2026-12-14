@@ -19,6 +19,7 @@ const MAIN_SIDEBAR_PATHS = [
   "/automation",
   "/video",
   "/config",
+  "/config/particle-limiter",
 ] as const;
 
 /**
@@ -34,6 +35,7 @@ const ROUTES_WITH_DEDICATED_E2E_TESTS = new Set([
   "me",
   "automation",
   "config",
+  "config-particle-limiter",
   "video",
   "settings",
   "settings-account",

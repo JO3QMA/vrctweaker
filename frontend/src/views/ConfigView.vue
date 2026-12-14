@@ -6,6 +6,17 @@
       <code>%LocalAppData%Low\VRChat\VRChat\config.json</code>
     </p>
 
+    <el-card shadow="never" class="section-card config-particle-link-card">
+      <p class="text-body-sm">{{ t("config.particleLimiterLinkHelp") }}</p>
+      <RouterLink
+        to="/config/particle-limiter"
+        class="config-particle-link"
+        data-testid="config-particle-limiter-link"
+      >
+        {{ t("config.particleLimiterLink") }}
+      </RouterLink>
+    </el-card>
+
     <el-card
       v-if="!configExists && !editing"
       shadow="never"
@@ -434,6 +445,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue";
+import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { ElMessageBox, type FormInstance, type FormRules } from "element-plus";
 import DirectoryDiskUsagePanel from "../components/DirectoryDiskUsagePanel.vue";
@@ -930,6 +942,25 @@ onBeforeUnmount(() => {
   display: block;
   margin: 0 0 var(--space-section);
   color: var(--color-text-secondary);
+}
+
+.config-particle-link-card {
+  margin-bottom: var(--space-section);
+}
+
+.config-particle-link-card p {
+  margin: 0 0 var(--space-form-field);
+  color: var(--color-text-secondary);
+}
+
+.config-particle-link {
+  color: var(--color-link);
+  font-weight: var(--font-weight-600);
+  text-decoration: none;
+}
+
+.config-particle-link:hover {
+  color: var(--color-link-hover);
 }
 
 .config-not-found {

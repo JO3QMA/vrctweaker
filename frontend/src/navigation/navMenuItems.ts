@@ -37,6 +37,11 @@ export const NAV_MAIN_MENU_ITEMS: readonly NavMenuItem[] = [
     windowsOnly: true,
   },
   { path: "/config", labelKey: "nav.configOther", icon: EditPen },
+  {
+    path: "/config/particle-limiter",
+    labelKey: "nav.particleLimiter",
+    icon: EditPen,
+  },
 ];
 
 export const NAV_SETTINGS_MENU_ITEM: NavMenuItem = {

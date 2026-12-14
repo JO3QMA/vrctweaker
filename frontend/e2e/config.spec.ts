@@ -20,4 +20,15 @@ test.describe("Config", () => {
     await expect(page.getByTestId("disk-usage-panel-cache")).toBeVisible();
     await expect(page.getByTestId("disk-usage-panel-picture")).toBeVisible();
   });
+
+  test("particle limiter editor loads from nav", async ({ page }) => {
+    await page.goto("/#/config/particle-limiter");
+    await expect(page.getByTestId("particle-limiter-restart-notice")).toBeVisible();
+    await expect(page.getByTestId("particle-limiter-save-btn")).toBeVisible();
+    await expect(page.getByTestId("particle-limiter-enabled-switch")).toBeVisible();
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/particle-limiter-config-ui.png",
+      fullPage: true,
+    });
+  });
 });
