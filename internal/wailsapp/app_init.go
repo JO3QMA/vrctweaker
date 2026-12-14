@@ -221,6 +221,10 @@ func (a *App) wireUseCases(ctx context.Context, db *sql.DB, dataDir string) erro
 		func() (string, error) { return a.DefaultVRChatPictureFolder() },
 		paths.VRChatDataDir,
 	)
+	a.localPlayerModerations, _ = usecase.NewLocalPlayerModerationsUseCase(
+		sleepsuppress.NewVRChatProcessChecker(),
+		usecase.NewIdentityDisplayNameResolver(a.identity),
+	)
 	a.diskUsage = usecase.NewDirectoryDiskUsageUseCase(
 		func() (*vrchatconfig.VRChatConfig, error) {
 			return a.vrchatConfigRepo.Read()
@@ -297,6 +301,7 @@ func (a *App) teardownCoreLocked() {
 	a.presenceChange = nil
 	a.dbMaintenance = nil
 	a.assetCache = nil
+	a.localPlayerModerations = nil
 	a.diskUsage = nil
 	a.ytdlp = nil
 	a.appUpdate = nil

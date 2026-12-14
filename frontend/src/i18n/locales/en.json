@@ -30,6 +30,7 @@
     "automation": "Automation",
     "oscHub": "OSC hub",
     "configOther": "Other settings",
+    "avatarModerations": "Avatar show/hide",
     "settings": "Settings",
     "licenses": "OSS licenses",
     "legalPrivacy": "Privacy Policy",
@@ -46,6 +47,7 @@
     "automation": "Automation",
     "oscHub": "OSC hub",
     "configOther": "Other settings",
+    "avatarModerations": "Avatar show/hide",
     "settings": "Settings",
     "video": "Video"
   },
@@ -1240,6 +1242,31 @@
         "description": "No linguistic content, Not applicable"
       }
     }
+  },
+  "avatarModerations": {
+    "title": "Avatar show/hide",
+    "intro": "Edit per-user avatar show/hide overrides that VRChat stores locally. Files live under:",
+    "unsupported": "This feature is only available on Windows.",
+    "vrchatRunningWarning": "VRChat may overwrite these files while it is running. Quit VRChat before saving when possible.",
+    "loadError": "Could not load settings.",
+    "saveError": "Could not save settings.",
+    "saved": "Settings saved.",
+    "noAccount": "Select an account.",
+    "duplicateUser": "This user ID is already listed.",
+    "accountLabel": "Local account",
+    "accountPlaceholder": "Choose a user ID or file",
+    "searchPlaceholder": "Filter by user ID or display name",
+    "addEntry": "Add user",
+    "empty": "No entries yet.",
+    "colUserId": "User ID",
+    "colDisplayName": "Display name",
+    "colState": "State",
+    "colRaw": "Value",
+    "stateHide": "Hide",
+    "stateShow": "Show",
+    "stateUnknown": "Unknown ({value})",
+    "displayNameUnknown": "(unknown)",
+    "opaqueLine": "Unknown line (kept as-is)"
   },
   "video": {
     "title": "Video",

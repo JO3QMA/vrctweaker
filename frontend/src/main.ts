@@ -96,6 +96,12 @@ const routes: RouteRecordRaw[] = [
     meta: { titleKey: "routes.configOther" },
   },
   {
+    path: "/avatar-moderations",
+    name: "avatar-moderations",
+    component: () => import("./views/LocalPlayerModerationsView.vue"),
+    meta: { titleKey: "routes.avatarModerations", selfScroll: true },
+  },
+  {
     path: "/osc-hub",
     name: "osc-hub",
     component: () => import("./views/OscHubView.vue"),

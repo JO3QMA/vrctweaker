@@ -1,0 +1,129 @@
+package localplayermoderations
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+)
+
+const sampleUser = "usr_11111111-2222-3333-4444-555555555555"
+
+func padKey(key string) string {
+	if len(key) > keyFieldWidth {
+		key = key[:keyFieldWidth]
+	}
+	return key + strings.Repeat(" ", keyFieldWidth-len(key))
+}
+
+func TestParseSerialize_roundTripCRLF(t *testing.T) {
+	line := padKey(sampleUser) + ValueHideAvatar + "\r\n"
+	line2 := padKey("usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee") + ValueShowAvatar + "\r\n"
+	orig := []byte(line + line2)
+
+	f, err := ParseFile(orig)
+	if err != nil {
+		t.Fatalf("ParseFile: %v", err)
+	}
+	if len(f.Lines) != 2 || f.Lines[0].Entry == nil || f.Lines[1].Entry == nil {
+		t.Fatalf("lines: %+v", f.Lines)
+	}
+	got := SerializeFile(f)
+	if !bytes.Equal(got, orig) {
+		t.Fatalf("round trip mismatch\ngot:  %q\nwant: %q", got, orig)
+	}
+}
+
+func TestParse_unknownValuePreservedViaRaw(t *testing.T) {
+	line := padKey(sampleUser) + "999" + "\r\n"
+	orig := []byte(line)
+	f, err := ParseFile(orig)
+	if err != nil {
+		t.Fatalf("ParseFile: %v", err)
+	}
+	if len(f.Lines) != 1 || f.Lines[0].Entry == nil {
+		t.Fatalf("expected parsed entry with unknown value")
+	}
+	if f.Lines[0].Entry.Value != "999" {
+		t.Fatalf("value %q", f.Lines[0].Entry.Value)
+	}
+	if StateKind(f.Lines[0].Entry.Value) != "unknown" {
+		t.Fatal("state should be unknown")
+	}
+}
+
+func TestParse_malformedLineRoundTrip(t *testing.T) {
+	orig := []byte("not-a-valid-line\n")
+	f, err := ParseFile(orig)
+	if err != nil {
+		t.Fatalf("ParseFile: %v", err)
+	}
+	got := SerializeFile(f)
+	if !bytes.Equal(got, orig) {
+		t.Fatalf("got %q want %q", got, orig)
+	}
+}
+
+func TestParse_LFOnlyEnding(t *testing.T) {
+	line := padKey(sampleUser) + ValueShowAvatar + "\n"
+	orig := []byte(line)
+	f, err := ParseFile(orig)
+	if err != nil {
+		t.Fatalf("ParseFile: %v", err)
+	}
+	got := SerializeFile(f)
+	want := []byte(padKey(sampleUser) + ValueShowAvatar + "\r\n")
+	if !bytes.Equal(got, want) {
+		t.Fatalf("LF normalized to CRLF for entries: got %q want %q", got, want)
+	}
+}
+
+func TestParse_BOM(t *testing.T) {
+	line := padKey(sampleUser) + ValueHideAvatar + "\r\n"
+	orig := append([]byte{0xEF, 0xBB, 0xBF}, line...)
+	f, err := ParseFile(orig)
+	if err != nil {
+		t.Fatalf("ParseFile: %v", err)
+	}
+	if !f.UTF8BOM {
+		t.Fatal("expected BOM flag")
+	}
+	got := SerializeFile(f)
+	if !bytes.Equal(got, orig) {
+		t.Fatalf("BOM round trip: got %q want %q", got, orig)
+	}
+}
+
+func TestParse_keyLongerThan64IsRaw(t *testing.T) {
+	longKey := strings.Repeat("a", 65)
+	orig := []byte(longKey + "004\r\n")
+	f, err := ParseFile(orig)
+	if err != nil {
+		t.Fatalf("ParseFile: %v", err)
+	}
+	if len(f.Lines) != 1 || f.Lines[0].Raw == nil {
+		t.Fatal("expected raw line")
+	}
+}
+
+func TestAccountUserIDFromFileName(t *testing.T) {
+	id, ok := AccountUserIDFromFileName(sampleUser + ShowHideFileSuffix)
+	if !ok || id != sampleUser {
+		t.Fatalf("got %q ok=%v", id, ok)
+	}
+	_, ok = AccountUserIDFromFileName("other.vrcset")
+	if ok {
+		t.Fatal("expected false")
+	}
+}
+
+func TestValidateUserID(t *testing.T) {
+	if err := ValidateUserID(sampleUser); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidateUserID("bad id"); err == nil {
+		t.Fatal("expected error for space")
+	}
+	if err := ValidateUserID("bad\nid"); err == nil {
+		t.Fatal("expected error for newline")
+	}
+}

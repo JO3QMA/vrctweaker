@@ -46,6 +46,15 @@ func VRChatConfigPathOrFallback() string {
 	return p
 }
 
+// VRChatLocalPlayerModerationsDir returns …/LocalLow/VRChat/VRChat/LocalPlayerModerations.
+func VRChatLocalPlayerModerationsDir() (string, error) {
+	dir, err := VRChatDataDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "LocalPlayerModerations"), nil
+}
+
 // DefaultVRChatOutputLogDir returns the default directory watched for output_log files.
 func DefaultVRChatOutputLogDir() string {
 	p, err := VRChatConfigPath()

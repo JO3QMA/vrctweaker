@@ -1,0 +1,56 @@
+package wailsapp
+
+import (
+	"vrchat-tweaker/internal/usecase"
+)
+
+// GetLocalPlayerModerationStatus returns platform support and VRChat running state.
+func (a *App) GetLocalPlayerModerationStatus() (usecase.LocalPlayerModerationStatus, error) {
+	if err := a.requireReady(); err != nil {
+		return usecase.LocalPlayerModerationStatus{}, err
+	}
+	if a.localPlayerModerations == nil {
+		return usecase.LocalPlayerModerationStatus{}, nil
+	}
+	return a.localPlayerModerations.Status(a.ctx)
+}
+
+// ListLocalPlayerModerationAccounts lists vrcset files per logged-in VRChat account on disk.
+func (a *App) ListLocalPlayerModerationAccounts() ([]usecase.LocalPlayerModerationAccount, error) {
+	if err := a.requireReady(); err != nil {
+		return nil, err
+	}
+	if a.localPlayerModerations == nil {
+		return nil, nil
+	}
+	return a.localPlayerModerations.ListAccounts(a.ctx)
+}
+
+// ListLocalPlayerModerationEntries returns show/hide rows for one account file.
+func (a *App) ListLocalPlayerModerationEntries(accountUserID string) ([]usecase.LocalPlayerModerationEntry, error) {
+	if err := a.requireReady(); err != nil {
+		return nil, err
+	}
+	if a.localPlayerModerations == nil {
+		return nil, nil
+	}
+	rows, err := a.localPlayerModerations.ListEntries(a.ctx, accountUserID)
+	if err != nil {
+		return nil, err
+	}
+	if rows == nil {
+		return []usecase.LocalPlayerModerationEntry{}, nil
+	}
+	return rows, nil
+}
+
+// SaveLocalPlayerModerationEntries writes show/hide rows back to disk.
+func (a *App) SaveLocalPlayerModerationEntries(accountUserID string, rows []usecase.LocalPlayerModerationSaveEntry) error {
+	if err := a.requireReady(); err != nil {
+		return err
+	}
+	if a.localPlayerModerations == nil {
+		return nil
+	}
+	return a.localPlayerModerations.SaveEntries(a.ctx, accountUserID, rows)
+}

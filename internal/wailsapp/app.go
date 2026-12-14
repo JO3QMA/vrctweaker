@@ -18,23 +18,24 @@ import (
 
 // App struct holds the application state and use cases.
 type App struct {
-	ctx              context.Context
-	launcher         *usecase.LauncherUseCase
-	media            *usecase.MediaUseCase
-	activity         *usecase.ActivityUseCase
-	identity         *usecase.IdentityUseCase
-	automation       *usecase.AutomationUseCase
-	settings         *usecase.SettingsUseCase
-	presenceChange   *usecase.PresenceChangeUseCase
-	dbMaintenance    *usecase.DBMaintenanceUseCase
-	assetCache       *usecase.VRChatAssetCacheUseCase
-	diskUsage        *usecase.DirectoryDiskUsageUseCase
-	ytdlp            *usecase.YTDLPMaintainUseCase
-	appUpdate        *usecase.AppUpdateUseCase
-	cookieLinkage    *usecase.CookieLinkageUseCase
-	oscHub           *usecase.OscHubUseCase
-	serverStatus     *statuspage.Client
-	vrchatConfigRepo *filesystem.VRChatConfigFileRepository
+	ctx                    context.Context
+	launcher               *usecase.LauncherUseCase
+	media                  *usecase.MediaUseCase
+	activity               *usecase.ActivityUseCase
+	identity               *usecase.IdentityUseCase
+	automation             *usecase.AutomationUseCase
+	settings               *usecase.SettingsUseCase
+	presenceChange         *usecase.PresenceChangeUseCase
+	dbMaintenance          *usecase.DBMaintenanceUseCase
+	assetCache             *usecase.VRChatAssetCacheUseCase
+	localPlayerModerations *usecase.LocalPlayerModerationsUseCase
+	diskUsage              *usecase.DirectoryDiskUsageUseCase
+	ytdlp                  *usecase.YTDLPMaintainUseCase
+	appUpdate              *usecase.AppUpdateUseCase
+	cookieLinkage          *usecase.CookieLinkageUseCase
+	oscHub                 *usecase.OscHubUseCase
+	serverStatus           *statuspage.Client
+	vrchatConfigRepo       *filesystem.VRChatConfigFileRepository
 
 	galleryScanMu     sync.Mutex
 	galleryScanCancel context.CancelFunc

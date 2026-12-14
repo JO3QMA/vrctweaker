@@ -30,6 +30,7 @@
     "automation": "자동화",
     "oscHub": "OSC hub",
     "configOther": "기타 설정",
+    "avatarModerations": "아바타 표시/숨김",
     "settings": "설정",
     "licenses": "OSS 라이선스",
     "legalPrivacy": "개인정보 처리방침",
@@ -46,6 +47,7 @@
     "automation": "자동화",
     "oscHub": "OSC hub",
     "configOther": "기타 설정",
+    "avatarModerations": "아바타 표시/숨김",
     "settings": "설정",
     "video": "비디오"
   },
@@ -1241,6 +1243,31 @@
         "description": "No linguistic content, Not applicable"
       }
     }
+  },
+  "avatarModerations": {
+    "title": "아바타 표시/숨김",
+    "intro": "VRChat이 로컬에 저장하는 사용자별 아바타 표시/숨김 설정을 편집합니다. 파일 위치:",
+    "unsupported": "이 기능은 Windows에서만 사용할 수 있습니다.",
+    "vrchatRunningWarning": "VRChat 실행 중에는 파일이 덮어쓰일 수 있습니다. 가능하면 저장 전 VRChat을 종료하세요.",
+    "loadError": "설정을 불러오지 못했습니다.",
+    "saveError": "설정을 저장하지 못했습니다.",
+    "saved": "설정을 저장했습니다.",
+    "noAccount": "계정을 선택하세요.",
+    "duplicateUser": "동일한 사용자 ID가 이미 있습니다.",
+    "accountLabel": "로컬 계정",
+    "accountPlaceholder": "사용자 ID 또는 파일 선택",
+    "searchPlaceholder": "사용자 ID 또는 표시 이름으로 검색",
+    "addEntry": "사용자 추가",
+    "empty": "항목이 없습니다.",
+    "colUserId": "사용자 ID",
+    "colDisplayName": "표시 이름",
+    "colState": "상태",
+    "colRaw": "값",
+    "stateHide": "숨김",
+    "stateShow": "표시",
+    "stateUnknown": "알 수 없음 ({value})",
+    "displayNameUnknown": "(알 수 없음)",
+    "opaqueLine": "알 수 없는 줄(그대로 유지)"
   },
   "video": {
     "title": "비디오",
