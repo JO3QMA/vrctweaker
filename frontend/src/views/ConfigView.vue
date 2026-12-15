@@ -410,6 +410,11 @@
         </el-checkbox>
       </el-card>
 
+      <ConfigParticleLimiterSection
+        ref="particleSectionRef"
+        v-model:expanded="particleSectionExpanded"
+      />
+
       <!-- Actions -->
       <div class="config-actions">
         <VtButton
@@ -434,9 +439,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue";
+import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { ElMessageBox, type FormInstance, type FormRules } from "element-plus";
 import DirectoryDiskUsagePanel from "../components/DirectoryDiskUsagePanel.vue";
+import ConfigParticleLimiterSection from "../components/config/ConfigParticleLimiterSection.vue";
 import VtAlert from "../components/VtAlert.vue";
 import VtButton from "../components/VtButton.vue";
 import {
@@ -462,9 +469,19 @@ import {
 } from "../utils/vrchatResolutionLimits";
 import { App } from "../wails/app";
 import type { VRChatConfigDTO } from "../wails/app";
+import {
+  defaultParticleSaveDto,
+  emptyParticleLimiterSettings,
+} from "../constants/particleLimiterDefaults";
 import { AssetCacheErr } from "../utils/assetCacheErrors";
 
 const { t } = useI18n();
+const route = useRoute();
+
+const particleSectionRef = ref<InstanceType<
+  typeof ConfigParticleLimiterSection
+> | null>(null);
+const particleSectionExpanded = ref(false);
 
 const CONFIG_CAMERA_WIDTH_RANGE_HINT_ID = "config-camera-width-range-hint";
 const CONFIG_CAMERA_HEIGHT_RANGE_HINT_ID = "config-camera-height-range-hint";
@@ -537,11 +554,13 @@ const photoFormRef = ref<FormInstance>();
 const cacheFormRef = ref<FormInstance>();
 const cameraResolutionFormRef = ref<FormInstance>();
 const screenshotResolutionFormRef = ref<FormInstance>();
+const particleFormRef = computed(() => particleSectionRef.value?.getFormRef());
 useValidatedFormsA11y([
   cameraResolutionFormRef,
   screenshotResolutionFormRef,
   photoFormRef,
   cacheFormRef,
+  particleFormRef,
 ]);
 const photoFormRules = computed<FormRules>(() => ({
   pictureOutputFolder: [optionalPathLineRule(t)],
@@ -593,19 +612,25 @@ const STEADYCAM_FOV_MIN = 30;
 const STEADYCAM_FOV_MAX = 100;
 const STEADYCAM_FOV_PLACEHOLDER = 50;
 
-const config = ref<VRChatConfigDTO>({
-  cameraResWidth: 0,
-  cameraResHeight: 0,
-  screenshotResWidth: 0,
-  screenshotResHeight: 0,
-  pictureOutputFolder: "",
-  pictureOutputSplitByDate: undefined,
-  fpvSteadycamFov: 0,
-  cacheDirectory: "",
-  cacheSize: CACHE_MIN,
-  cacheExpiryDelay: CACHE_MIN,
-  disableRichPresence: undefined,
-});
+function blankVRChatConfig(): VRChatConfigDTO {
+  return {
+    cameraResWidth: 0,
+    cameraResHeight: 0,
+    screenshotResWidth: 0,
+    screenshotResHeight: 0,
+    pictureOutputFolder: "",
+    pictureOutputSplitByDate: undefined,
+    fpvSteadycamFov: 0,
+    cacheDirectory: "",
+    cacheSize: CACHE_MIN,
+    cacheExpiryDelay: CACHE_MIN,
+    disableRichPresence: undefined,
+    particleLimiter: emptyParticleLimiterSettings(),
+    particleSave: defaultParticleSaveDto(),
+  };
+}
+
+const config = ref<VRChatConfigDTO>(blankVRChatConfig());
 
 const cameraPreset = ref<ResolutionPreset>("custom");
 const screenshotPreset = ref<ResolutionPreset>("custom");
@@ -649,6 +674,13 @@ function syncFromConfig(cfg: VRChatConfigDTO) {
   );
   pictureOutputSplitByDate.value = cfg.pictureOutputSplitByDate ?? true;
   disableRichPresence.value = cfg.disableRichPresence ?? false;
+  particleSectionRef.value?.syncFromSettings(
+    cfg.particleLimiter ?? {
+      configExists: true,
+      limiterEnabled: { value: false, isSet: false, default: false },
+      fields: [],
+    },
+  );
 }
 
 function onCameraResWidthChange(value: number | undefined) {
@@ -733,12 +765,16 @@ function onSteadycamFovChange(val: number | undefined) {
 }
 
 onMounted(async () => {
+  if (route.hash === "#config-particle-limiter") {
+    particleSectionExpanded.value = true;
+  }
   configExists.value = await App.vrchatConfigExists();
   if (configExists.value) {
     try {
       const cfg = await App.getVRChatConfig();
-      syncFromConfig(cfg);
       editing.value = true;
+      await nextTick();
+      syncFromConfig(cfg);
     } catch {
       configExists.value = false;
     }
@@ -748,9 +784,16 @@ onMounted(async () => {
 async function createConfig() {
   saveError.value = "";
   try {
-    await App.saveVRChatConfig(config.value);
+    await App.saveVRChatConfig({
+      ...config.value,
+      pictureOutputSplitByDate: pictureOutputSplitByDate.value,
+      disableRichPresence: disableRichPresence.value,
+      particleSave: defaultParticleSaveDto(),
+    });
     configExists.value = true;
     editing.value = true;
+    const cfg = await App.getVRChatConfig();
+    syncFromConfig(cfg);
   } catch (e) {
     saveError.value = e instanceof Error ? e.message : t("config.errCreate");
   }
@@ -759,14 +802,14 @@ async function createConfig() {
 async function saveConfig() {
   saveError.value = "";
   saveSuccess.value = false;
-  if (
-    !(await validateElForms([
-      cameraResolutionFormRef.value,
-      screenshotResolutionFormRef.value,
-      photoFormRef.value,
-      cacheFormRef.value,
-    ]))
-  ) {
+  const forms = [
+    cameraResolutionFormRef.value,
+    screenshotResolutionFormRef.value,
+    photoFormRef.value,
+    cacheFormRef.value,
+    particleSectionRef.value?.getFormRef(),
+  ];
+  if (!(await validateElForms(forms))) {
     return;
   }
   const cacheSize = clampCacheNumeric(config.value.cacheSize, CACHE_MIN);
@@ -780,9 +823,13 @@ async function saveConfig() {
     cacheExpiryDelay,
     pictureOutputSplitByDate: pictureOutputSplitByDate.value,
     disableRichPresence: disableRichPresence.value,
+    particleSave:
+      particleSectionRef.value?.buildSaveDto() ?? defaultParticleSaveDto(),
   };
   try {
     await App.saveVRChatConfig(dto);
+    const refreshed = await App.getVRChatConfig();
+    syncFromConfig(refreshed);
     saveSuccess.value = true;
     setTimeout(() => {
       saveSuccess.value = false;
@@ -830,19 +877,7 @@ async function deleteConfig() {
     await App.deleteVRChatConfig();
     configExists.value = false;
     editing.value = false;
-    config.value = {
-      cameraResWidth: 0,
-      cameraResHeight: 0,
-      screenshotResWidth: 0,
-      screenshotResHeight: 0,
-      pictureOutputFolder: "",
-      pictureOutputSplitByDate: undefined,
-      fpvSteadycamFov: 0,
-      cacheDirectory: "",
-      cacheSize: CACHE_MIN,
-      cacheExpiryDelay: CACHE_MIN,
-      disableRichPresence: undefined,
-    };
+    config.value = blankVRChatConfig();
   } catch (e) {
     saveError.value = e instanceof Error ? e.message : t("config.errDelete");
   }

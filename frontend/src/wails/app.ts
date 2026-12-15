@@ -79,7 +79,18 @@ export type AutomationItemDTO = WailsDTO<automation.AutomationItem>;
 export type AutomationRunLogEntryDTO = WailsDTO<automation.RunLogEntry>;
 export type AutomationRuntimeStatusDTO = WailsDTO<automation.RuntimeStatus>;
 export type DetectedPowerPlanDTO = WailsDTO<automation.DetectedPowerPlan>;
-export type VRChatConfigDTO = WailsDTO<wailsapp.VRChatConfigDTO>;
+export type VRChatConfigDTO = Omit<
+  WailsDTO<wailsapp.VRChatConfigDTO>,
+  "particleLimiter" | "particleSave"
+> & {
+  particleLimiter: ParticleLimiterSettingsDTO;
+  particleSave: ParticleLimiterSaveDTO;
+};
+export type ParticleLimiterSettingsDTO =
+  WailsDTO<usecase.ParticleLimiterSettingsDTO>;
+export type ParticleLimiterSaveDTO = WailsDTO<usecase.ParticleLimiterSaveDTO>;
+export type ParticleLimiterIntFieldDTO =
+  WailsDTO<usecase.ParticleLimiterIntFieldDTO>;
 export type DirectoryDiskUsageDTO = WailsDTO<usecase.DirectoryDiskUsageDTO>;
 export type CookieLinkageStatusDTO = WailsDTO<usecase.CookieLinkageStatus>;
 export type AppUpdateStatusDTO = WailsDTO<usecase.AppUpdateStatus>;
@@ -360,6 +371,12 @@ const EMPTY_ACTIVITY_STATS: ActivityStatsDTO = {
   topWorlds: [],
 };
 
+const EMPTY_PARTICLE_LIMITER_SETTINGS: ParticleLimiterSettingsDTO = {
+  configExists: false,
+  limiterEnabled: { value: false, isSet: false, default: false },
+  fields: [],
+};
+
 const EMPTY_VRCHAT_CONFIG: VRChatConfigDTO = {
   cameraResWidth: 0,
   cameraResHeight: 0,
@@ -372,6 +389,12 @@ const EMPTY_VRCHAT_CONFIG: VRChatConfigDTO = {
   cacheSize: 0,
   cacheExpiryDelay: 0,
   disableRichPresence: undefined,
+  particleLimiter: EMPTY_PARTICLE_LIMITER_SETTINGS,
+  particleSave: {
+    limiterEnabled: false,
+    intValues: {},
+    resetKeys: [],
+  },
 };
 
 const LOGIN_UNAVAILABLE: LoginResultDTO = {
@@ -935,13 +958,34 @@ export const App = {
    */
   getVRChatConfig: bindGo((a) => a.GetVRChatConfig(), EMPTY_VRCHAT_CONFIG),
   saveVRChatConfig: bindGo(
-    (a, dto: VRChatConfigDTO) => a.SaveVRChatConfig(dto),
+    (a, dto: VRChatConfigDTO) =>
+      a.SaveVRChatConfig(dto as wailsapp.VRChatConfigDTO),
     undefined,
   ),
   deleteVRChatConfig: bindGo((a) => a.DeleteVRChatConfig(), undefined),
   defaultVRChatPictureFolder: bindGo((a) => a.DefaultVRChatPictureFolder(), ""),
   getVRChatConfigDiskUsage: bindGoRequiresBindings(
     (a, kind: "cache" | "picture") => a.GetVRChatConfigDiskUsage(kind),
+  ),
+  getParticleLimiterSettings: bindGo(
+    (a) => a.GetParticleLimiterSettings(),
+    EMPTY_PARTICLE_LIMITER_SETTINGS,
+  ),
+  saveParticleLimiterSettings: bindGo(
+    (a, dto: ParticleLimiterSaveDTO) => a.SaveParticleLimiterSettings(dto),
+    undefined,
+  ),
+  resetParticleLimiterKeys: bindGo(
+    (a, keys: string[]) => a.ResetParticleLimiterKeys(keys),
+    undefined,
+  ),
+  resetAllParticleLimiterSettings: bindGo(
+    (a) => a.ResetAllParticleLimiterSettings(),
+    undefined,
+  ),
+  createVRChatConfigForParticleLimiter: bindGo(
+    (a) => a.CreateVRChatConfigForParticleLimiter(),
+    undefined,
   ),
   openExternalURL: (rawUrl: string) =>
     callApp((a) => a.OpenExternalURL(rawUrl), undefined),

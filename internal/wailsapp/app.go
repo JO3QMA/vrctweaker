@@ -35,6 +35,7 @@ type App struct {
 	oscHub           *usecase.OscHubUseCase
 	serverStatus     *statuspage.Client
 	vrchatConfigRepo *filesystem.VRChatConfigFileRepository
+	particleLimiter  *usecase.VRChatParticleLimiterUseCase
 
 	galleryScanMu     sync.Mutex
 	galleryScanCancel context.CancelFunc

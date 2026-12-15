@@ -127,6 +127,16 @@ const defaultConfig: VRChatConfigDTO = {
   cacheSize: 0,
   cacheExpiryDelay: 0,
   disableRichPresence: undefined,
+  particleLimiter: {
+    configExists: true,
+    limiterEnabled: { value: false, isSet: false, default: false },
+    fields: [],
+  },
+  particleSave: {
+    limiterEnabled: false,
+    intValues: {},
+    resetKeys: [],
+  },
 };
 
 describe("GalleryView", () => {

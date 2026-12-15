@@ -822,6 +822,40 @@
       "errPermissionCache": "ディスク情報を読み取る権限がありません：{path}。フォルダの権限を確認するか、{fieldLabel}を変更してください。",
       "errResolve": "パスを解決できませんでした。",
       "errGeneric": "ディスク使用量の取得に失敗しました。"
+    },
+    "particleHeader": "アバターパーティクル制限",
+    "particleRestartNotice": "VRChatは起動時にconfig.jsonを読み込みます。保存後はVRChatを再起動すると反映されます。",
+    "particleResetAll": "パーティクル設定をすべて既定に戻す"
+  },
+  "particleLimiter": {
+    "limiterHeader": "リミッター",
+    "limiterHelp": "Questではデフォルトで有効です。それ以外ではbetasにparticle_system_limiterを追加・削除して有効／無効にします。",
+    "limiterLabel": "パーティクルリミッター",
+    "limiterNotInFile": "未設定",
+    "limiterEnabledInFile": "ファイルで有効",
+    "limiterDisabledInFile": "ファイルで無効",
+    "limiterHintNotInFile": "betasにparticle_system_limiterはありません（保存するまでVRChat側の既定が使われます）。",
+    "limiterHintEnabledInFile": "betasにparticle_system_limiterが含まれています。",
+    "limiterHintDisabledInFile": "betasはありますがparticle_system_limiterは含まれていません。",
+    "limiterReset": "betasから削除",
+    "fieldsHeader": "各種上限",
+    "customValue": "カスタム",
+    "usingDefault": "既定",
+    "rangeHint": "範囲{min}〜{max}。ドキュメント既定値{default}。",
+    "resetKey": "既定に戻す",
+    "resetAllConfirm": "ドキュメント記載のパーティクル制限キーをconfig.jsonから削除します。他のキーは保持されます。よろしいですか？",
+    "resetDone": "既定に戻しました",
+    "keys": {
+      "psmaxparticles": "1つのパーティクルシステムが生成できるパーティクル数の上限",
+      "psmaxsystems": "アバター上のパーティクルシステム数の上限（ドキュメントの既定JSON）",
+      "psmaxemission": "1つのパーティクルシステムのEmission上限",
+      "psmaxtotalemission": "アバター上の全パーティクルシステムのEmission合計上限",
+      "psmeshparticledivider": "メッシュポリゴン数を割る係数（パーティクル許容量の計算）",
+      "psmeshparticlepolylimit": "パーティクルシステムのメッシュポリゴン数上限",
+      "pscollisionpenaltyhigh": "コリジョン品質「高」のペナルティ係数",
+      "pscollisionpenaltymed": "コリジョン品質「中」のペナルティ係数",
+      "pscollisionpenaltylow": "コリジョン品質「低」のペナルティ係数",
+      "pstrailspenalty": "Trails有効時のペナルティ係数"
     }
   },
   "userDetail": {
