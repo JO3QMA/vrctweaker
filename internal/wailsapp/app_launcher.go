@@ -132,3 +132,8 @@ func (a *App) ParseLaunchArgsForGUI(args string) launcher.LaunchArgsParsed {
 func (a *App) MergeLaunchArgsForGUI(parsed launcher.LaunchArgsParsed) string {
 	return launcher.MergeLaunchArgsForGUI(&parsed)
 }
+
+// ParseLaunchJoinInput parses a launch location id or vrchat.com / vrchat:// launch URL.
+func (a *App) ParseLaunchJoinInput(raw string) (launcher.LaunchJoinFields, error) {
+	return launcher.ParseLaunchJoinInput(raw)
+}

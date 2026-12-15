@@ -4,6 +4,7 @@ import { ElMessageBox } from "element-plus";
 import LauncherView from "../LauncherView.vue";
 import type { LaunchProfileDTO, LaunchArgsParsedDTO } from "../../wails/app";
 import { showToast } from "../../utils/showToast";
+import { defaultLaunchArgs } from "../../utils/launcherLaunchArgs";
 
 const {
   mockLaunchProfiles,
@@ -92,32 +93,9 @@ describe("LauncherView", () => {
     mockParseLaunchArgsForGUI.mockImplementation(
       async (args: string): Promise<LaunchArgsParsedDTO> => {
         const base = {
+          ...defaultLaunchArgs(),
           noVr: args.includes("-no-vr") || args.includes("--no-vr"),
-          screenWidth: 0,
-          screenHeight: 0,
-          fps: 0,
-          skipRegistry: false,
-          processPriority: -999,
-          mainThreadPriority: -999,
-          monitor: 0,
-          profile: -1,
-          enableDebugGui: false,
-          enableSDKLogLevels: false,
-          enableUdonDebugLogging: false,
-          midi: "",
-          watchWorlds: false,
-          watchAvatars: false,
-          ignoreTrackers: "",
           videoDecoding: "" as "" | "software" | "hardware",
-          disableAMDStutterWorkaround: false,
-          osc: "",
-          affinity: "",
-          enforceWorldServerChecks: false,
-          customArmRatio: 0,
-          disableShoulderTracking: false,
-          enableIkDebugLogging: false,
-          calibrationRange: 0,
-          freezeTrackingOnDisconnect: false,
         };
         return {
           ...base,
@@ -1416,37 +1394,11 @@ describe("LauncherView", () => {
     let resolveSecondParse: ((value: LaunchArgsParsedDTO) => void) | undefined;
     mockParseLaunchArgsForGUI.mockImplementation(
       async (args: string): Promise<LaunchArgsParsedDTO> => {
-        const parsed = {
-          noVr: false,
+        const parsed: LaunchArgsParsedDTO = {
+          ...defaultLaunchArgs(),
           screenMode: args.includes("-windowed")
             ? ("windowed" as const)
             : ("" as const),
-          screenWidth: 0,
-          screenHeight: 0,
-          fps: 0,
-          skipRegistry: false,
-          processPriority: -999,
-          mainThreadPriority: -999,
-          monitor: 0,
-          profile: -1,
-          enableDebugGui: false,
-          enableSDKLogLevels: false,
-          enableUdonDebugLogging: false,
-          midi: "",
-          watchWorlds: false,
-          watchAvatars: false,
-          ignoreTrackers: "",
-          videoDecoding: "" as const,
-          disableAMDStutterWorkaround: false,
-          osc: "",
-          affinity: "",
-          enforceWorldServerChecks: false,
-          customArmRatio: 0,
-          disableShoulderTracking: false,
-          enableIkDebugLogging: false,
-          calibrationRange: 0,
-          freezeTrackingOnDisconnect: false,
-          custom: "",
         };
         if (args.includes("-windowed")) {
           return new Promise<LaunchArgsParsedDTO>((resolve) => {
@@ -1466,34 +1418,8 @@ describe("LauncherView", () => {
     expect(wrapper.find('[data-testid="unsaved-banner"]').exists()).toBe(false);
 
     resolveSecondParse?.({
-      noVr: false,
+      ...defaultLaunchArgs(),
       screenMode: "windowed",
-      screenWidth: 0,
-      screenHeight: 0,
-      fps: 0,
-      skipRegistry: false,
-      processPriority: -999,
-      mainThreadPriority: -999,
-      monitor: 0,
-      profile: -1,
-      enableDebugGui: false,
-      enableSDKLogLevels: false,
-      enableUdonDebugLogging: false,
-      midi: "",
-      watchWorlds: false,
-      watchAvatars: false,
-      ignoreTrackers: "",
-      videoDecoding: "",
-      disableAMDStutterWorkaround: false,
-      osc: "",
-      affinity: "",
-      enforceWorldServerChecks: false,
-      customArmRatio: 0,
-      disableShoulderTracking: false,
-      enableIkDebugLogging: false,
-      calibrationRange: 0,
-      freezeTrackingOnDisconnect: false,
-      custom: "",
     });
     await flushPromises();
 

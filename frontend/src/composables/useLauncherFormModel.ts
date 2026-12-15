@@ -11,6 +11,12 @@ import { normalizeResolutionDimension } from "../utils/resolutionInput";
 export interface LauncherFormModel {
   name: string;
   custom: string;
+  joinWorldId: string;
+  instanceId: string;
+  instanceType: string;
+  instanceRegion: string;
+  instanceOwnerId: string;
+  groupAccessType: string;
   screenWidth: number;
   screenHeight: number;
   monitor: number;
@@ -38,6 +44,12 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
   const model = reactive<LauncherFormModel>({
     name: "",
     custom: "",
+    joinWorldId: "",
+    instanceId: "",
+    instanceType: "",
+    instanceRegion: "",
+    instanceOwnerId: "",
+    groupAccessType: "",
     screenWidth: 0,
     screenHeight: 0,
     monitor: 0,
@@ -52,6 +64,7 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
       t,
       sources.valueOptionsEnabled,
       sources.resolutionPreset.value,
+      model,
     ),
   );
 
@@ -63,6 +76,12 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
       const launchArgs = sources.launchArgs.value;
       model.name = sources.selected.value?.name ?? "";
       model.custom = launchArgs.custom ?? "";
+      model.joinWorldId = launchArgs.joinWorldId ?? "";
+      model.instanceId = launchArgs.instanceId ?? "";
+      model.instanceType = launchArgs.instanceType ?? "";
+      model.instanceRegion = launchArgs.instanceRegion ?? "";
+      model.instanceOwnerId = launchArgs.instanceOwnerId ?? "";
+      model.groupAccessType = launchArgs.groupAccessType ?? "";
       model.screenWidth = launchArgs.screenWidth;
       model.screenHeight = launchArgs.screenHeight;
       model.monitor = launchArgs.monitor;
@@ -80,6 +99,12 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
     if (!sources.selected.value) return;
     const launchArgs = sources.launchArgs.value;
     launchArgs.custom = model.custom ?? "";
+    launchArgs.joinWorldId = model.joinWorldId ?? "";
+    launchArgs.instanceId = model.instanceId ?? "";
+    launchArgs.instanceType = model.instanceType ?? "";
+    launchArgs.instanceRegion = model.instanceRegion ?? "";
+    launchArgs.instanceOwnerId = model.instanceOwnerId ?? "";
+    launchArgs.groupAccessType = model.groupAccessType ?? "";
     launchArgs.screenWidth = normalizeResolutionDimension(model.screenWidth);
     launchArgs.screenHeight = normalizeResolutionDimension(model.screenHeight);
     launchArgs.monitor = Math.max(0, Math.floor(Number(model.monitor) || 0));
@@ -109,6 +134,12 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
       const launchArgs = sources.launchArgs.value;
       sources.selected.value.name = m.name;
       launchArgs.custom = m.custom;
+      launchArgs.joinWorldId = m.joinWorldId;
+      launchArgs.instanceId = m.instanceId;
+      launchArgs.instanceType = m.instanceType;
+      launchArgs.instanceRegion = m.instanceRegion;
+      launchArgs.instanceOwnerId = m.instanceOwnerId;
+      launchArgs.groupAccessType = m.groupAccessType;
       launchArgs.screenWidth = m.screenWidth;
       launchArgs.screenHeight = m.screenHeight;
       launchArgs.monitor = m.monitor;

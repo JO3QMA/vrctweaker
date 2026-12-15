@@ -175,8 +175,87 @@ export function optionalLaunchArgLineRule(t: FormRuleTranslator): FormItemRule {
 
 const VRC_USER_ID_PATTERN =
   /^usr_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+const VRC_WORLD_ID_PATTERN =
+  /^wrld_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+const VRC_GROUP_ID_PATTERN =
+  /^grp_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+const VRC_INSTANCE_SHORT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 /** VRChat user id for local moderation keys (usr_ + UUID). */
+export function optionalVrcWorldIdRule(t: FormRuleTranslator): FormItemRule {
+  return {
+    validator: (_rule, value, callback) => {
+      const s = typeof value === "string" ? value.trim() : "";
+      if (!s) {
+        callback();
+        return;
+      }
+      if (!VRC_WORLD_ID_PATTERN.test(s)) {
+        callback(new Error(t("formValidation.vrcWorldIdInvalid")));
+        return;
+      }
+      callback();
+    },
+    trigger: ["blur", "change"],
+  };
+}
+
+export function optionalVrcInstanceShortRule(
+  t: FormRuleTranslator,
+): FormItemRule {
+  return {
+    validator: (_rule, value, callback) => {
+      const s = typeof value === "string" ? value.trim() : "";
+      if (!s) {
+        callback();
+        return;
+      }
+      if (!VRC_INSTANCE_SHORT_PATTERN.test(s)) {
+        callback(new Error(t("formValidation.vrcInstanceIdInvalid")));
+        return;
+      }
+      callback();
+    },
+    trigger: ["blur", "change"],
+  };
+}
+
+export function joinWorldOwnerIdRule(
+  t: FormRuleTranslator,
+  getType: () => string,
+  getJoinWorldId: () => string,
+): FormItemRule {
+  return {
+    validator: (_rule, value, callback) => {
+      if (!getJoinWorldId().trim()) {
+        callback();
+        return;
+      }
+      const type = getType().trim() || "public";
+      if (type === "public") {
+        callback();
+        return;
+      }
+      const s = typeof value === "string" ? value.trim() : "";
+      if (!s) {
+        callback(new Error(t("formValidation.required")));
+        return;
+      }
+      if (type === "group") {
+        if (!VRC_GROUP_ID_PATTERN.test(s)) {
+          callback(new Error(t("formValidation.vrcGroupIdInvalid")));
+          return;
+        }
+      } else if (!VRC_USER_ID_PATTERN.test(s)) {
+        callback(new Error(t("formValidation.vrcUserIdInvalid")));
+        return;
+      }
+      callback();
+    },
+    trigger: ["blur", "change"],
+  };
+}
+
 export function moderationVrcUserIdRule(t: FormRuleTranslator): FormItemRule {
   return {
     validator: (_rule, value, callback) => {

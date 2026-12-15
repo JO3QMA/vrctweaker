@@ -1,4 +1,5 @@
 import { type LaunchArgsParsedDTO, PRIORITY_OMIT } from "../wails/app";
+import { sanitizeJoinWorldFields } from "./launcherJoinWorld";
 import {
   IK_CALIBRATION_RANGE_DEFAULT,
   IK_CUSTOM_ARM_RATIO_DEFAULT,
@@ -36,6 +37,12 @@ export function defaultLaunchArgs(): LaunchArgsParsedDTO {
     calibrationRange: 0,
     freezeTrackingOnDisconnect: false,
     custom: "",
+    joinWorldId: "",
+    instanceId: "",
+    instanceType: "",
+    instanceRegion: "",
+    instanceOwnerId: "",
+    groupAccessType: "",
   };
 }
 
@@ -96,5 +103,5 @@ export function sanitizeLaunchArgs(
   if (!valueOptionsEnabled.ignoreTrackers) base.ignoreTrackers = "";
   if (!valueOptionsEnabled.osc) base.osc = "";
   if (!valueOptionsEnabled.affinity) base.affinity = "";
-  return base;
+  return sanitizeJoinWorldFields(base);
 }

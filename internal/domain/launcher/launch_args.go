@@ -58,6 +58,13 @@ type LaunchArgsParsed struct {
 	CalibrationRange           float64 `json:"calibrationRange"`           // --calibration-range=N, 0=omit
 	FreezeTrackingOnDisconnect bool    `json:"freezeTrackingOnDisconnect"` // --freeze-tracking-on-disconnect
 	Custom                     string  `json:"custom"`                     // remaining args as-is
+	// 起動時ワールド（vrchat://launch?id=...）
+	JoinWorldID     string `json:"joinWorldId"`     // wrld_* world id
+	InstanceID      string `json:"instanceId"`      // instance short name (numeric or alphanumeric)
+	InstanceType    string `json:"instanceType"`    // public|friendsPlus|friends|invitePlus|invite|group
+	InstanceRegion  string `json:"instanceRegion"`  // jp|use|usw|eu or empty for auto
+	InstanceOwnerID string `json:"instanceOwnerId"` // usr_* or grp_* when required
+	GroupAccessType string `json:"groupAccessType"` // members|public|plus when InstanceType is group
 }
 
 var (
@@ -220,6 +227,8 @@ func ParseLaunchArgsForGUI(args string) *LaunchArgsParsed {
 			}
 		case tok == freezeTrackingOnDisconnect:
 			p.FreezeTrackingOnDisconnect = true
+		case tryParseLaunchURLToken(tok, p):
+			// extracted to join-world fields
 		default:
 			customParts = append(customParts, tok)
 		}
@@ -436,6 +445,11 @@ func MergeLaunchArgsForGUI(p *LaunchArgsParsed) string {
 	}
 	if p.Custom != "" {
 		parts = append(parts, strings.TrimSpace(p.Custom))
+	}
+	if joinID, err := BuildLaunchJoinID(p); err == nil && joinID != "" {
+		if arg := buildLaunchURLArgFromID(joinID); arg != "" {
+			parts = append(parts, arg)
+		}
 	}
 	return strings.TrimSpace(strings.Join(parts, " "))
 }

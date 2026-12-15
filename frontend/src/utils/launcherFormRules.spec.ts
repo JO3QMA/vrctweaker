@@ -42,7 +42,12 @@ describe("launcherFormRules", () => {
       defaultValueOptionsEnabled(),
       "custom",
     );
-    expect(Object.keys(rules).sort()).toEqual(["custom", "name"]);
+    expect(Object.keys(rules).sort()).toEqual([
+      "custom",
+      "instanceId",
+      "joinWorldId",
+      "name",
+    ]);
   });
 
   it("adds resolution rules only when enabled with the manual preset", () => {
@@ -64,6 +69,8 @@ describe("launcherFormRules", () => {
       "custom",
       "fps",
       "ignoreTrackers",
+      "instanceId",
+      "joinWorldId",
       "midi",
       "monitor",
       "name",
