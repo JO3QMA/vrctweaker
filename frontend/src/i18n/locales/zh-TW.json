@@ -100,7 +100,8 @@
     "numericRangeHint": "{min}–{max}",
     "launchArgInvalid": "啟動引數必須為不含換行的單行。",
     "scheduleWeekdaysRequired": "請至少選擇一個曜日。",
-    "vrcUserIdInvalid": "請輸入有效的VRChat使用者ID（以usr_開頭）。"
+    "vrcUserIdInvalid": "請輸入有效的VRChat使用者ID（以usr_開頭）。",
+    "maxLength": "請輸入不超過{max}個字元。"
   },
   "chart": {
     "hour": "小時",
@@ -453,7 +454,22 @@
     "loginRequired": "檢視個人資料需要先登入。",
     "openSettings": "前往設定登入",
     "loadFailed": "無法載入個人資料。",
-    "refresh": "重新取得個人資料"
+    "refresh": "重新取得個人資料",
+    "edit": {
+      "open": "編輯個人資料",
+      "save": "儲存個人資料",
+      "saveSuccess": "個人資料已儲存。",
+      "saveFailed": "無法儲存個人資料。",
+      "pronouns": "代名詞",
+      "bio": "自我介紹",
+      "bioLinks": "連結",
+      "bioLinkPlaceholder": "https://",
+      "addBioLink": "新增連結",
+      "removeBioLink": "移除",
+      "bioLinkInvalid": "請輸入有效的http或https網址。",
+      "statusOnDashboard": "狀態與狀態訊息請在儀表板中編輯。",
+      "openDashboard": "開啟儀表板"
+    }
   },
   "automation": {
     "title": "自動化",
@@ -864,6 +880,7 @@
   "userDetail": {
     "favorite": "最愛",
     "copyDisplayName": "複製顯示名稱",
+    "pronouns": "代名詞",
     "tabDetail": "詳細",
     "tabEncounters": "相遇紀錄",
     "tabAvatars": "Avatar",

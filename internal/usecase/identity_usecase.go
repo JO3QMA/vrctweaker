@@ -151,10 +151,33 @@ func (uc *IdentityUseCase) fetchAndUpsertCurrentUser(ctx context.Context, sessio
 		return nil, err
 	}
 	cache := currentUserProfileToSelfCache(u, sessionFingerprint, time.Now())
+	if id := strings.TrimSpace(u.ID); id != "" {
+		if mergeErr := uc.mergeSelfProfileFromPublicAPI(ctx, id, cache); mergeErr != nil {
+			log.Printf("identity: merge self public profile: %v", mergeErr)
+		}
+	}
 	if err := uc.userCacheRepo.UpsertSelf(ctx, cache); err != nil {
 		return nil, fmt.Errorf("cache current user: %w", err)
 	}
 	return u, nil
+}
+
+func (uc *IdentityUseCase) mergeSelfProfileFromPublicAPI(ctx context.Context, userID string, cache *identity.UserCache) error {
+	prof, err := uc.apiClient.GetPublicProfile(ctx, userID, true)
+	if err != nil {
+		return err
+	}
+	if prof == nil {
+		return nil
+	}
+	identity.MergePublicProfileIntoSelfCache(cache, identity.PublicProfileSnapshot{
+		Bio:               prof.Bio,
+		BioLinksJSON:      identity.BioLinksJSONFromSlice(prof.BioLinks),
+		Pronouns:          prof.Pronouns,
+		Status:            prof.Status,
+		StatusDescription: prof.StatusDescription,
+	})
+	return nil
 }
 
 func (uc *IdentityUseCase) friendsSyncStale(ctx context.Context) (bool, error) {
@@ -673,6 +696,7 @@ func userCacheFromFriend(f vrchatapi.Friend, isFavorite bool, now time.Time) *id
 		ProfilePicOverrideThumbnail: f.ProfilePicOverrideThumbnail,
 		Bio:                         f.Bio,
 		BioLinksJSON:                jsonStringSlice(f.BioLinks),
+		Pronouns:                    f.Pronouns,
 		CurrentAvatarID:             strings.TrimSpace(f.CurrentAvatar),
 		CurrentAvatarImageURL:       f.CurrentAvatarImageURL,
 		CurrentAvatarTagsJSON:       jsonStringSlice(f.CurrentAvatarTags),

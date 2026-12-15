@@ -1,6 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { getMockWailsInitScript } from "./fixtures/mock-wails";
 import { E2E_SELF_DISPLAY_NAME, E2E_SELF_USER_ID } from "./fixtures/seed-data";
+import {
+  disablePageMotionEarly,
+  waitForRouteFadeComplete,
+} from "./fixtures/route-transition-stable";
+import { MAIN_SCROLL_LAYOUT_VIEWPORT_WIDTHS } from "./fixtures/main-scroll-layout";
 
 test.describe("Self profile (not logged in)", () => {
   test.beforeEach(async ({ page }) => {
@@ -77,6 +82,44 @@ test.describe("Self profile (logged in)", () => {
       E2E_SELF_DISPLAY_NAME,
     );
   });
+
+  for (const width of MAIN_SCROLL_LAYOUT_VIEWPORT_WIDTHS) {
+    test(`screenshot view state at ${width}px`, async ({ page }) => {
+      await disablePageMotionEarly(page);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/#/me");
+      await expect(page.getByText("読み込み中")).toBeHidden({
+        timeout: 15_000,
+      });
+      await waitForRouteFadeComplete(page, ".self-profile-view");
+      await page.locator(".route-scroll-root").evaluate((el) => {
+        el.scrollTop = 0;
+      });
+      await page.screenshot({
+        path: `/opt/cursor/artifacts/self-profile-view-${width}.png`,
+        fullPage: true,
+      });
+    });
+
+    test(`screenshot edit state at ${width}px`, async ({ page }) => {
+      await disablePageMotionEarly(page);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/#/me");
+      await expect(page.getByText("読み込み中")).toBeHidden({
+        timeout: 15_000,
+      });
+      await waitForRouteFadeComplete(page, ".self-profile-view");
+      await page.getByTestId("self-profile-edit").click();
+      await expect(page.getByTestId("self-profile-edit-form")).toBeVisible();
+      await page.locator(".route-scroll-root").evaluate((el) => {
+        el.scrollTop = 0;
+      });
+      await page.screenshot({
+        path: `/opt/cursor/artifacts/self-profile-edit-${width}.png`,
+        fullPage: true,
+      });
+    });
+  }
 
   test("user-profile redirects to /me for self vrcUserId", async ({ page }) => {
     const qs = new URLSearchParams({

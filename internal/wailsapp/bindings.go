@@ -309,6 +309,7 @@ type UserCacheDTO struct {
 	ProfilePicOverrideThumbnail string `json:"profilePicOverrideThumbnail,omitempty"`
 	Bio                         string `json:"bio,omitempty"`
 	BioLinksJSON                string `json:"bioLinksJson,omitempty"`
+	Pronouns                    string `json:"pronouns,omitempty"`
 	CurrentAvatarID             string `json:"currentAvatarId,omitempty"`
 	CurrentAvatarImageURL       string `json:"currentAvatarImageUrl,omitempty"`
 	CurrentAvatarTagsJSON       string `json:"currentAvatarTagsJson,omitempty"`
@@ -350,6 +351,7 @@ func toUserCacheDTO(f *identity.UserCache) UserCacheDTO {
 		ProfilePicOverrideThumbnail: f.ProfilePicOverrideThumbnail,
 		Bio:                         f.Bio,
 		BioLinksJSON:                f.BioLinksJSON,
+		Pronouns:                    f.Pronouns,
 		CurrentAvatarID:             f.CurrentAvatarID,
 		CurrentAvatarImageURL:       f.CurrentAvatarImageURL,
 		CurrentAvatarTagsJSON:       f.CurrentAvatarTagsJSON,

@@ -53,6 +53,7 @@ export type UserEncounterPageDTO = WailsDTO<wailsapp.UserEncounterPageDTO>;
 export type FriendAvatarUsageDTO = WailsDTO<wailsapp.FriendAvatarUsageDTO>;
 export type VideoPlaybackDTO = WailsDTO<wailsapp.VideoPlaybackDTO>;
 export type UserCacheDTO = WailsDTO<wailsapp.UserCacheDTO>;
+export type SelfProfileUpdateDTO = WailsDTO<wailsapp.SelfProfileUpdateDTO>;
 export type UserProfileNavigationDTO =
   WailsDTO<wailsapp.UserProfileNavigationDTO>;
 export type WorldVisitDTO = WailsDTO<wailsapp.WorldVisitDTO>;
@@ -867,6 +868,10 @@ export const App = {
     ),
   getSelfProfile: bindGo(
     (a, forceRefresh?: boolean) => a.GetSelfProfile(forceRefresh ?? false),
+    EMPTY_USER_CACHE,
+  ),
+  updateSelfProfile: bindGo(
+    (a, req: SelfProfileUpdateDTO) => a.UpdateSelfProfile(req),
     EMPTY_USER_CACHE,
   ),
   setFavorite: bindGo(

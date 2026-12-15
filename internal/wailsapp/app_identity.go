@@ -2,6 +2,8 @@ package wailsapp
 
 import (
 	"errors"
+
+	"vrchat-tweaker/internal/usecase"
 )
 
 // Login authenticates with VRChat. On success the returned PlaintextToken must be
@@ -172,6 +174,29 @@ func (a *App) GetSelfProfile(forceRefresh bool) (UserCacheDTO, error) {
 		return UserCacheDTO{}, err
 	}
 	u, err := a.identity.GetSelfProfile(a.ctx, forceRefresh)
+	if err != nil {
+		return UserCacheDTO{}, err
+	}
+	return toUserCacheDTO(u), nil
+}
+
+// SelfProfileUpdateDTO is the Wails payload for editing the logged-in user's profile fields.
+type SelfProfileUpdateDTO struct {
+	Bio      string   `json:"bio"`
+	BioLinks []string `json:"bioLinks"`
+	Pronouns string   `json:"pronouns"`
+}
+
+// UpdateSelfProfile updates bio, bio links, and pronouns via the VRChat API and returns the refreshed cache row.
+func (a *App) UpdateSelfProfile(req SelfProfileUpdateDTO) (UserCacheDTO, error) {
+	if err := a.requireReady(); err != nil {
+		return UserCacheDTO{}, err
+	}
+	u, err := a.identity.UpdateSelfEditableProfile(a.ctx, usecase.SelfProfileUpdate{
+		Bio:      req.Bio,
+		BioLinks: req.BioLinks,
+		Pronouns: req.Pronouns,
+	})
 	if err != nil {
 		return UserCacheDTO{}, err
 	}

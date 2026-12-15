@@ -83,17 +83,42 @@
             selected.statusDescription
           }}</span>
         </div>
-        <p v-if="selected.bio" class="profile-bio multiline">
-          {{ selected.bio }}
-        </p>
-        <ul
-          v-if="jsonStringArray(selected.bioLinksJson).length"
-          class="profile-bio-links"
-        >
-          <li v-for="(u, i) in jsonStringArray(selected.bioLinksJson)" :key="i">
-            <SafeExternalUrlLink :url="u" :test-id="`profile-bio-link-${i}`" />
-          </li>
-        </ul>
+        <SelfProfileEditForm
+          v-if="variant === 'self' && selfEditing"
+          :initial="selected"
+          :saving="selfSaveLoading"
+          @cancel="emit('cancelEdit')"
+          @save="(payload) => emit('saveEdit', payload)"
+        />
+        <template v-else>
+          <p
+            v-if="selected.pronouns"
+            class="profile-pronouns text-body-sm"
+            data-testid="profile-pronouns"
+          >
+            <span class="profile-pronouns-label">{{
+              t("userDetail.pronouns")
+            }}</span>
+            {{ selected.pronouns }}
+          </p>
+          <p v-if="selected.bio" class="profile-bio multiline">
+            {{ selected.bio }}
+          </p>
+          <ul
+            v-if="jsonStringArray(selected.bioLinksJson).length"
+            class="profile-bio-links"
+          >
+            <li
+              v-for="(u, i) in jsonStringArray(selected.bioLinksJson)"
+              :key="i"
+            >
+              <SafeExternalUrlLink
+                :url="u"
+                :test-id="`profile-bio-link-${i}`"
+              />
+            </li>
+          </ul>
+        </template>
       </div>
 
       <div class="profile-details-wrap">
@@ -105,15 +130,30 @@
           <el-tab-pane :label="t('userDetail.tabDetail')" name="detail">
             <div v-if="variant === 'self'" class="self-profile-actions">
               <VtButton
+                v-if="!selfEditing"
+                variant="secondary"
+                data-testid="self-profile-edit"
+                @click="emit('startEdit')"
+              >
+                {{ t("selfProfile.edit.open") }}
+              </VtButton>
+              <VtButton
                 variant="primary"
                 data-testid="self-profile-refresh"
                 :loading="refreshLoading"
+                :disabled="selfEditing"
                 @click="emit('refresh')"
               >
                 {{ t("selfProfile.refresh") }}
               </VtButton>
             </div>
             <el-descriptions :column="1" border size="small">
+              <el-descriptions-item
+                v-if="selected.pronouns"
+                :label="t('userDetail.pronouns')"
+              >
+                {{ selected.pronouns }}
+              </el-descriptions-item>
               <el-descriptions-item
                 v-if="selected.state"
                 :label="t('userDetail.state')"
@@ -278,6 +318,7 @@ import VrcUserTagChip from "./VrcUserTagChip.vue";
 import VtButton from "./VtButton.vue";
 import VtIcon from "./VtIcon.vue";
 import SafeExternalUrlLink from "./SafeExternalUrlLink.vue";
+import SelfProfileEditForm from "./SelfProfileEditForm.vue";
 import type { UserCacheDTO } from "../wails/app";
 import {
   copyDisplayName,
@@ -295,10 +336,14 @@ const props = withDefaults(
     selected: UserCacheDTO | null;
     variant?: "default" | "self";
     refreshLoading?: boolean;
+    selfEditing?: boolean;
+    selfSaveLoading?: boolean;
   }>(),
   {
     variant: "default",
     refreshLoading: false,
+    selfEditing: false,
+    selfSaveLoading: false,
   },
 );
 
@@ -332,6 +377,9 @@ function attachCardBodyScroll() {
 const emit = defineEmits<{
   favoriteChange: [user: UserCacheDTO, isFavorite: boolean];
   refresh: [];
+  startEdit: [];
+  cancelEdit: [];
+  saveEdit: [payload: { bio: string; bioLinks: string[]; pronouns: string }];
 }>();
 
 const bannerSrc = computed(() =>
@@ -603,6 +651,16 @@ onUnmounted(() => {
 .profile-status-desc {
   font-size: var(--font-size-14);
   color: var(--color-text-secondary);
+}
+
+.profile-pronouns {
+  margin: var(--space-action-group) 0 0;
+  color: var(--color-text-primary);
+}
+
+.profile-pronouns-label {
+  color: var(--color-text-secondary);
+  margin-right: var(--space-inline-tight);
 }
 
 .profile-bio {

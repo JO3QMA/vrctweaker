@@ -421,6 +421,8 @@ export const SEED_SELF_PROFILE: SeedFriend & {
   lastUpdated: "2025-06-01T09:00:00Z",
   statusDescription: "E2E 自己プロフィール",
   bio: "E2E ログイン中ユーザーです。",
+  pronouns: "they/them",
+  bioLinksJson: JSON.stringify(["https://example.com/e2e-self"]),
 };
 
 export const SEED_AUTOMATION_ITEMS: SeedAutomationItem[] = [

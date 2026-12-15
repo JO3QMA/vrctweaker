@@ -100,7 +100,8 @@
     "numericRangeHint": "{min}〜{max}",
     "launchArgInvalid": "起動引数は改行を含めない1行で入力してください。",
     "scheduleWeekdaysRequired": "曜日を1つ以上選択してください。",
-    "vrcUserIdInvalid": "有効なVRChatユーザーID（usr_で始まる形式）を入力してください。"
+    "vrcUserIdInvalid": "有効なVRChatユーザーID（usr_で始まる形式）を入力してください。",
+    "maxLength": "{max}文字以内で入力してください。"
   },
   "chart": {
     "hour": "時間",
@@ -453,7 +454,22 @@
     "loginRequired": "プロフィールを表示するにはログインが必要です。",
     "openSettings": "設定画面でログイン",
     "loadFailed": "プロフィールを取得できませんでした。",
-    "refresh": "プロフィール再取得"
+    "refresh": "プロフィール再取得",
+    "edit": {
+      "open": "プロフィールを編集",
+      "save": "プロフィールを保存",
+      "saveSuccess": "プロフィールを保存しました。",
+      "saveFailed": "プロフィールを保存できませんでした。",
+      "pronouns": "代名詞",
+      "bio": "自己紹介",
+      "bioLinks": "リンク",
+      "bioLinkPlaceholder": "https://",
+      "addBioLink": "リンクを追加",
+      "removeBioLink": "削除",
+      "bioLinkInvalid": "有効なhttpまたはhttpsのURLを入力してください。",
+      "statusOnDashboard": "ステータスとステータスメッセージはダッシュボードで編集します。",
+      "openDashboard": "ダッシュボードを開く"
+    }
   },
   "automation": {
     "title": "オートメーション",
@@ -864,6 +880,7 @@
   "userDetail": {
     "favorite": "お気に入り",
     "copyDisplayName": "表示名をコピー",
+    "pronouns": "代名詞",
     "tabDetail": "詳細",
     "tabEncounters": "遭遇履歴",
     "tabAvatars": "アバター",

@@ -125,7 +125,10 @@ func applySchema(db *sql.DB, onPhase func(string)) error {
 }
 
 func ensureUsersCacheColumns(db *sql.DB) error {
-	return addColumnIfMissing(db, "users_cache", "current_avatar_id", "TEXT")
+	if err := addColumnIfMissing(db, "users_cache", "current_avatar_id", "TEXT"); err != nil {
+		return err
+	}
+	return addColumnIfMissing(db, "users_cache", "pronouns", "TEXT")
 }
 
 func ensureWorldInfoColumns(db *sql.DB) error {

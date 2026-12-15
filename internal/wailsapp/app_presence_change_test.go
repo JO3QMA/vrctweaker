@@ -112,6 +112,15 @@ func (m *mockAPIClientPresence) SetUserStatusAndDescription(_ context.Context, _
 	m.lastBothDesc = description
 	return nil
 }
+func (m *mockAPIClientPresence) GetPublicProfile(context.Context, string, bool) (*vrchatapi.PublicProfile, error) {
+	return nil, nil
+}
+func (m *mockAPIClientPresence) UpdateProfile(context.Context, string, string, []string) error {
+	return nil
+}
+func (m *mockAPIClientPresence) UpdateUserPronouns(context.Context, string, string) error {
+	return nil
+}
 
 type mockUserCacheRepoPresence struct {
 	getSelfRow *identity.UserCache

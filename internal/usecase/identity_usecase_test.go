@@ -199,6 +199,15 @@ type mockAPIClient struct {
 	setBothCalls        int
 	lastBothStatus      vrchatapi.UserStatus
 	lastBothDescription string
+	getPublicProfile    *vrchatapi.PublicProfile
+	getPublicProfileErr error
+	updateProfileCalls  int
+	lastUpdateBio       string
+	lastUpdateBioLinks  []string
+	updateProfileErr    error
+	updatePronounsCalls int
+	lastUpdatePronouns  string
+	updatePronounsErr   error
 }
 
 func (m *mockAPIClient) Login(_ context.Context, _, _, _ string) (string, error) {
@@ -265,6 +274,26 @@ func (m *mockAPIClient) SetUserStatusAndDescription(_ context.Context, _ string,
 	m.lastBothStatus = status
 	m.lastBothDescription = description
 	return m.setBothErr
+}
+
+func (m *mockAPIClient) GetPublicProfile(_ context.Context, _ string, _ bool) (*vrchatapi.PublicProfile, error) {
+	if m.getPublicProfileErr != nil {
+		return nil, m.getPublicProfileErr
+	}
+	return m.getPublicProfile, nil
+}
+
+func (m *mockAPIClient) UpdateProfile(_ context.Context, _ string, bio string, bioLinks []string) error {
+	m.updateProfileCalls++
+	m.lastUpdateBio = bio
+	m.lastUpdateBioLinks = append([]string(nil), bioLinks...)
+	return m.updateProfileErr
+}
+
+func (m *mockAPIClient) UpdateUserPronouns(_ context.Context, _ string, pronouns string) error {
+	m.updatePronounsCalls++
+	m.lastUpdatePronouns = pronouns
+	return m.updatePronounsErr
 }
 
 func TestIdentityUseCase_IsLoggedIn(t *testing.T) {
