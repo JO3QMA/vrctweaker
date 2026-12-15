@@ -825,6 +825,40 @@
       "errPermissionCache": "没有读取磁盘信息的权限：{path}。请检查文件夹权限或更改{fieldLabel}。",
       "errResolve": "无法解析路径。",
       "errGeneric": "获取磁盘使用量失败。"
+    },
+    "particleHeader": "头像粒子限制",
+    "particleRestartNotice": "VRChat在启动时读取config.json。保存后请重启VRChat才会生效。",
+    "particleResetAll": "将所有粒子设置恢复为默认"
+  },
+  "particleLimiter": {
+    "limiterHeader": "限制器",
+    "limiterHelp": "仅 Quest 默认启用。其他平台请在 betas 添加或移除 particle_system_limiter。",
+    "limiterLabel": "粒子限制器",
+    "limiterNotInFile": "文件未设置",
+    "limiterEnabledInFile": "文件中已启用",
+    "limiterDisabledInFile": "文件中已禁用",
+    "limiterHintNotInFile": "betas 未列出 particle_system_limiter（保存前由 VRChat 自行决定）。",
+    "limiterHintEnabledInFile": "betas 包含 particle_system_limiter。",
+    "limiterHintDisabledInFile": "betas 存在但不包含 particle_system_limiter。",
+    "limiterReset": "从 betas 移除",
+    "fieldsHeader": "限制值",
+    "customValue": "自定义",
+    "usingDefault": "默认",
+    "rangeHint": "范围 {min}–{max}。文档默认值 {default}。",
+    "resetKey": "重置为默认",
+    "resetAllConfirm": "将从 config.json 移除文档记载的粒子限制键，其他键会保留。是否继续？",
+    "resetDone": "已重置为默认",
+    "keys": {
+      "psmaxparticles": "单个粒子系统可生成的最大粒子数",
+      "psmaxsystems": "头像上粒子系统数量上限（文档默认 JSON）",
+      "psmaxemission": "单个粒子系统 Emission 上限",
+      "psmaxtotalemission": "头像上全部粒子系统 Emission 总上限",
+      "psmeshparticledivider": "网格面数除以该值以计算粒子配额",
+      "psmeshparticlepolylimit": "粒子系统网格面数上限",
+      "pscollisionpenaltyhigh": "碰撞惩罚（高品质）",
+      "pscollisionpenaltymed": "碰撞惩罚（中品质）",
+      "pscollisionpenaltylow": "碰撞惩罚（低品质）",
+      "pstrailspenalty": "Trails 惩罚"
     }
   },
   "userDetail": {

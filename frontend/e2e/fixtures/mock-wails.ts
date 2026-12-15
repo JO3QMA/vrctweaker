@@ -29,6 +29,7 @@ import {
   SEED_WORLD_DETAILS,
   seedUserProfileNavigation,
 } from "./seed-data";
+import { PARTICLE_LIMITER_MOCK_SETTINGS } from "./particle-limiter-mock";
 
 export interface MockWailsOptions {
   /** true のとき遭遇ログを55件に増やす（ページネーション E2E / スクショ用） */
@@ -84,7 +85,13 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
   const worldDetailsJson = JSON.stringify(SEED_WORLD_DETAILS);
   const automationItemsJson = JSON.stringify(SEED_AUTOMATION_ITEMS);
   const automationRunLogJson = JSON.stringify(SEED_AUTOMATION_RUN_LOG);
-  const vrchatConfigJson = JSON.stringify(SEED_VRCHAT_CONFIG);
+  const vrchatConfigJson = JSON.stringify({
+    ...SEED_VRCHAT_CONFIG,
+    particleLimiter: PARTICLE_LIMITER_MOCK_SETTINGS,
+  });
+  const particleLimiterSettingsJson = JSON.stringify(
+    PARTICLE_LIMITER_MOCK_SETTINGS,
+  );
   const e2eTestUserIdJson = JSON.stringify(E2E_TEST_USER_ID);
   const e2eSelfUserIdJson = JSON.stringify(E2E_SELF_USER_ID);
   const selfProfileJson = JSON.stringify(SEED_SELF_PROFILE);
@@ -209,6 +216,7 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
       const automationItems = ${automationItemsJson};
       const automationRunLog = ${automationRunLogJson};
       const vrchatConfig = ${vrchatConfigJson};
+      const particleLimiterSettings = ${particleLimiterSettingsJson};
       const e2eTestUserId = ${e2eTestUserIdJson};
       const e2eSelfUserId = ${e2eSelfUserIdJson};
       const selfProfileSeed = ${selfProfileJson};
@@ -817,6 +825,12 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         GetVRChatConfig: () => Promise.resolve(vrchatConfig),
         SaveVRChatConfig: () => Promise.resolve(),
         DeleteVRChatConfig: () => Promise.resolve(),
+        GetParticleLimiterSettings: () =>
+          Promise.resolve(particleLimiterSettings),
+        SaveParticleLimiterSettings: () => Promise.resolve(),
+        ResetParticleLimiterKeys: () => Promise.resolve(),
+        ResetAllParticleLimiterSettings: () => Promise.resolve(),
+        CreateVRChatConfigForParticleLimiter: () => Promise.resolve(),
         GetVRChatConfigDiskUsage: (kind) => {
           const base = {
             resolvedPath: 'C:\\\\VRChat\\\\Cache',

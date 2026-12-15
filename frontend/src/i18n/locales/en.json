@@ -825,6 +825,40 @@
       "errPermissionCache": "Permission denied reading disk information: {path}. Check folder permissions or change the {fieldLabel}.",
       "errResolve": "Could not resolve path.",
       "errGeneric": "Failed to load disk usage."
+    },
+    "particleHeader": "Avatar particle limits",
+    "particleRestartNotice": "VRChat reads config.json at startup. Restart VRChat after saving for changes to apply.",
+    "particleResetAll": "Reset all particle settings to default"
+  },
+  "particleLimiter": {
+    "limiterHeader": "Limiter",
+    "limiterHelp": "VRChat enables the limiter by default on Quest only. On other platforms, add or remove the particle_system_limiter string in betas to enable or disable it.",
+    "limiterLabel": "Particle limiter",
+    "limiterNotInFile": "Not in file",
+    "limiterEnabledInFile": "Enabled in file",
+    "limiterDisabledInFile": "Disabled in file",
+    "limiterHintNotInFile": "betas does not list particle_system_limiter (VRChat applies its own default until you save).",
+    "limiterHintEnabledInFile": "betas includes particle_system_limiter.",
+    "limiterHintDisabledInFile": "betas is set but does not include particle_system_limiter.",
+    "limiterReset": "Remove from betas",
+    "fieldsHeader": "Limits",
+    "customValue": "Custom",
+    "usingDefault": "Default",
+    "rangeHint": "Range {min}–{max}. Documented default: {default}.",
+    "resetKey": "Reset to default",
+    "resetAllConfirm": "Remove all documented particle limiter keys from config.json. Other keys are kept. Continue?",
+    "resetDone": "Reset to default",
+    "keys": {
+      "psmaxparticles": "Max particles a single particle system can spawn",
+      "psmaxsystems": "Max particle systems on an avatar (default JSON on docs page)",
+      "psmaxemission": "Max emission allowed for one particle system",
+      "psmaxtotalemission": "Max total emission across particle systems on an avatar",
+      "psmeshparticledivider": "Divider applied to mesh poly count for particle allowance",
+      "psmeshparticlepolylimit": "Max mesh poly count on a particle system",
+      "pscollisionpenaltyhigh": "Collision penalty (high quality)",
+      "pscollisionpenaltymed": "Collision penalty (medium quality)",
+      "pscollisionpenaltylow": "Collision penalty (low quality)",
+      "pstrailspenalty": "Trails penalty"
     }
   },
   "userDetail": {

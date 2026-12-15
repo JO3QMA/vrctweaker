@@ -826,6 +826,40 @@
       "errPermissionCache": "디스크 정보를 읽을 권한이 없습니다: {path}. 권한을 확인하거나 {fieldLabel}을(를) 변경하세요.",
       "errResolve": "경로를 확인할 수 없습니다.",
       "errGeneric": "디스크 사용량을 가져오지 못했습니다."
+    },
+    "particleHeader": "아바타 파티클 제한",
+    "particleRestartNotice": "VRChat은 시작 시 config.json을 읽습니다. 저장 후 VRChat을 다시 시작해야 적용됩니다.",
+    "particleResetAll": "파티클 설정을 모두 기본값으로"
+  },
+  "particleLimiter": {
+    "limiterHeader": "리미터",
+    "limiterHelp": "Quest에서는 기본으로 켜집니다. 그 외에는 betas에 particle_system_limiter를 추가/제거해 켜고 끕니다.",
+    "limiterLabel": "파티클 리미터",
+    "limiterNotInFile": "파일에 없음",
+    "limiterEnabledInFile": "파일에서 켜짐",
+    "limiterDisabledInFile": "파일에서 꺼짐",
+    "limiterHintNotInFile": "betas에 particle_system_limiter가 없습니다(저장 전까지 VRChat 기본값).",
+    "limiterHintEnabledInFile": "betas에 particle_system_limiter가 있습니다.",
+    "limiterHintDisabledInFile": "betas는 있으나 particle_system_limiter는 없습니다.",
+    "limiterReset": "betas에서 제거",
+    "fieldsHeader": "제한값",
+    "customValue": "사용자 지정",
+    "usingDefault": "기본값",
+    "rangeHint": "범위 {min}–{max}. 문서 기본값 {default}.",
+    "resetKey": "기본값으로 초기화",
+    "resetAllConfirm": "문서에 있는 파티클 제한 키를 config.json에서 제거합니다. 다른 키는 유지됩니다. 계속할까요?",
+    "resetDone": "기본값으로 초기화했습니다",
+    "keys": {
+      "psmaxparticles": "단일 파티클 시스템의 최대 파티클 수",
+      "psmaxsystems": "아바타의 파티클 시스템 수 상한(문서 기본 JSON)",
+      "psmaxemission": "단일 파티클 시스템 Emission 상한",
+      "psmaxtotalemission": "아바타 전체 Emission 상한",
+      "psmeshparticledivider": "메시 폴리곤 수 나눗셈 계수",
+      "psmeshparticlepolylimit": "파티클 메시 폴리곤 상한",
+      "pscollisionpenaltyhigh": "충돌 패널티(높음)",
+      "pscollisionpenaltymed": "충돌 패널티(중간)",
+      "pscollisionpenaltylow": "충돌 패널티(낮음)",
+      "pstrailspenalty": "Trails 패널티"
     }
   },
   "userDetail": {

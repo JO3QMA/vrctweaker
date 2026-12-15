@@ -212,6 +212,7 @@ func (a *App) wireUseCases(ctx context.Context, db *sql.DB, dataDir string) erro
 	configPath := paths.VRChatConfigPathOrFallback()
 	configRepo := filesystem.NewVRChatConfigFileRepository(configPath)
 	a.vrchatConfigRepo = configRepo
+	a.particleLimiter = usecase.NewVRChatParticleLimiterUseCase(configRepo)
 	a.assetCache = usecase.NewVRChatAssetCacheUseCase(
 		func() (*vrchatconfig.VRChatConfig, error) {
 			return a.vrchatConfigRepo.Read()

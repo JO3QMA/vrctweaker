@@ -65,6 +65,17 @@ test.describe("Navigation", () => {
     });
   }
 
+  test("config route activates config other sidebar item", async ({ page }) => {
+    await page.goto("/#/config");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "その他の設定",
+    );
+    const configOtherNav = page.getByRole("menuitem", {
+      name: "その他の設定",
+    });
+    await expect(configOtherNav).toHaveClass(/is-active/);
+  });
+
   test("footer settings navigates to settings", async ({ page }) => {
     await page.goto("/");
     await page

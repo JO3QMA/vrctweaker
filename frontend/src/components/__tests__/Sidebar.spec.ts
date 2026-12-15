@@ -21,6 +21,7 @@ const router = createRouter({
       meta: { sidebarMenuPath: "/activity" },
     },
     { path: "/video", component: { template: "<div />" } },
+    { path: "/config", component: { template: "<div />" } },
     { path: "/settings", component: { template: "<div />" } },
   ],
 });
@@ -62,6 +63,19 @@ describe("Sidebar", () => {
     });
     await flushPromises();
     expect(wrapper.text()).toContain("動画");
+  });
+
+  it("highlights config other on /config", async () => {
+    await router.push("/config");
+    await router.isReady();
+    const wrapper = mount(Sidebar, {
+      global: { plugins: [router] },
+    });
+    await flushPromises();
+    const configOtherItem = wrapper
+      .findAll(".el-menu-item")
+      .find((w) => w.text().includes("その他の設定"));
+    expect(configOtherItem?.classes()).toContain("is-active");
   });
 
   it("highlights activity for world detail route", async () => {

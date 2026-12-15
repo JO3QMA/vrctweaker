@@ -408,17 +408,19 @@ type VRChatCurrentUserDTO struct {
 
 // VRChatConfigDTO is the frontend-facing VRChat config.json.
 type VRChatConfigDTO struct {
-	CameraResWidth           int    `json:"cameraResWidth"`
-	CameraResHeight          int    `json:"cameraResHeight"`
-	ScreenshotResWidth       int    `json:"screenshotResWidth"`
-	ScreenshotResHeight      int    `json:"screenshotResHeight"`
-	PictureOutputFolder      string `json:"pictureOutputFolder"`
-	PictureOutputSplitByDate *bool  `json:"pictureOutputSplitByDate"`
-	FPVSteadycamFOV          int    `json:"fpvSteadycamFov"`
-	CacheDirectory           string `json:"cacheDirectory"`
-	CacheSize                int    `json:"cacheSize"`
-	CacheExpiryDelay         int    `json:"cacheExpiryDelay"`
-	DisableRichPresence      *bool  `json:"disableRichPresence"`
+	CameraResWidth           int                                `json:"cameraResWidth"`
+	CameraResHeight          int                                `json:"cameraResHeight"`
+	ScreenshotResWidth       int                                `json:"screenshotResWidth"`
+	ScreenshotResHeight      int                                `json:"screenshotResHeight"`
+	PictureOutputFolder      string                             `json:"pictureOutputFolder"`
+	PictureOutputSplitByDate *bool                              `json:"pictureOutputSplitByDate"`
+	FPVSteadycamFOV          int                                `json:"fpvSteadycamFov"`
+	CacheDirectory           string                             `json:"cacheDirectory"`
+	CacheSize                int                                `json:"cacheSize"`
+	CacheExpiryDelay         int                                `json:"cacheExpiryDelay"`
+	DisableRichPresence      *bool                              `json:"disableRichPresence"`
+	ParticleLimiter          usecase.ParticleLimiterSettingsDTO `json:"particleLimiter"`
+	ParticleSave             usecase.ParticleLimiterSaveDTO     `json:"particleSave"`
 }
 
 func toVRChatConfigDTO(cfg *vrchatconfig.VRChatConfig) VRChatConfigDTO {
@@ -437,6 +439,7 @@ func toVRChatConfigDTO(cfg *vrchatconfig.VRChatConfig) VRChatConfigDTO {
 		CacheSize:                cfg.CacheSize,
 		CacheExpiryDelay:         cfg.CacheExpiryDelay,
 		DisableRichPresence:      cfg.DisableRichPresence,
+		// ParticleLimiter filled by GetVRChatConfig
 	}
 }
 
