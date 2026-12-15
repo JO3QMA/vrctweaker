@@ -2,7 +2,10 @@
 
 package usecase
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
 // LocalPlayerModerationsUseCase is only available on Windows.
 type LocalPlayerModerationsUseCase struct{}
@@ -31,10 +34,10 @@ func (uc *LocalPlayerModerationsUseCase) ListEntries(ctx context.Context, accoun
 	return nil, nil
 }
 
-// SaveEntries is a no-op on non-Windows.
+// SaveEntries is unsupported on non-Windows.
 func (uc *LocalPlayerModerationsUseCase) SaveEntries(ctx context.Context, accountUserID string, rows []LocalPlayerModerationSaveEntry) error {
 	_ = ctx
 	_ = accountUserID
 	_ = rows
-	return nil
+	return errors.New("local player moderations unsupported")
 }

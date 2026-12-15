@@ -99,7 +99,8 @@
     "integerRange": "Enter an integer from {min} through {max}.",
     "numericRangeHint": "{min}–{max}",
     "launchArgInvalid": "Launch arguments must be a single line without line breaks.",
-    "scheduleWeekdaysRequired": "Select at least one weekday."
+    "scheduleWeekdaysRequired": "Select at least one weekday.",
+    "vrcUserIdInvalid": "Enter a valid VRChat user ID (starts with usr_)."
   },
   "chart": {
     "hour": "h",
@@ -1266,7 +1267,9 @@
     "stateShow": "Show",
     "stateUnknown": "Unknown ({value})",
     "displayNameUnknown": "(unknown)",
-    "opaqueLine": "Unknown line (kept as-is)"
+    "opaqueLine": "Unknown line (kept as-is)",
+    "pendingDeleteBanner": "{count} pending deletion",
+    "undoDelete": "Undo"
   },
   "video": {
     "title": "Video",

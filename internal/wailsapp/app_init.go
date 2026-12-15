@@ -221,10 +221,16 @@ func (a *App) wireUseCases(ctx context.Context, db *sql.DB, dataDir string) erro
 		func() (string, error) { return a.DefaultVRChatPictureFolder() },
 		paths.VRChatDataDir,
 	)
-	a.localPlayerModerations, _ = usecase.NewLocalPlayerModerationsUseCase(
+	lpmUC, lpmErr := usecase.NewLocalPlayerModerationsUseCase(
 		sleepsuppress.NewVRChatProcessChecker(),
 		usecase.NewIdentityDisplayNameResolver(a.identity),
 	)
+	if lpmErr != nil {
+		a.logWarning("local player moderations: " + lpmErr.Error())
+		a.localPlayerModerations = nil
+	} else {
+		a.localPlayerModerations = lpmUC
+	}
 	a.diskUsage = usecase.NewDirectoryDiskUsageUseCase(
 		func() (*vrchatconfig.VRChatConfig, error) {
 			return a.vrchatConfigRepo.Read()

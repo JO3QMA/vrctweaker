@@ -26,7 +26,7 @@ export const sampleModerationAccounts: LocalPlayerModerationAccountDTO[] = [
 /** Mix of hide/show, unknown code, missing display name, and an opaque line. */
 export const sampleModerationEntries: LocalPlayerModerationEntryDTO[] = [
   {
-    rowId: "entry:usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+    rowId: "entry:0",
     vrcUserId: "usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
     displayName: "Cached Friend",
     state: "hide",
@@ -34,7 +34,7 @@ export const sampleModerationEntries: LocalPlayerModerationEntryDTO[] = [
     isOpaque: false,
   },
   {
-    rowId: "entry:usr_bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+    rowId: "entry:1",
     vrcUserId: "usr_bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
     displayName: "",
     state: "show",
@@ -42,7 +42,7 @@ export const sampleModerationEntries: LocalPlayerModerationEntryDTO[] = [
     isOpaque: false,
   },
   {
-    rowId: "entry:usr_cccccccc-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+    rowId: "entry:2",
     vrcUserId: "usr_cccccccc-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
     displayName: "Encounter Log Name",
     state: "unknown",
@@ -55,7 +55,7 @@ export const sampleModerationEntries: LocalPlayerModerationEntryDTO[] = [
     isOpaque: true,
   },
   {
-    rowId: "entry:usr_dddddddd-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+    rowId: "entry:4",
     vrcUserId: "usr_dddddddd-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
     displayName: "Shown User",
     state: "show",

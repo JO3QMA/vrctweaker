@@ -93,6 +93,12 @@ function narrowFrameDecorator(widthPx: number): Decorator {
 
 export const Desktop1280: Story = {
   decorators: [narrowFrameDecorator(1280)],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId("avatar-moderations-table"),
+    ).toBeVisible();
+  },
 };
 
 export const Narrow768: Story = {

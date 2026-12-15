@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"vrchat-tweaker/internal/domain/identity"
@@ -89,6 +90,48 @@ func (r *UserCacheRepository) List(ctx context.Context) ([]*identity.UserCache, 
 func (r *UserCacheRepository) GetByVRCUserID(ctx context.Context, vrcUserID string) (*identity.UserCache, error) {
 	row := r.db.QueryRowContext(ctx, `SELECT `+userCacheSelectCols+` FROM users_cache WHERE vrc_user_id = ?`, vrcUserID)
 	return scanUserCacheRow(row)
+}
+
+// GetDisplayNamesByVRCUserIDs returns display names for the given ids.
+func (r *UserCacheRepository) GetDisplayNamesByVRCUserIDs(ctx context.Context, vrcUserIDs []string) (map[string]string, error) {
+	out := make(map[string]string)
+	if len(vrcUserIDs) == 0 {
+		return out, nil
+	}
+	seen := make(map[string]struct{}, len(vrcUserIDs))
+	var args []interface{}
+	var placeholders []string
+	for _, id := range vrcUserIDs {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		placeholders = append(placeholders, "?")
+		args = append(args, id)
+	}
+	if len(args) == 0 {
+		return out, nil
+	}
+	q := `SELECT vrc_user_id, display_name FROM users_cache WHERE vrc_user_id IN (` + strings.Join(placeholders, ",") + `)`
+	rows, err := r.db.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id, name sql.NullString
+		if err := rows.Scan(&id, &name); err != nil {
+			return nil, err
+		}
+		if id.Valid && name.Valid {
+			out[strings.TrimSpace(id.String)] = strings.TrimSpace(name.String)
+		}
+	}
+	return out, rows.Err()
 }
 
 // ListFavorites returns favorites among API friends.

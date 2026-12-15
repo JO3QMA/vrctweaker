@@ -31,8 +31,11 @@ func TestLocalPlayerModerationsRepository_roundTrip(t *testing.T) {
 	if wErr := repo.Write(testAccount, f); wErr != nil {
 		t.Fatalf("Write: %v", wErr)
 	}
-	if _, stErr := os.Stat(path + localPlayerModerationsBackupSuffix); stErr != nil {
-		t.Fatalf("backup missing: %v", stErr)
+	matches, gErr := filepath.Glob(
+		path + localPlayerModerationsBackupSuffix + ".*",
+	)
+	if gErr != nil || len(matches) == 0 {
+		t.Fatalf("backup missing: glob=%v err=%v", matches, gErr)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {

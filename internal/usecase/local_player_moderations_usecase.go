@@ -96,31 +96,70 @@ func (uc *LocalPlayerModerationsUseCase) ListEntries(ctx context.Context, accoun
 	return uc.fileToEntries(ctx, f), nil
 }
 
+func entryRowID(lineIndex int) string {
+	return fmt.Sprintf("entry:%d", lineIndex)
+}
+
+func rawRowID(lineIndex int) string {
+	return fmt.Sprintf("raw:%d", lineIndex)
+}
+
 func (uc *LocalPlayerModerationsUseCase) fileToEntries(ctx context.Context, f *localplayermoderations.File) []LocalPlayerModerationEntry {
+	var ids []string
+	for _, ln := range f.Lines {
+		if ln.Entry != nil {
+			ids = append(ids, ln.Entry.UserID)
+		}
+	}
+	namesByID := map[string]string{}
+	if uc.names != nil && len(ids) > 0 {
+		namesByID = uc.names.LookupDisplayNames(ctx, ids)
+	}
 	var out []LocalPlayerModerationEntry
 	for i, ln := range f.Lines {
 		switch {
 		case ln.Entry != nil:
 			e := ln.Entry
 			row := LocalPlayerModerationEntry{
-				RowID:     "entry:" + e.UserID,
+				RowID:     entryRowID(i),
 				VRCUserID: e.UserID,
 				State:     localplayermoderations.StateKind(e.Value),
 				RawValue:  e.Value,
 			}
-			if uc.names != nil {
-				row.DisplayName = uc.names.LookupDisplayName(ctx, e.UserID)
+			if name := namesByID[e.UserID]; name != "" {
+				row.DisplayName = name
 			}
 			out = append(out, row)
 		case ln.Raw != nil:
 			out = append(out, LocalPlayerModerationEntry{
-				RowID:    fmt.Sprintf("raw:%d", i),
+				RowID:    rawRowID(i),
 				State:    "unknown",
 				IsOpaque: true,
 			})
 		}
 	}
 	return out
+}
+
+func isNewEntryRowID(rowID string) bool {
+	return strings.HasPrefix(rowID, "entry:new:")
+}
+
+func entryUserIDFromSaveRow(r LocalPlayerModerationSaveEntry) (string, error) {
+	id := strings.TrimSpace(r.VRCUserID)
+	if id != "" {
+		return id, nil
+	}
+	if strings.HasPrefix(r.RowID, "entry:") && !isNewEntryRowID(r.RowID) {
+		suffix := strings.TrimPrefix(r.RowID, "entry:")
+		if _, err := fmt.Sscanf(suffix, "%d", new(int)); err == nil {
+			return "", errors.New("missing vrc user id")
+		}
+	}
+	if isNewEntryRowID(r.RowID) {
+		return "", errors.New("missing vrc user id")
+	}
+	return strings.TrimPrefix(r.RowID, "entry:"), nil
 }
 
 // SaveEntries applies client rows to the on-disk file.
@@ -145,17 +184,22 @@ func (uc *LocalPlayerModerationsUseCase) SaveEntries(ctx context.Context, accoun
 	for i, ln := range existing.Lines {
 		switch {
 		case ln.Raw != nil:
-			rawID := fmt.Sprintf("raw:%d", i)
-			upd, ok := byRow[rawID]
+			id := rawRowID(i)
+			upd, ok := byRow[id]
 			if ok && upd.Omit {
 				continue
 			}
 			newLines = append(newLines, ln)
 		case ln.Entry != nil:
-			rowID := "entry:" + ln.Entry.UserID
-			upd, ok := byRow[rowID]
+			id := entryRowID(i)
+			upd, ok := byRow[id]
 			if ok && upd.Omit {
 				continue
+			}
+			if ok {
+				if err := validateEntryUpdate(ln.Entry.UserID, upd); err != nil {
+					return err
+				}
 			}
 			if ok && (upd.State == "hide" || upd.State == "show") {
 				val, err := localplayermoderations.ValueForState(upd.State)
@@ -168,8 +212,11 @@ func (uc *LocalPlayerModerationsUseCase) SaveEntries(ctx context.Context, accoun
 				continue
 			}
 			if ok && upd.State == "unknown" && strings.TrimSpace(upd.RawValue) != "" {
+				if err := localplayermoderations.ValidateRawValue(upd.RawValue); err != nil {
+					return err
+				}
 				cp := *ln.Entry
-				cp.Value = upd.RawValue
+				cp.Value = strings.TrimSpace(upd.RawValue)
 				newLines = append(newLines, localplayermoderations.Line{Entry: &cp})
 				continue
 			}
@@ -186,10 +233,13 @@ func (uc *LocalPlayerModerationsUseCase) SaveEntries(ctx context.Context, accoun
 		if r.Omit || r.IsOpaque {
 			continue
 		}
-		if !strings.HasPrefix(r.RowID, "entry:") {
+		if !isNewEntryRowID(r.RowID) {
 			continue
 		}
-		id := strings.TrimPrefix(r.RowID, "entry:")
+		id, err := entryUserIDFromSaveRow(r)
+		if err != nil {
+			return err
+		}
 		if id == "" {
 			continue
 		}
@@ -205,7 +255,29 @@ func (uc *LocalPlayerModerationsUseCase) SaveEntries(ctx context.Context, accoun
 		}
 		ent := localplayermoderations.Entry{UserID: id, Value: val}
 		newLines = append(newLines, localplayermoderations.Line{Entry: &ent})
+		seen[id] = struct{}{}
 	}
 	existing.Lines = newLines
 	return uc.repo.Write(accountUserID, existing)
+}
+
+func validateEntryUpdate(existingUserID string, upd LocalPlayerModerationSaveEntry) error {
+	id := strings.TrimSpace(upd.VRCUserID)
+	if id == "" {
+		return nil
+	}
+	if id != existingUserID {
+		return fmt.Errorf("row id mismatch")
+	}
+	if strings.HasPrefix(upd.RowID, "entry:") && !isNewEntryRowID(upd.RowID) {
+		suffix := strings.TrimPrefix(upd.RowID, "entry:")
+		var idx int
+		if _, err := fmt.Sscanf(suffix, "%d", &idx); err == nil {
+			return nil
+		}
+		if strings.TrimPrefix(upd.RowID, "entry:") != existingUserID {
+			return fmt.Errorf("row id mismatch")
+		}
+	}
+	return nil
 }

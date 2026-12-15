@@ -205,6 +205,10 @@ func (m *screenshotAuthorUserCacheMock) GetByVRCUserID(_ context.Context, vrcUse
 	return nil, nil
 }
 
+func (m *screenshotAuthorUserCacheMock) GetDisplayNamesByVRCUserIDs(_ context.Context, _ []string) (map[string]string, error) {
+	return map[string]string{}, nil
+}
+
 func (m *screenshotAuthorUserCacheMock) ListFavorites(_ context.Context) ([]*identity.UserCache, error) {
 	return nil, nil
 }

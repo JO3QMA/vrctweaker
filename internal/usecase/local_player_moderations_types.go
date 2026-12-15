@@ -37,7 +37,8 @@ type LocalPlayerModerationSaveEntry struct {
 	Omit      bool   `json:"omit"`
 }
 
-// DisplayNameResolver returns a display name for a VRChat user id when known.
+// DisplayNameResolver returns display names for VRChat user ids when known.
 type DisplayNameResolver interface {
 	LookupDisplayName(ctx context.Context, vrcUserID string) string
+	LookupDisplayNames(ctx context.Context, vrcUserIDs []string) map[string]string
 }

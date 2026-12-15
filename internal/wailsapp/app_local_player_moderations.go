@@ -1,6 +1,8 @@
 package wailsapp
 
 import (
+	"fmt"
+
 	"vrchat-tweaker/internal/usecase"
 )
 
@@ -21,7 +23,7 @@ func (a *App) ListLocalPlayerModerationAccounts() ([]usecase.LocalPlayerModerati
 		return nil, err
 	}
 	if a.localPlayerModerations == nil {
-		return nil, nil
+		return []usecase.LocalPlayerModerationAccount{}, nil
 	}
 	return a.localPlayerModerations.ListAccounts(a.ctx)
 }
@@ -50,7 +52,7 @@ func (a *App) SaveLocalPlayerModerationEntries(accountUserID string, rows []usec
 		return err
 	}
 	if a.localPlayerModerations == nil {
-		return nil
+		return fmt.Errorf("local player moderations: not initialized")
 	}
 	return a.localPlayerModerations.SaveEntries(a.ctx, accountUserID, rows)
 }

@@ -22,10 +22,20 @@ type stubNames struct {
 }
 
 func (s stubNames) LookupDisplayName(_ context.Context, id string) string {
+	return s.LookupDisplayNames(context.Background(), []string{id})[id]
+}
+
+func (s stubNames) LookupDisplayNames(_ context.Context, ids []string) map[string]string {
+	out := make(map[string]string, len(ids))
 	if s.m == nil {
-		return ""
+		return out
 	}
-	return s.m[id]
+	for _, id := range ids {
+		if v := s.m[id]; v != "" {
+			out[id] = v
+		}
+	}
+	return out
 }
 
 func TestLocalPlayerModerationsUseCase_saveAndList(t *testing.T) {

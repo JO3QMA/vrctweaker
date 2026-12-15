@@ -5,7 +5,6 @@ package localplayermoderations
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"strings"
 	"unicode/utf8"
 )
@@ -176,35 +175,50 @@ func SerializeFile(f *File) []byte {
 		case ln.Raw != nil:
 			buf.Write(ln.Raw.Bytes)
 		case ln.Entry != nil:
-			buf.Write(serializeEntry(*ln.Entry))
+			ser, err := serializeEntry(*ln.Entry)
+			if err != nil {
+				continue
+			}
+			buf.Write(ser)
 		}
 	}
 	return buf.Bytes()
 }
 
-func serializeEntry(e Entry) []byte {
+func serializeEntry(e Entry) ([]byte, error) {
+	if err := ValidateUserID(e.UserID); err != nil {
+		return nil, err
+	}
+	if !isThreeDigits(e.Value) {
+		return nil, ErrInvalidValue
+	}
 	keyBytes := []byte(e.UserID)
 	if len(keyBytes) > keyFieldWidth {
 		keyBytes = keyBytes[:keyFieldWidth]
+		for len(keyBytes) > 0 && !utf8.Valid(keyBytes) {
+			keyBytes = keyBytes[:len(keyBytes)-1]
+		}
 	}
 	padded := make([]byte, keyFieldWidth)
 	copy(padded, keyBytes)
 	for i := len(keyBytes); i < keyFieldWidth; i++ {
 		padded[i] = ' '
 	}
-	val := e.Value
-	if len(val) != valueWidth {
-		val = fmt.Sprintf("%03s", val)
-		if len(val) > valueWidth {
-			val = val[len(val)-valueWidth:]
-		}
-	}
-	line := append(append([]byte(nil), padded...), val...)
+	line := append(append([]byte(nil), padded...), e.Value...)
 	line = append(line, '\r', '\n')
-	return line
+	return line, nil
 }
 
-// ValidateUserID rejects whitespace and newlines in stored keys.
+// ValidateRawValue ensures a three-digit moderation value.
+func ValidateRawValue(value string) error {
+	v := strings.TrimSpace(value)
+	if !isThreeDigits(v) || strings.ContainsAny(v, "\r\n") {
+		return ErrInvalidValue
+	}
+	return nil
+}
+
+// ValidateUserID rejects unsafe or oversized stored keys.
 func ValidateUserID(id string) error {
 	id = strings.TrimSpace(id)
 	if id == "" {
@@ -214,6 +228,15 @@ func ValidateUserID(id string) error {
 		return ErrInvalidUserID
 	}
 	if strings.Contains(id, " ") {
+		return ErrInvalidUserID
+	}
+	if strings.ContainsAny(id, `/\.`) {
+		return ErrInvalidUserID
+	}
+	if id == "." || id == ".." || strings.Contains(id, "..") {
+		return ErrInvalidUserID
+	}
+	if len([]byte(id)) > keyFieldWidth {
 		return ErrInvalidUserID
 	}
 	return nil

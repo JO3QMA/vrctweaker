@@ -11,7 +11,10 @@ import type {
   LocalPlayerModerationStatusDTO,
 } from "../wails/app";
 import { showToast } from "../utils/showToast";
-import { requiredTrimmedRule } from "../utils/elFormRules";
+import {
+  moderationVrcUserIdRule,
+  requiredTrimmedRule,
+} from "../utils/elFormRules";
 import type { FormInstance, FormRules } from "element-plus";
 
 type EditableRow = LocalPlayerModerationEntryDTO & {
@@ -34,21 +37,29 @@ const addFormRef = ref<FormInstance>();
 const addForm = ref({ vrcUserId: "", state: "hide" as "hide" | "show" });
 
 const addFormRules = computed<FormRules>(() => ({
-  vrcUserId: [requiredTrimmedRule(t)],
+  vrcUserId: [requiredTrimmedRule(t), moderationVrcUserIdRule(t)],
 }));
+
+let loadSeq = 0;
 
 const filteredRows = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
+  const visible = rows.value;
   if (!q) {
-    return rows.value.filter((r) => !r.pendingDelete);
+    return visible;
   }
-  return rows.value.filter((r) => {
-    if (r.pendingDelete) return false;
+  return visible.filter((r) => {
     const id = (r.vrcUserId ?? "").toLowerCase();
     const name = (r.displayName ?? "").toLowerCase();
     return id.includes(q) || name.includes(q);
   });
 });
+
+const pendingDeleteCount = computed(
+  () => rows.value.filter((r) => r.pendingDelete).length,
+);
+
+const controlsDisabled = computed(() => loading.value || saving.value);
 
 const dirty = ref(false);
 
@@ -64,23 +75,33 @@ async function loadAccounts(): Promise<void> {
 }
 
 async function loadEntries(): Promise<void> {
+  const seq = ++loadSeq;
   if (!selectedAccountId.value.trim()) {
     rows.value = [];
+    dirty.value = false;
     return;
   }
   loading.value = true;
   loadError.value = "";
   try {
-    const data = await App.listLocalPlayerModerationEntries(
-      selectedAccountId.value,
-    );
+    const account = selectedAccountId.value;
+    const data = await App.listLocalPlayerModerationEntries(account);
+    if (seq !== loadSeq) {
+      return;
+    }
     rows.value = data.map((r) => ({ ...r }));
     dirty.value = false;
   } catch {
+    if (seq !== loadSeq) {
+      return;
+    }
     loadError.value = t("avatarModerations.loadError");
     rows.value = [];
+    dirty.value = false;
   } finally {
-    loading.value = false;
+    if (seq === loadSeq) {
+      loading.value = false;
+    }
   }
 }
 
@@ -123,6 +144,11 @@ function setRowState(row: EditableRow, state: string): void {
 }
 
 function removeRow(row: EditableRow): void {
+  if (row.pendingDelete) {
+    row.pendingDelete = false;
+    markDirty();
+    return;
+  }
   if (row.isNew) {
     rows.value = rows.value.filter((r) => r.rowId !== row.rowId);
   } else {
@@ -145,12 +171,16 @@ async function confirmAdd(): Promise<void> {
     return;
   }
   const id = addForm.value.vrcUserId.trim();
-  if (rows.value.some((r) => r.vrcUserId === id && !r.pendingDelete)) {
+  if (
+    rows.value.some(
+      (r) => r.vrcUserId?.trim() === id && !r.pendingDelete && !r.isOpaque,
+    )
+  ) {
     showToast.error(t("avatarModerations.duplicateUser"));
     return;
   }
   rows.value.push({
-    rowId: `entry:${id}`,
+    rowId: `entry:new:${crypto.randomUUID()}`,
     vrcUserId: id,
     displayName: "",
     state: addForm.value.state,
@@ -193,11 +223,10 @@ async function save(): Promise<void> {
     return;
   }
   saving.value = true;
+  const snapshot = buildSavePayload();
+  const account = selectedAccountId.value;
   try {
-    await App.saveLocalPlayerModerationEntries(
-      selectedAccountId.value,
-      buildSavePayload(),
-    );
+    await App.saveLocalPlayerModerationEntries(account, snapshot);
     showToast.success(t("avatarModerations.saved"));
     await loadEntries();
     await refreshStatus();
@@ -225,7 +254,10 @@ function stateLabel(state: string, raw?: string): string {
     <h1 class="page-title">{{ t("avatarModerations.title") }}</h1>
     <p class="text-body-sm avatar-moderations-intro">
       {{ t("avatarModerations.intro") }}
-      <code>%LocalAppData%Low\VRChat\VRChat\LocalPlayerModerations\</code>
+      <code>{{
+        status?.directory ||
+        "%LocalAppData%Low\\VRChat\\VRChat\\LocalPlayerModerations\\"
+      }}</code>
     </p>
 
     <VtAlert
@@ -259,8 +291,9 @@ function stateLabel(state: string, raw?: string): string {
             id="avatar-mod-account-select"
             v-model="selectedAccountId"
             filterable
-            allow-create
+            :allow-create="false"
             default-first-option
+            :disabled="controlsDisabled"
             :placeholder="t('avatarModerations.accountPlaceholder')"
             class="account-select"
             data-testid="avatar-moderations-account"
@@ -292,6 +325,7 @@ function stateLabel(state: string, raw?: string): string {
           <VtButton
             variant="secondary"
             data-testid="avatar-moderations-add"
+            :disabled="controlsDisabled"
             @click="openAddDialog"
           >
             {{ t("avatarModerations.addEntry") }}
@@ -300,12 +334,24 @@ function stateLabel(state: string, raw?: string): string {
             variant="primary"
             data-testid="avatar-moderations-save"
             :loading="saving"
-            :disabled="!dirty"
+            :disabled="!dirty || controlsDisabled"
             @click="save"
           >
             {{ t("common.save") }}
           </VtButton>
         </div>
+
+        <VtAlert
+          v-if="pendingDeleteCount > 0"
+          variant="warning"
+          :title="
+            t('avatarModerations.pendingDeleteBanner', {
+              count: pendingDeleteCount,
+            })
+          "
+          class="avatar-moderations-alert"
+          data-testid="avatar-moderations-pending-delete"
+        />
 
         <div v-if="loading" class="vt-text-muted">
           {{ t("common.loading") }}
@@ -324,7 +370,11 @@ function stateLabel(state: string, raw?: string): string {
             min-width="220"
           >
             <template #default="{ row }">
-              <span class="mono">{{ row.vrcUserId || row.rowId }}</span>
+              <span
+                class="mono"
+                :class="{ 'row-pending-delete': row.pendingDelete }"
+                >{{ row.vrcUserId || row.rowId }}</span
+              >
             </template>
           </el-table-column>
           <el-table-column
@@ -345,6 +395,7 @@ function stateLabel(state: string, raw?: string): string {
                 :model-value="row.state"
                 size="small"
                 data-testid="avatar-moderations-state"
+                :disabled="controlsDisabled || row.pendingDelete"
                 @update:model-value="
                   setRowState(row as EditableRow, String($event))
                 "
@@ -376,12 +427,17 @@ function stateLabel(state: string, raw?: string): string {
           <el-table-column width="100" align="right">
             <template #default="{ row }">
               <VtButton
-                variant="danger"
+                :variant="row.pendingDelete ? 'secondary' : 'danger'"
                 size="small"
                 data-testid="avatar-moderations-delete"
+                :disabled="controlsDisabled"
                 @click="removeRow(row as EditableRow)"
               >
-                {{ t("common.delete") }}
+                {{
+                  row.pendingDelete
+                    ? t("avatarModerations.undoDelete")
+                    : t("common.delete")
+                }}
               </VtButton>
             </template>
           </el-table-column>
@@ -477,5 +533,10 @@ function stateLabel(state: string, raw?: string): string {
 .mono {
   font-family: var(--font-family-ui);
   font-size: var(--font-size-12);
+}
+
+.row-pending-delete {
+  text-decoration: line-through;
+  opacity: 0.65;
 }
 </style>

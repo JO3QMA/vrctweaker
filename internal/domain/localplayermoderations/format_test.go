@@ -126,4 +126,22 @@ func TestValidateUserID(t *testing.T) {
 	if err := ValidateUserID("bad\nid"); err == nil {
 		t.Fatal("expected error for newline")
 	}
+	if err := ValidateUserID("../evil"); err == nil {
+		t.Fatal("expected error for traversal")
+	}
+	if err := ValidateUserID(strings.Repeat("a", 65)); err == nil {
+		t.Fatal("expected error for length")
+	}
+}
+
+func TestValidateRawValue(t *testing.T) {
+	if err := ValidateRawValue("999"); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidateRawValue("99"); err == nil {
+		t.Fatal("expected invalid length")
+	}
+	if err := ValidateRawValue("00a"); err == nil {
+		t.Fatal("expected non-digit")
+	}
 }

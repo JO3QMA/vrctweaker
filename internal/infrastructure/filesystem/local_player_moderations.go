@@ -80,7 +80,12 @@ func (r *LocalPlayerModerationsRepository) pathForAccount(accountUserID string) 
 	if err := localplayermoderations.ValidateUserID(id); err != nil {
 		return "", err
 	}
-	return filepath.Join(r.dir, id+localplayermoderations.ShowHideFileSuffix), nil
+	p := filepath.Join(r.dir, id+localplayermoderations.ShowHideFileSuffix)
+	rel, err := filepath.Rel(r.dir, p)
+	if err != nil || rel == "." || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
+		return "", localplayermoderations.ErrInvalidUserID
+	}
+	return p, nil
 }
 
 func writeLocalPlayerModerationsFile(path string, data []byte) error {
@@ -119,13 +124,18 @@ func writeLocalPlayerModerationsFile(path string, data []byte) error {
 }
 
 func backupLocalPlayerModerations(path string) error {
-	backup := path + localPlayerModerationsBackupSuffix
+	backup := path + localPlayerModerationsBackupSuffix + "." + time.Now().Format("20060102-150405")
 	src, err := os.Open(path)
 	if err != nil {
 		return fmt.Errorf("open moderations file for backup: %w", err)
 	}
 	defer func() { _ = src.Close() }()
-	dst, err := os.OpenFile(backup, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+	srcInfo, err := src.Stat()
+	if err != nil {
+		return fmt.Errorf("stat moderations file for backup: %w", err)
+	}
+	mode := srcInfo.Mode() & os.ModePerm
+	dst, err := os.OpenFile(backup, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
 	if err != nil {
 		return fmt.Errorf("create moderations backup: %w", err)
 	}
@@ -136,6 +146,6 @@ func backupLocalPlayerModerations(path string) error {
 	if err := dst.Close(); err != nil {
 		return fmt.Errorf("close moderations backup: %w", err)
 	}
-	_ = os.Chtimes(backup, time.Now(), time.Now())
+	_ = os.Chtimes(backup, srcInfo.ModTime(), srcInfo.ModTime())
 	return nil
 }

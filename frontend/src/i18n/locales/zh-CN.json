@@ -99,7 +99,8 @@
     "integerRange": "请输入 {min} 到 {max} 之间的整数。",
     "numericRangeHint": "{min}–{max}",
     "launchArgInvalid": "启动参数必须为不含换行的单行。",
-    "scheduleWeekdaysRequired": "请至少选择一个星期。"
+    "scheduleWeekdaysRequired": "请至少选择一个星期。",
+    "vrcUserIdInvalid": "请输入有效的VRChat用户ID（以usr_开头）。"
   },
   "chart": {
     "hour": "小时",
@@ -1266,7 +1267,9 @@
     "stateShow": "显示",
     "stateUnknown": "未知（{value}）",
     "displayNameUnknown": "（未知）",
-    "opaqueLine": "未知行（原样保留）"
+    "opaqueLine": "未知行（原样保留）",
+    "pendingDeleteBanner": "待删除 {count} 条",
+    "undoDelete": "撤销"
   },
   "video": {
     "title": "视频",
