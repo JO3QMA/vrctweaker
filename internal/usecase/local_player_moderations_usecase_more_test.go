@@ -72,3 +72,31 @@ func TestValidateEntryUpdate_requiresVRCUserID(t *testing.T) {
 		t.Fatal("expected missing vrc user id")
 	}
 }
+
+func TestLocalPlayerModerationsUseCase_saveRejectsInvalidState(t *testing.T) {
+	dir := t.TempDir()
+	account := "usr_11111111-2222-3333-4444-555555555555"
+	target := "usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+	key := target
+	padded := key + strings.Repeat(" ", 64-len(key))
+	if err := os.WriteFile(
+		filepath.Join(dir, account+localplayermoderations.ShowHideFileSuffix),
+		[]byte(padded+localplayermoderations.ValueHideAvatar+"\r\n"),
+		0o644,
+	); err != nil {
+		t.Fatal(err)
+	}
+	repo := filesystem.NewLocalPlayerModerationsRepository(dir)
+	uc := &LocalPlayerModerationsUseCase{repo: repo, dir: dir}
+	ctx := context.Background()
+	rows, err := uc.ListEntries(ctx, account)
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("ListEntries: %+v err=%v", rows, err)
+	}
+	err = uc.SaveEntries(ctx, account, []LocalPlayerModerationSaveEntry{
+		{RowID: rows[0].RowID, VRCUserID: target, State: "bogus"},
+	})
+	if err == nil {
+		t.Fatal("expected invalid entry state")
+	}
+}

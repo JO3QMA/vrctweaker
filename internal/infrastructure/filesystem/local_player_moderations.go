@@ -182,9 +182,22 @@ func pruneModerationsBackups(path string, keep int) error {
 	if keep <= 0 {
 		return nil
 	}
-	matches, err := filepath.Glob(path + localPlayerModerationsBackupSuffix + ".*")
+	dir := filepath.Dir(path)
+	base := filepath.Base(path)
+	prefix := base + localPlayerModerationsBackupSuffix + "."
+	dirEntries, err := os.ReadDir(dir)
 	if err != nil {
 		return fmt.Errorf("list moderations backups: %w", err)
+	}
+	var matches []string
+	for _, ent := range dirEntries {
+		if ent.IsDir() {
+			continue
+		}
+		name := ent.Name()
+		if strings.HasPrefix(name, prefix) {
+			matches = append(matches, filepath.Join(dir, name))
+		}
 	}
 	if len(matches) <= keep {
 		return nil

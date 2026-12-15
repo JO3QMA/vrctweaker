@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	"vrchat-tweaker/internal/domain/localplayermoderations"
@@ -159,7 +160,7 @@ func entryUserIDFromSaveRow(r LocalPlayerModerationSaveEntry) (string, error) {
 	}
 	if strings.HasPrefix(r.RowID, "entry:") && !isNewEntryRowID(r.RowID) {
 		suffix := strings.TrimPrefix(r.RowID, "entry:")
-		if _, err := fmt.Sscanf(suffix, "%d", new(int)); err == nil {
+		if idx, err := strconv.Atoi(suffix); err == nil && strconv.Itoa(idx) == suffix {
 			return "", errors.New("missing vrc user id")
 		}
 	}
@@ -207,30 +208,35 @@ func (uc *LocalPlayerModerationsUseCase) SaveEntries(ctx context.Context, accoun
 				if err := validateEntryUpdate(ln.Entry.UserID, upd); err != nil {
 					return err
 				}
-			}
-			if ok && (upd.State == "hide" || upd.State == "show") {
-				val, err := localplayermoderations.ValueForState(upd.State)
-				if err != nil {
-					return err
+				switch upd.State {
+				case "hide", "show":
+					val, err := localplayermoderations.ValueForState(upd.State)
+					if err != nil {
+						return err
+					}
+					cp := *ln.Entry
+					cp.Value = val
+					newLines = append(newLines, localplayermoderations.Line{
+						Entry:  &cp,
+						Ending: append([]byte(nil), ln.Ending...),
+					})
+				case "unknown":
+					raw := strings.TrimSpace(upd.RawValue)
+					if raw == "" {
+						return errors.New("invalid entry state")
+					}
+					if err := localplayermoderations.ValidateRawValue(raw); err != nil {
+						return err
+					}
+					cp := *ln.Entry
+					cp.Value = raw
+					newLines = append(newLines, localplayermoderations.Line{
+						Entry:  &cp,
+						Ending: append([]byte(nil), ln.Ending...),
+					})
+				default:
+					return errors.New("invalid entry state")
 				}
-				cp := *ln.Entry
-				cp.Value = val
-				newLines = append(newLines, localplayermoderations.Line{
-					Entry:  &cp,
-					Ending: append([]byte(nil), ln.Ending...),
-				})
-				continue
-			}
-			if ok && upd.State == "unknown" && strings.TrimSpace(upd.RawValue) != "" {
-				if err := localplayermoderations.ValidateRawValue(upd.RawValue); err != nil {
-					return err
-				}
-				cp := *ln.Entry
-				cp.Value = strings.TrimSpace(upd.RawValue)
-				newLines = append(newLines, localplayermoderations.Line{
-					Entry:  &cp,
-					Ending: append([]byte(nil), ln.Ending...),
-				})
 				continue
 			}
 			newLines = append(newLines, ln)
@@ -302,8 +308,7 @@ func validateEntryUpdate(existingUserID string, upd LocalPlayerModerationSaveEnt
 	}
 	if strings.HasPrefix(upd.RowID, "entry:") && !isNewEntryRowID(upd.RowID) {
 		suffix := strings.TrimPrefix(upd.RowID, "entry:")
-		var idx int
-		if _, err := fmt.Sscanf(suffix, "%d", &idx); err == nil {
+		if idx, err := strconv.Atoi(suffix); err == nil && strconv.Itoa(idx) == suffix {
 			return nil
 		}
 		if strings.TrimPrefix(upd.RowID, "entry:") != existingUserID {

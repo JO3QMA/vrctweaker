@@ -21,10 +21,10 @@ func (uc *LocalPlayerModerationsUseCase) Status(ctx context.Context) (LocalPlaye
 	return LocalPlayerModerationStatus{Supported: false}, nil
 }
 
-// ListAccounts returns nil on non-Windows.
+// ListAccounts returns an empty list on non-Windows.
 func (uc *LocalPlayerModerationsUseCase) ListAccounts(ctx context.Context) ([]LocalPlayerModerationAccount, error) {
 	_ = ctx
-	return nil, nil
+	return []LocalPlayerModerationAccount{}, nil
 }
 
 // ListEntries returns nil on non-Windows.

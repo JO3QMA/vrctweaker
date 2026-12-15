@@ -26,7 +26,14 @@ func (a *App) ListLocalPlayerModerationAccounts() ([]usecase.LocalPlayerModerati
 	if a.localPlayerModerations == nil {
 		return []usecase.LocalPlayerModerationAccount{}, nil
 	}
-	return a.localPlayerModerations.ListAccounts(a.ctx)
+	accounts, err := a.localPlayerModerations.ListAccounts(a.ctx)
+	if err != nil {
+		return nil, err
+	}
+	if accounts == nil {
+		return []usecase.LocalPlayerModerationAccount{}, nil
+	}
+	return accounts, nil
 }
 
 // ListLocalPlayerModerationEntries returns show/hide rows for one account file.

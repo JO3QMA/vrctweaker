@@ -85,6 +85,46 @@ func TestParse_LFOnlyEnding(t *testing.T) {
 	}
 }
 
+func TestParse_unserializableKeyStaysRawRoundTrip(t *testing.T) {
+	// 67-byte body with interior space in key — must not become Entry (would fail ValidateUserID on save).
+	key := "bad key" + strings.Repeat("x", 64-len("bad key"))
+	if len(key) != keyFieldWidth {
+		t.Fatalf("key width %d", len(key))
+	}
+	orig := []byte(key + ValueHideAvatar + "\r\n")
+	f, err := ParseFile(orig)
+	if err != nil {
+		t.Fatalf("ParseFile: %v", err)
+	}
+	if len(f.Lines) != 1 || f.Lines[0].Raw == nil {
+		t.Fatal("expected raw line for unvalidatable key")
+	}
+	got, err := SerializeFile(f)
+	if err != nil {
+		t.Fatalf("SerializeFile: %v", err)
+	}
+	if !bytes.Equal(got, orig) {
+		t.Fatalf("round trip: got %q want %q", got, orig)
+	}
+}
+
+func TestParseSerialize_parseThenSaveWithoutError(t *testing.T) {
+	line := padKey(sampleUser) + ValueHideAvatar + "\r\n"
+	unknown := padKey("usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee") + "999\r\n"
+	orig := append([]byte(line), unknown...)
+	f, err := ParseFile(orig)
+	if err != nil {
+		t.Fatalf("ParseFile: %v", err)
+	}
+	got, err := SerializeFile(f)
+	if err != nil {
+		t.Fatalf("SerializeFile: %v", err)
+	}
+	if !bytes.Equal(got, orig) {
+		t.Fatalf("mismatch got %q want %q", got, orig)
+	}
+}
+
 func TestSerializeFile_invalidEntryReturnsError(t *testing.T) {
 	f := &File{Lines: []Line{{
 		Entry: &Entry{UserID: strings.Repeat("a", 65), Value: ValueHideAvatar},
@@ -139,6 +179,9 @@ func TestAccountUserIDFromFileName(t *testing.T) {
 func TestValidateUserID(t *testing.T) {
 	if err := ValidateUserID(sampleUser); err != nil {
 		t.Fatal(err)
+	}
+	if err := ValidateUserID(" " + sampleUser); err == nil {
+		t.Fatal("expected error for leading space without trim")
 	}
 	if err := ValidateUserID("bad id"); err == nil {
 		t.Fatal("expected error for space")

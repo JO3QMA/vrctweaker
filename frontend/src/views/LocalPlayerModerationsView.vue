@@ -11,10 +11,7 @@ import type {
   LocalPlayerModerationStatusDTO,
 } from "../wails/app";
 import { showToast } from "../utils/showToast";
-import {
-  moderationVrcUserIdRule,
-  requiredTrimmedRule,
-} from "../utils/elFormRules";
+import { moderationVrcUserIdRule } from "../utils/elFormRules";
 import type { FormInstance, FormRules } from "element-plus";
 
 type EditableRow = LocalPlayerModerationEntryDTO & {
@@ -37,10 +34,11 @@ const addFormRef = ref<FormInstance>();
 const addForm = ref({ vrcUserId: "", state: "hide" as "hide" | "show" });
 
 const addFormRules = computed<FormRules>(() => ({
-  vrcUserId: [requiredTrimmedRule(t), moderationVrcUserIdRule(t)],
+  vrcUserId: [moderationVrcUserIdRule(t)],
 }));
 
 let loadSeq = 0;
+let accountWatchSuspended = false;
 
 const filteredRows = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
@@ -68,10 +66,7 @@ const selectedAccountInList = computed(() =>
 );
 
 const showMissingAccountFileHint = computed(
-  () =>
-    Boolean(selectedAccountId.value.trim()) &&
-    accounts.value.length >= 0 &&
-    !selectedAccountInList.value,
+  () => Boolean(selectedAccountId.value.trim()) && !selectedAccountInList.value,
 );
 
 async function refreshStatus(): Promise<void> {
@@ -118,6 +113,7 @@ async function loadEntries(): Promise<void> {
 
 async function bootstrap(): Promise<void> {
   loadError.value = "";
+  accountWatchSuspended = true;
   try {
     await refreshStatus();
     if (status.value?.supported === false) {
@@ -133,6 +129,8 @@ async function bootstrap(): Promise<void> {
     await loadEntries();
   } catch {
     loadError.value = t("avatarModerations.loadError");
+  } finally {
+    accountWatchSuspended = false;
   }
 }
 
@@ -141,6 +139,9 @@ onMounted(() => {
 });
 
 watch(selectedAccountId, () => {
+  if (accountWatchSuspended) {
+    return;
+  }
   void loadEntries();
 });
 
@@ -245,6 +246,7 @@ async function save(): Promise<void> {
   saving.value = false;
   showToast.success(t("avatarModerations.saved"));
   try {
+    await loadAccounts();
     await loadEntries();
     await refreshStatus();
   } catch {

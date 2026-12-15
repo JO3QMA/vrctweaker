@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -150,6 +151,9 @@ func parseBody(body []byte) (Entry, bool) {
 	if userID == "" || !utf8.ValidString(userID) {
 		return Entry{}, false
 	}
+	if err := ValidateUserID(userID); err != nil {
+		return Entry{}, false
+	}
 	return Entry{UserID: userID, Value: value}, true
 }
 
@@ -229,17 +233,18 @@ func ValidateRawValue(value string) error {
 	return nil
 }
 
-// ValidateUserID rejects unsafe or oversized stored keys.
+// ValidateUserID rejects unsafe or oversized stored keys (no TrimSpace — callers must not pass untrimmed ids).
 func ValidateUserID(id string) error {
-	id = strings.TrimSpace(id)
 	if id == "" {
 		return ErrInvalidUserID
 	}
 	if strings.ContainsAny(id, "\r\n") {
 		return ErrInvalidUserID
 	}
-	if strings.Contains(id, " ") {
-		return ErrInvalidUserID
+	for _, r := range id {
+		if unicode.IsSpace(r) {
+			return ErrInvalidUserID
+		}
 	}
 	if strings.ContainsAny(id, `/\.`) {
 		return ErrInvalidUserID
