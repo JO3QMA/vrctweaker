@@ -93,7 +93,14 @@ func (uc *LocalPlayerModerationsUseCase) ListEntries(ctx context.Context, accoun
 		}
 		return nil, err
 	}
-	return uc.fileToEntries(ctx, f), nil
+	return nonNilModerationEntries(uc.fileToEntries(ctx, f)), nil
+}
+
+func nonNilModerationEntries(rows []LocalPlayerModerationEntry) []LocalPlayerModerationEntry {
+	if rows == nil {
+		return []LocalPlayerModerationEntry{}
+	}
+	return rows
 }
 
 func entryRowID(lineIndex int) string {
@@ -115,7 +122,7 @@ func (uc *LocalPlayerModerationsUseCase) fileToEntries(ctx context.Context, f *l
 	if uc.names != nil && len(ids) > 0 {
 		namesByID = uc.names.LookupDisplayNames(ctx, ids)
 	}
-	var out []LocalPlayerModerationEntry
+	out := make([]LocalPlayerModerationEntry, 0, len(f.Lines))
 	for i, ln := range f.Lines {
 		switch {
 		case ln.Entry != nil:
@@ -208,7 +215,10 @@ func (uc *LocalPlayerModerationsUseCase) SaveEntries(ctx context.Context, accoun
 				}
 				cp := *ln.Entry
 				cp.Value = val
-				newLines = append(newLines, localplayermoderations.Line{Entry: &cp})
+				newLines = append(newLines, localplayermoderations.Line{
+					Entry:  &cp,
+					Ending: append([]byte(nil), ln.Ending...),
+				})
 				continue
 			}
 			if ok && upd.State == "unknown" && strings.TrimSpace(upd.RawValue) != "" {
@@ -217,7 +227,10 @@ func (uc *LocalPlayerModerationsUseCase) SaveEntries(ctx context.Context, accoun
 				}
 				cp := *ln.Entry
 				cp.Value = strings.TrimSpace(upd.RawValue)
-				newLines = append(newLines, localplayermoderations.Line{Entry: &cp})
+				newLines = append(newLines, localplayermoderations.Line{
+					Entry:  &cp,
+					Ending: append([]byte(nil), ln.Ending...),
+				})
 				continue
 			}
 			newLines = append(newLines, ln)
@@ -244,7 +257,7 @@ func (uc *LocalPlayerModerationsUseCase) SaveEntries(ctx context.Context, accoun
 			continue
 		}
 		if _, ok := seen[id]; ok {
-			continue
+			return fmt.Errorf("duplicate user id")
 		}
 		if err := localplayermoderations.ValidateUserID(id); err != nil {
 			return err
@@ -257,14 +270,32 @@ func (uc *LocalPlayerModerationsUseCase) SaveEntries(ctx context.Context, accoun
 		newLines = append(newLines, localplayermoderations.Line{Entry: &ent})
 		seen[id] = struct{}{}
 	}
+	if err := assertUniqueEntryUserIDs(newLines); err != nil {
+		return err
+	}
 	existing.Lines = newLines
 	return uc.repo.Write(accountUserID, existing)
+}
+
+func assertUniqueEntryUserIDs(lines []localplayermoderations.Line) error {
+	seen := map[string]struct{}{}
+	for _, ln := range lines {
+		if ln.Entry == nil {
+			continue
+		}
+		id := ln.Entry.UserID
+		if _, ok := seen[id]; ok {
+			return fmt.Errorf("duplicate user id")
+		}
+		seen[id] = struct{}{}
+	}
+	return nil
 }
 
 func validateEntryUpdate(existingUserID string, upd LocalPlayerModerationSaveEntry) error {
 	id := strings.TrimSpace(upd.VRCUserID)
 	if id == "" {
-		return nil
+		return errors.New("missing vrc user id")
 	}
 	if id != existingUserID {
 		return fmt.Errorf("row id mismatch")

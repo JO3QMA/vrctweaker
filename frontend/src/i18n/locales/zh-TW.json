@@ -1287,6 +1287,8 @@
     "saveError": "無法儲存設定。",
     "saved": "已儲存設定。",
     "noAccount": "請選擇帳戶。",
+    "noAccountFile": "此帳戶尚無設定檔（*-show-hide-user.vrcset）。在 VRChat 中變更一次顯示/隱藏化身後會建立。",
+    "reloadAfterSave": "已儲存，但重新載入清單失敗。請按「重新整理」再試。",
     "duplicateUser": "該使用者 ID 已存在。",
     "accountLabel": "本機帳戶",
     "accountPlaceholder": "選擇使用者 ID 或檔案",

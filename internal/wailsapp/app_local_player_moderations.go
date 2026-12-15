@@ -11,6 +11,7 @@ func (a *App) GetLocalPlayerModerationStatus() (usecase.LocalPlayerModerationSta
 	if err := a.requireReady(); err != nil {
 		return usecase.LocalPlayerModerationStatus{}, err
 	}
+	// Unsupported platforms leave localPlayerModerations nil; status uses Supported=false (zero value).
 	if a.localPlayerModerations == nil {
 		return usecase.LocalPlayerModerationStatus{}, nil
 	}
@@ -33,8 +34,9 @@ func (a *App) ListLocalPlayerModerationEntries(accountUserID string) ([]usecase.
 	if err := a.requireReady(); err != nil {
 		return nil, err
 	}
+	// nil use case: same as empty list (UI gates on GetLocalPlayerModerationStatus.Supported).
 	if a.localPlayerModerations == nil {
-		return nil, nil
+		return []usecase.LocalPlayerModerationEntry{}, nil
 	}
 	rows, err := a.localPlayerModerations.ListEntries(a.ctx, accountUserID)
 	if err != nil {

@@ -1,16 +1,21 @@
 package filesystem
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
 	"vrchat-tweaker/internal/domain/localplayermoderations"
 )
 
-const localPlayerModerationsBackupSuffix = ".vrctweaker.bak"
+const (
+	localPlayerModerationsBackupSuffix = ".vrctweaker.bak"
+	localPlayerModerationsBackupKeep   = 10
+)
 
 // LocalPlayerModerationsRepository reads and writes VRChat LocalPlayerModerations vrcset files.
 type LocalPlayerModerationsRepository struct {
@@ -68,10 +73,13 @@ func (r *LocalPlayerModerationsRepository) Write(accountUserID string, file *loc
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return fmt.Errorf("create moderations dir: %w", err)
+	if mkErr := os.MkdirAll(filepath.Dir(path), 0o755); mkErr != nil {
+		return fmt.Errorf("create moderations dir: %w", mkErr)
 	}
-	data := localplayermoderations.SerializeFile(file)
+	data, err := localplayermoderations.SerializeFile(file)
+	if err != nil {
+		return err
+	}
 	return writeLocalPlayerModerationsFile(path, data)
 }
 
@@ -124,7 +132,6 @@ func writeLocalPlayerModerationsFile(path string, data []byte) error {
 }
 
 func backupLocalPlayerModerations(path string) error {
-	backup := path + localPlayerModerationsBackupSuffix + "." + time.Now().Format("20060102-150405")
 	src, err := os.Open(path)
 	if err != nil {
 		return fmt.Errorf("open moderations file for backup: %w", err)
@@ -135,7 +142,11 @@ func backupLocalPlayerModerations(path string) error {
 		return fmt.Errorf("stat moderations file for backup: %w", err)
 	}
 	mode := srcInfo.Mode() & os.ModePerm
-	dst, err := os.OpenFile(backup, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
+	backup, err := uniqueModerationsBackupPath(path)
+	if err != nil {
+		return err
+	}
+	dst, err := os.OpenFile(backup, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
 	if err != nil {
 		return fmt.Errorf("create moderations backup: %w", err)
 	}
@@ -147,5 +158,42 @@ func backupLocalPlayerModerations(path string) error {
 		return fmt.Errorf("close moderations backup: %w", err)
 	}
 	_ = os.Chtimes(backup, srcInfo.ModTime(), srcInfo.ModTime())
+	return pruneModerationsBackups(path, localPlayerModerationsBackupKeep)
+}
+
+func uniqueModerationsBackupPath(path string) (string, error) {
+	prefix := path + localPlayerModerationsBackupSuffix + "."
+	now := time.Now()
+	for attempt := 0; attempt < 5; attempt++ {
+		ts := now.Add(time.Duration(attempt) * time.Nanosecond)
+		candidate := prefix + ts.Format("20060102-150405.000000000")
+		_, statErr := os.Stat(candidate)
+		if errors.Is(statErr, os.ErrNotExist) {
+			return candidate, nil
+		}
+		if statErr != nil {
+			return "", fmt.Errorf("stat moderations backup: %w", statErr)
+		}
+	}
+	return "", fmt.Errorf("create unique moderations backup name")
+}
+
+func pruneModerationsBackups(path string, keep int) error {
+	if keep <= 0 {
+		return nil
+	}
+	matches, err := filepath.Glob(path + localPlayerModerationsBackupSuffix + ".*")
+	if err != nil {
+		return fmt.Errorf("list moderations backups: %w", err)
+	}
+	if len(matches) <= keep {
+		return nil
+	}
+	sort.Strings(matches)
+	for _, old := range matches[:len(matches)-keep] {
+		if remErr := os.Remove(old); remErr != nil && !errors.Is(remErr, os.ErrNotExist) {
+			return fmt.Errorf("remove old moderations backup: %w", remErr)
+		}
+	}
 	return nil
 }

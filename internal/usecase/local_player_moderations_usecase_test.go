@@ -69,7 +69,7 @@ func TestLocalPlayerModerationsUseCase_saveAndList(t *testing.T) {
 		t.Fatalf("rows: %+v", rows)
 	}
 	err = uc.SaveEntries(ctx, account, []LocalPlayerModerationSaveEntry{
-		{RowID: rows[0].RowID, State: "show"},
+		{RowID: rows[0].RowID, VRCUserID: target, State: "show"},
 	})
 	if err != nil {
 		t.Fatalf("SaveEntries: %v", err)

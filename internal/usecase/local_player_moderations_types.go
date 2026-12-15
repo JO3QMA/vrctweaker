@@ -38,6 +38,8 @@ type LocalPlayerModerationSaveEntry struct {
 }
 
 // DisplayNameResolver returns display names for VRChat user ids when known.
+// LookupDisplayNames is the primary batch API; LookupDisplayName is a convenience wrapper.
+// Implementations are best-effort: errors or cache misses yield empty strings/maps (no error to callers).
 type DisplayNameResolver interface {
 	LookupDisplayName(ctx context.Context, vrcUserID string) string
 	LookupDisplayNames(ctx context.Context, vrcUserIDs []string) map[string]string

@@ -1287,6 +1287,8 @@
     "saveError": "設定の保存に失敗しました。",
     "saved": "設定を保存しました。",
     "noAccount": "アカウントを選択してください。",
+    "noAccountFile": "このアカウント用の設定ファイル（*-show-hide-user.vrcset）はまだありません。VRChatで一度アバター表示/非表示を設定すると作成されます。",
+    "reloadAfterSave": "保存は完了しましたが、一覧の再読み込みに失敗しました。更新ボタンで再度読み込んでください。",
     "duplicateUser": "同じユーザーIDが既にあります。",
     "accountLabel": "ローカルアカウント",
     "accountPlaceholder": "ユーザーIDまたはファイルを選択",

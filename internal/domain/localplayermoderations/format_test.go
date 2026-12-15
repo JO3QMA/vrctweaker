@@ -27,7 +27,10 @@ func TestParseSerialize_roundTripCRLF(t *testing.T) {
 	if len(f.Lines) != 2 || f.Lines[0].Entry == nil || f.Lines[1].Entry == nil {
 		t.Fatalf("lines: %+v", f.Lines)
 	}
-	got := SerializeFile(f)
+	got, err := SerializeFile(f)
+	if err != nil {
+		t.Fatalf("SerializeFile: %v", err)
+	}
 	if !bytes.Equal(got, orig) {
 		t.Fatalf("round trip mismatch\ngot:  %q\nwant: %q", got, orig)
 	}
@@ -57,7 +60,10 @@ func TestParse_malformedLineRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseFile: %v", err)
 	}
-	got := SerializeFile(f)
+	got, err := SerializeFile(f)
+	if err != nil {
+		t.Fatalf("SerializeFile: %v", err)
+	}
 	if !bytes.Equal(got, orig) {
 		t.Fatalf("got %q want %q", got, orig)
 	}
@@ -70,10 +76,21 @@ func TestParse_LFOnlyEnding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ParseFile: %v", err)
 	}
-	got := SerializeFile(f)
-	want := []byte(padKey(sampleUser) + ValueShowAvatar + "\r\n")
-	if !bytes.Equal(got, want) {
-		t.Fatalf("LF normalized to CRLF for entries: got %q want %q", got, want)
+	got, err := SerializeFile(f)
+	if err != nil {
+		t.Fatalf("SerializeFile: %v", err)
+	}
+	if !bytes.Equal(got, orig) {
+		t.Fatalf("LF round trip: got %q want %q", got, orig)
+	}
+}
+
+func TestSerializeFile_invalidEntryReturnsError(t *testing.T) {
+	f := &File{Lines: []Line{{
+		Entry: &Entry{UserID: strings.Repeat("a", 65), Value: ValueHideAvatar},
+	}}}
+	if _, err := SerializeFile(f); err == nil {
+		t.Fatal("expected serialize error for invalid user id")
 	}
 }
 
@@ -87,7 +104,10 @@ func TestParse_BOM(t *testing.T) {
 	if !f.UTF8BOM {
 		t.Fatal("expected BOM flag")
 	}
-	got := SerializeFile(f)
+	got, err := SerializeFile(f)
+	if err != nil {
+		t.Fatalf("SerializeFile: %v", err)
+	}
 	if !bytes.Equal(got, orig) {
 		t.Fatalf("BOM round trip: got %q want %q", got, orig)
 	}

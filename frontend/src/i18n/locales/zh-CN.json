@@ -1287,6 +1287,8 @@
     "saveError": "无法保存设置。",
     "saved": "已保存设置。",
     "noAccount": "请选择账户。",
+    "noAccountFile": "此账户尚无设置文件（*-show-hide-user.vrcset）。在 VRChat 中更改一次显示/隐藏化身后会创建。",
+    "reloadAfterSave": "已保存，但重新加载列表失败。请点“刷新”再试。",
     "duplicateUser": "该用户 ID 已存在。",
     "accountLabel": "本地账户",
     "accountPlaceholder": "选择用户 ID 或文件",

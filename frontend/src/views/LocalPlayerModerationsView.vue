@@ -63,6 +63,17 @@ const controlsDisabled = computed(() => loading.value || saving.value);
 
 const dirty = ref(false);
 
+const selectedAccountInList = computed(() =>
+  accounts.value.some((a) => a.accountUserId === selectedAccountId.value),
+);
+
+const showMissingAccountFileHint = computed(
+  () =>
+    Boolean(selectedAccountId.value.trim()) &&
+    accounts.value.length >= 0 &&
+    !selectedAccountInList.value,
+);
+
 async function refreshStatus(): Promise<void> {
   status.value = await App.getLocalPlayerModerationStatus();
 }
@@ -89,7 +100,7 @@ async function loadEntries(): Promise<void> {
     if (seq !== loadSeq) {
       return;
     }
-    rows.value = data.map((r) => ({ ...r }));
+    rows.value = (data ?? []).map((r) => ({ ...r }));
     dirty.value = false;
   } catch {
     if (seq !== loadSeq) {
@@ -171,11 +182,7 @@ async function confirmAdd(): Promise<void> {
     return;
   }
   const id = addForm.value.vrcUserId.trim();
-  if (
-    rows.value.some(
-      (r) => r.vrcUserId?.trim() === id && !r.pendingDelete && !r.isOpaque,
-    )
-  ) {
+  if (rows.value.some((r) => !r.isOpaque && r.vrcUserId?.trim() === id)) {
     showToast.error(t("avatarModerations.duplicateUser"));
     return;
   }
@@ -205,14 +212,17 @@ function buildSavePayload(): LocalPlayerModerationSaveEntryDTO[] {
       });
       continue;
     }
-    out.push({
+    const entry: LocalPlayerModerationSaveEntryDTO = {
       rowId: row.rowId,
       vrcUserId: row.vrcUserId,
       state: row.state,
-      rawValue: row.rawValue,
       isOpaque: row.isOpaque,
       omit: false,
-    });
+    };
+    if (row.isOpaque || row.rawValue !== undefined) {
+      entry.rawValue = row.rawValue;
+    }
+    out.push(entry);
   }
   return out;
 }
@@ -227,13 +237,18 @@ async function save(): Promise<void> {
   const account = selectedAccountId.value;
   try {
     await App.saveLocalPlayerModerationEntries(account, snapshot);
-    showToast.success(t("avatarModerations.saved"));
+  } catch {
+    showToast.error(t("avatarModerations.saveError"));
+    saving.value = false;
+    return;
+  }
+  saving.value = false;
+  showToast.success(t("avatarModerations.saved"));
+  try {
     await loadEntries();
     await refreshStatus();
   } catch {
-    showToast.error(t("avatarModerations.saveError"));
-  } finally {
-    saving.value = false;
+    showToast.warning(t("avatarModerations.reloadAfterSave"));
   }
 }
 
@@ -340,6 +355,14 @@ function stateLabel(state: string, raw?: string): string {
             {{ t("common.save") }}
           </VtButton>
         </div>
+
+        <VtAlert
+          v-if="showMissingAccountFileHint"
+          variant="info"
+          :title="t('avatarModerations.noAccountFile')"
+          class="avatar-moderations-alert"
+          data-testid="avatar-moderations-missing-file"
+        />
 
         <VtAlert
           v-if="pendingDeleteCount > 0"

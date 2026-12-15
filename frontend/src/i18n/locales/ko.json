@@ -1288,6 +1288,8 @@
     "saveError": "설정을 저장하지 못했습니다.",
     "saved": "설정을 저장했습니다.",
     "noAccount": "계정을 선택하세요.",
+    "noAccountFile": "이 계정용 설정 파일(*-show-hide-user.vrcset)이 아직 없습니다. VRChat에서 아바타 표시/숨김을 한 번 설정하면 생성됩니다.",
+    "reloadAfterSave": "저장은 완료되었지만 목록을 다시 불러오지 못했습니다. 새로고침으로 다시 불러오세요.",
     "duplicateUser": "동일한 사용자 ID가 이미 있습니다.",
     "accountLabel": "로컬 계정",
     "accountPlaceholder": "사용자 ID 또는 파일 선택",

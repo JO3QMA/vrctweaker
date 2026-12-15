@@ -1287,6 +1287,8 @@
     "saveError": "Could not save settings.",
     "saved": "Settings saved.",
     "noAccount": "Select an account.",
+    "noAccountFile": "No settings file (*-show-hide-user.vrcset) exists for this account yet. Create one in VRChat by changing Show/Hide Avatar for someone.",
+    "reloadAfterSave": "Saved successfully, but reloading the list failed. Use Refresh to load again.",
     "duplicateUser": "This user ID is already listed.",
     "accountLabel": "Local account",
     "accountPlaceholder": "Choose a user ID or file",

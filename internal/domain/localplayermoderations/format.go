@@ -5,6 +5,7 @@ package localplayermoderations
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"strings"
 	"unicode/utf8"
 )
@@ -52,6 +53,8 @@ type RawLine struct {
 type Line struct {
 	Entry *Entry
 	Raw   *RawLine
+	// Ending is the line terminator for Entry lines (e.g. "\r\n" or "\n"). Nil defaults to CRLF on serialize.
+	Ending []byte
 }
 
 // File is an ordered sequence of lines.
@@ -105,14 +108,15 @@ func parseLineChunks(chunks [][]byte) (*File, error) {
 			out.Lines = append(out.Lines, Line{Raw: &RawLine{Bytes: chunk}})
 			continue
 		}
-		body, _, ok := lineBodyAndEnding(chunk)
+		body, ending, ok := lineBodyAndEnding(chunk)
 		if !ok {
 			out.Lines = append(out.Lines, Line{Raw: &RawLine{Bytes: append([]byte(nil), chunk...)}})
 			continue
 		}
 		if ent, ok := parseBody(body); ok {
 			entCopy := ent
-			out.Lines = append(out.Lines, Line{Entry: &entCopy})
+			endCopy := append([]byte(nil), ending...)
+			out.Lines = append(out.Lines, Line{Entry: &entCopy, Ending: endCopy})
 			continue
 		}
 		out.Lines = append(out.Lines, Line{Raw: &RawLine{Bytes: append([]byte(nil), chunk...)}})
@@ -161,10 +165,10 @@ func isThreeDigits(s string) bool {
 	return true
 }
 
-// SerializeFile writes lines in order. Parsed entries use CRLF; raw lines are copied as stored.
-func SerializeFile(f *File) []byte {
+// SerializeFile writes lines in order. Parsed entries preserve stored line endings when known.
+func SerializeFile(f *File) ([]byte, error) {
 	if f == nil {
-		return nil
+		return nil, nil
 	}
 	var buf bytes.Buffer
 	if f.UTF8BOM {
@@ -175,17 +179,17 @@ func SerializeFile(f *File) []byte {
 		case ln.Raw != nil:
 			buf.Write(ln.Raw.Bytes)
 		case ln.Entry != nil:
-			ser, err := serializeEntry(*ln.Entry)
+			ser, err := serializeEntry(*ln.Entry, ln.Ending)
 			if err != nil {
-				continue
+				return nil, fmt.Errorf("serialize entry %q: %w", ln.Entry.UserID, err)
 			}
 			buf.Write(ser)
 		}
 	}
-	return buf.Bytes()
+	return buf.Bytes(), nil
 }
 
-func serializeEntry(e Entry) ([]byte, error) {
+func serializeEntry(e Entry, ending []byte) ([]byte, error) {
 	if err := ValidateUserID(e.UserID); err != nil {
 		return nil, err
 	}
@@ -205,8 +209,15 @@ func serializeEntry(e Entry) ([]byte, error) {
 		padded[i] = ' '
 	}
 	line := append(append([]byte(nil), padded...), e.Value...)
-	line = append(line, '\r', '\n')
+	line = append(line, entryLineEnding(ending)...)
 	return line, nil
+}
+
+func entryLineEnding(ending []byte) []byte {
+	if len(ending) == 0 {
+		return []byte{'\r', '\n'}
+	}
+	return ending
 }
 
 // ValidateRawValue ensures a three-digit moderation value.

@@ -185,14 +185,7 @@ export function moderationVrcUserIdRule(t: FormRuleTranslator): FormItemRule {
         callback(new Error(t("formValidation.required")));
         return;
       }
-      if (LINE_BREAK_FORBIDDEN.test(s) || /[ /\\.]/.test(s)) {
-        callback(new Error(t("formValidation.vrcUserIdInvalid")));
-        return;
-      }
-      if (new TextEncoder().encode(s).length > 64) {
-        callback(new Error(t("formValidation.vrcUserIdInvalid")));
-        return;
-      }
+      // VRC_USER_ID_PATTERN implies no spaces/slashes and fixed length; pattern is the source of truth.
       if (!VRC_USER_ID_PATTERN.test(s)) {
         callback(new Error(t("formValidation.vrcUserIdInvalid")));
         return;

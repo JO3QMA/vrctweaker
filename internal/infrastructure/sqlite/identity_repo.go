@@ -116,22 +116,36 @@ func (r *UserCacheRepository) GetDisplayNamesByVRCUserIDs(ctx context.Context, v
 	if len(args) == 0 {
 		return out, nil
 	}
-	q := `SELECT vrc_user_id, display_name FROM users_cache WHERE vrc_user_id IN (` + strings.Join(placeholders, ",") + `)`
-	rows, err := r.db.QueryContext(ctx, q, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	for rows.Next() {
-		var id, name sql.NullString
-		if err := rows.Scan(&id, &name); err != nil {
+	const sqliteInChunkSize = 500
+	for start := 0; start < len(args); start += sqliteInChunkSize {
+		end := start + sqliteInChunkSize
+		if end > len(args) {
+			end = len(args)
+		}
+		chunkArgs := args[start:end]
+		chunkPlaceholders := placeholders[start:end]
+		q := `SELECT vrc_user_id, display_name FROM users_cache WHERE vrc_user_id IN (` + strings.Join(chunkPlaceholders, ",") + `)`
+		rows, err := r.db.QueryContext(ctx, q, chunkArgs...)
+		if err != nil {
 			return nil, err
 		}
-		if id.Valid && name.Valid {
-			out[strings.TrimSpace(id.String)] = strings.TrimSpace(name.String)
+		for rows.Next() {
+			var id, name sql.NullString
+			if err := rows.Scan(&id, &name); err != nil {
+				_ = rows.Close()
+				return nil, err
+			}
+			if id.Valid && name.Valid {
+				out[strings.TrimSpace(id.String)] = strings.TrimSpace(name.String)
+			}
 		}
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		_ = rows.Close()
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // ListFavorites returns favorites among API friends.
