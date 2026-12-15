@@ -36,7 +36,9 @@ async function scrollScrollerSoTargetNearTop(
 ) {
   await page.evaluate(
     ({ scrollerSel, targetSel, inset }) => {
-      const scroller = document.querySelector(scrollerSel) as HTMLElement | null;
+      const scroller = document.querySelector(
+        scrollerSel,
+      ) as HTMLElement | null;
       const target = document.querySelector(targetSel) as HTMLElement | null;
       if (!scroller || !target) {
         throw new Error(`scroll targets missing: ${scrollerSel} ${targetSel}`);
@@ -62,7 +64,9 @@ async function scrollScrollerSoTargetNearBottom(
 ) {
   await page.evaluate(
     ({ scrollerSel, targetSel, inset }) => {
-      const scroller = document.querySelector(scrollerSel) as HTMLElement | null;
+      const scroller = document.querySelector(
+        scrollerSel,
+      ) as HTMLElement | null;
       const target = document.querySelector(targetSel) as HTMLElement | null;
       if (!scroller || !target) {
         throw new Error(`scroll targets missing: ${scrollerSel} ${targetSel}`);
@@ -83,14 +87,20 @@ async function scrollScrollerSoTargetNearBottom(
 async function prepareExpandedParticleSection(page: Page) {
   await page.goto("/#/config#config-particle-limiter");
   await waitForConfigEditor(page);
-  await expect(page.getByTestId("config-particle-limiter-section")).toBeVisible();
-  await expect(page.getByTestId("particle-limiter-enabled-switch")).toBeVisible();
+  await expect(
+    page.getByTestId("config-particle-limiter-section"),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("particle-limiter-enabled-switch"),
+  ).toBeVisible();
   await expect(page.getByTestId("limiter-state-tag")).toHaveText(
     "ファイルで有効",
   );
   await expect(page.getByTestId("input-ps_max_particles")).toBeVisible();
   await scrollScrollerSoTargetNearTop(page, "#config-particle-limiter", 24);
-  await expect(page.getByTestId("config-particle-restart-notice")).toBeInViewport();
+  await expect(
+    page.getByTestId("config-particle-restart-notice"),
+  ).toBeInViewport();
   await expect(page.getByTestId("limiter-state-tag")).toBeInViewport();
   await expect(page.getByTestId("input-ps_max_particles")).toBeInViewport();
 }
@@ -112,7 +122,11 @@ test("config bottom save and last particle fields ja @ 1280px", async ({
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await prepareExpandedParticleSection(page);
-  await scrollScrollerSoTargetNearBottom(page, "[data-testid='save-config-btn']", 32);
+  await scrollScrollerSoTargetNearBottom(
+    page,
+    "[data-testid='save-config-btn']",
+    32,
+  );
   await expect(page.getByTestId("field-ps_trails_penalty")).toBeInViewport();
   await expect(page.getByTestId("save-config-btn")).toBeInViewport();
   await page.screenshot({
@@ -128,9 +142,13 @@ test("config particle section collapsed ja @ 1280px", async ({ page }) => {
     .getByTestId("config-particle-limiter-section")
     .getByRole("button", { expanded: false });
   await expect(particleToggle).toBeVisible();
-  await expect(page.getByTestId("particle-limiter-enabled-switch")).toBeHidden();
+  await expect(
+    page.getByTestId("particle-limiter-enabled-switch"),
+  ).toBeHidden();
   await scrollScrollerSoTargetNearTop(page, "#config-particle-limiter", 24);
-  await expect(page.getByTestId("config-particle-limiter-section")).toBeInViewport();
+  await expect(
+    page.getByTestId("config-particle-limiter-section"),
+  ).toBeInViewport();
   await page.screenshot({
     path: "/opt/cursor/artifacts/config-view-particle-collapsed-1280.png",
   });
