@@ -79,7 +79,13 @@ export type AutomationItemDTO = WailsDTO<automation.AutomationItem>;
 export type AutomationRunLogEntryDTO = WailsDTO<automation.RunLogEntry>;
 export type AutomationRuntimeStatusDTO = WailsDTO<automation.RuntimeStatus>;
 export type DetectedPowerPlanDTO = WailsDTO<automation.DetectedPowerPlan>;
-export type VRChatConfigDTO = WailsDTO<wailsapp.VRChatConfigDTO>;
+export type VRChatConfigDTO = Omit<
+  WailsDTO<wailsapp.VRChatConfigDTO>,
+  "particleLimiter" | "particleSave"
+> & {
+  particleLimiter: ParticleLimiterSettingsDTO;
+  particleSave: ParticleLimiterSaveDTO;
+};
 export type ParticleLimiterSettingsDTO =
   WailsDTO<usecase.ParticleLimiterSettingsDTO>;
 export type ParticleLimiterSaveDTO = WailsDTO<usecase.ParticleLimiterSaveDTO>;
@@ -952,7 +958,8 @@ export const App = {
    */
   getVRChatConfig: bindGo((a) => a.GetVRChatConfig(), EMPTY_VRCHAT_CONFIG),
   saveVRChatConfig: bindGo(
-    (a, dto: VRChatConfigDTO) => a.SaveVRChatConfig(dto),
+    (a, dto: VRChatConfigDTO) =>
+      a.SaveVRChatConfig(dto as wailsapp.VRChatConfigDTO),
     undefined,
   ),
   deleteVRChatConfig: bindGo((a) => a.DeleteVRChatConfig(), undefined),

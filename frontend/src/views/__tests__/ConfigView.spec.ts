@@ -63,7 +63,7 @@ const sampleConfig: VRChatConfigDTO = {
     configExists: true,
     limiterEnabled: { value: true, isSet: true, default: false },
     fields: [],
-  } as VRChatConfigDTO["particleLimiter"],
+  },
   particleSave: {
     limiterEnabled: true,
     intValues: {},
