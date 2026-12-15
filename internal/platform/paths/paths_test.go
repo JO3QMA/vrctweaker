@@ -18,6 +18,22 @@ func TestVRChatConfigPathOrFallback_usesDataDir(t *testing.T) {
 	}
 }
 
+func TestVRChatLocalPlayerModerationsDir_underDataDir(t *testing.T) {
+	t.Parallel()
+	dir, err := VRChatDataDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := VRChatLocalPlayerModerationsDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(dir, "LocalPlayerModerations")
+	if got != want {
+		t.Fatalf("VRChatLocalPlayerModerationsDir() = %q, want %q", got, want)
+	}
+}
+
 func TestDefaultVRChatOutputLogDir_matchesConfigParent(t *testing.T) {
 	t.Parallel()
 	dir, err := VRChatDataDir()

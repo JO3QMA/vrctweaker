@@ -115,6 +115,10 @@ func (m *maintUserCacheRepo) GetByVRCUserID(context.Context, string) (*identity.
 	return nil, nil
 }
 
+func (m *maintUserCacheRepo) GetDisplayNamesByVRCUserIDs(context.Context, []string) (map[string]string, error) {
+	return map[string]string{}, nil
+}
+
 func (m *maintUserCacheRepo) ListFavorites(context.Context) ([]*identity.UserCache, error) {
 	return nil, nil
 }

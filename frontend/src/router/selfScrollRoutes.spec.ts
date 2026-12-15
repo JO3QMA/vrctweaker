@@ -17,6 +17,7 @@ describe("selfScroll route meta", () => {
       "routes.worldDetail",
       "routes.automation",
       "routes.oscHub",
+      "routes.avatarModerations",
       "routes.settings",
     ];
     for (const titleKey of expected) {

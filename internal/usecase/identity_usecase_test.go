@@ -76,6 +76,19 @@ func (m *mockUserCacheRepo) GetByVRCUserID(_ context.Context, id string) (*ident
 	return nil, nil
 }
 
+func (m *mockUserCacheRepo) GetDisplayNamesByVRCUserIDs(_ context.Context, ids []string) (map[string]string, error) {
+	out := make(map[string]string)
+	for _, id := range ids {
+		if m.getByID != nil {
+			if u := m.getByID[id]; u != nil {
+				out[id] = strings.TrimSpace(u.DisplayName)
+			}
+			continue
+		}
+	}
+	return out, nil
+}
+
 func (m *mockUserCacheRepo) ListFavorites(_ context.Context) ([]*identity.UserCache, error) {
 	if m.listFavorites != nil {
 		return m.listFavorites, nil

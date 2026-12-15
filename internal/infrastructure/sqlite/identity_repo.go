@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"vrchat-tweaker/internal/domain/identity"
@@ -89,6 +90,62 @@ func (r *UserCacheRepository) List(ctx context.Context) ([]*identity.UserCache, 
 func (r *UserCacheRepository) GetByVRCUserID(ctx context.Context, vrcUserID string) (*identity.UserCache, error) {
 	row := r.db.QueryRowContext(ctx, `SELECT `+userCacheSelectCols+` FROM users_cache WHERE vrc_user_id = ?`, vrcUserID)
 	return scanUserCacheRow(row)
+}
+
+// GetDisplayNamesByVRCUserIDs returns display names for the given ids.
+func (r *UserCacheRepository) GetDisplayNamesByVRCUserIDs(ctx context.Context, vrcUserIDs []string) (map[string]string, error) {
+	out := make(map[string]string)
+	if len(vrcUserIDs) == 0 {
+		return out, nil
+	}
+	seen := make(map[string]struct{}, len(vrcUserIDs))
+	var args []interface{}
+	var placeholders []string
+	for _, id := range vrcUserIDs {
+		id = strings.TrimSpace(id)
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		placeholders = append(placeholders, "?")
+		args = append(args, id)
+	}
+	if len(args) == 0 {
+		return out, nil
+	}
+	const sqliteInChunkSize = 500
+	for start := 0; start < len(args); start += sqliteInChunkSize {
+		end := start + sqliteInChunkSize
+		if end > len(args) {
+			end = len(args)
+		}
+		chunkArgs := args[start:end]
+		chunkPlaceholders := placeholders[start:end]
+		q := `SELECT vrc_user_id, display_name FROM users_cache WHERE vrc_user_id IN (` + strings.Join(chunkPlaceholders, ",") + `)`
+		rows, err := r.db.QueryContext(ctx, q, chunkArgs...)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var id, name sql.NullString
+			if err := rows.Scan(&id, &name); err != nil {
+				_ = rows.Close()
+				return nil, err
+			}
+			if id.Valid && name.Valid {
+				out[strings.TrimSpace(id.String)] = strings.TrimSpace(name.String)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		_ = rows.Close()
+	}
+	return out, nil
 }
 
 // ListFavorites returns favorites among API friends.

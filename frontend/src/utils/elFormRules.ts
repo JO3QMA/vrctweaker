@@ -173,6 +173,29 @@ export function optionalLaunchArgLineRule(t: FormRuleTranslator): FormItemRule {
   };
 }
 
+const VRC_USER_ID_PATTERN =
+  /^usr_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+/** VRChat user id for local moderation keys (usr_ + UUID). */
+export function moderationVrcUserIdRule(t: FormRuleTranslator): FormItemRule {
+  return {
+    validator: (_rule, value, callback) => {
+      const s = typeof value === "string" ? value.trim() : "";
+      if (!s) {
+        callback(new Error(t("formValidation.required")));
+        return;
+      }
+      // VRC_USER_ID_PATTERN implies no spaces/slashes and fixed length; pattern is the source of truth.
+      if (!VRC_USER_ID_PATTERN.test(s)) {
+        callback(new Error(t("formValidation.vrcUserIdInvalid")));
+        return;
+      }
+      callback();
+    },
+    trigger: ["blur", "change"],
+  };
+}
+
 export function scheduleWeekdaysRule(t: FormRuleTranslator): FormItemRule {
   return {
     type: "array",

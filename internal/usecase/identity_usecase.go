@@ -574,6 +574,14 @@ func (uc *IdentityUseCase) CachedUserByVRCUserID(ctx context.Context, vrcUserID 
 	return uc.userCacheRepo.GetByVRCUserID(ctx, strings.TrimSpace(vrcUserID))
 }
 
+// CachedDisplayNamesByVRCUserIDs returns display names without refreshing from the API.
+func (uc *IdentityUseCase) CachedDisplayNamesByVRCUserIDs(ctx context.Context, vrcUserIDs []string) (map[string]string, error) {
+	if uc.userCacheRepo == nil {
+		return map[string]string{}, nil
+	}
+	return uc.userCacheRepo.GetDisplayNamesByVRCUserIDs(ctx, vrcUserIDs)
+}
+
 // AvatarDisplayName resolves the VRChat avatar name for an id when logged in.
 // A row in avatar_cache whose fetched_at is within AvatarNameCacheTTL (30 days, same as UserCacheTTL)
 // is returned without GET /avatars/{id}. API calls use a 5s timeout. A failed refresh falls back to

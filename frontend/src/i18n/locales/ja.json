@@ -30,6 +30,7 @@
     "automation": "オートメーション",
     "oscHub": "OSCハブ",
     "configOther": "その他の設定",
+    "avatarModerations": "アバター表示設定",
     "video": "動画",
     "settings": "設定",
     "licenses": "OSSライセンス",
@@ -46,6 +47,7 @@
     "automation": "オートメーション",
     "oscHub": "OSCハブ",
     "configOther": "その他の設定",
+    "avatarModerations": "アバター表示設定",
     "video": "動画",
     "settings": "設定"
   },
@@ -97,7 +99,8 @@
     "integerRange": "{min}から{max}までの整数を入力してください。",
     "numericRangeHint": "{min}〜{max}",
     "launchArgInvalid": "起動引数は改行を含めない1行で入力してください。",
-    "scheduleWeekdaysRequired": "曜日を1つ以上選択してください。"
+    "scheduleWeekdaysRequired": "曜日を1つ以上選択してください。",
+    "vrcUserIdInvalid": "有効なVRChatユーザーID（usr_で始まる形式）を入力してください。"
   },
   "chart": {
     "hour": "時間",
@@ -1274,6 +1277,35 @@
         "description": "No linguistic content, Not applicable"
       }
     }
+  },
+  "avatarModerations": {
+    "title": "アバター表示設定",
+    "intro": "VRChatがローカルに保存するユーザーごとのアバター表示/非表示設定を編集できます。ファイルは次の場所にあります。",
+    "unsupported": "この機能はWindows版でのみ利用できます。",
+    "vrchatRunningWarning": "VRChatの起動中はファイルが上書きされることがあります。保存前にVRChatを終了することを推奨します。",
+    "loadError": "設定の読み込みに失敗しました。",
+    "saveError": "設定の保存に失敗しました。",
+    "saved": "設定を保存しました。",
+    "noAccount": "アカウントを選択してください。",
+    "noAccountFile": "このアカウント用の設定ファイル（*-show-hide-user.vrcset）はまだありません。VRChatで一度アバター表示/非表示を設定すると作成されます。",
+    "reloadAfterSave": "保存は完了しましたが、一覧の再読み込みに失敗しました。更新ボタンで再度読み込んでください。",
+    "duplicateUser": "同じユーザーIDが既にあります。",
+    "accountLabel": "ローカルアカウント",
+    "accountPlaceholder": "ユーザーIDまたはファイルを選択",
+    "searchPlaceholder": "ユーザーIDまたは表示名で検索",
+    "addEntry": "ユーザーを追加",
+    "empty": "設定はまだありません。",
+    "colUserId": "ユーザーID",
+    "colDisplayName": "表示名",
+    "colState": "状態",
+    "colRaw": "値",
+    "stateHide": "非表示",
+    "stateShow": "表示",
+    "stateUnknown": "不明（{value}）",
+    "displayNameUnknown": "（不明）",
+    "opaqueLine": "不明な行（そのまま保持）",
+    "pendingDeleteBanner": "削除予定{count}件",
+    "undoDelete": "取り消し"
   },
   "video": {
     "title": "動画",

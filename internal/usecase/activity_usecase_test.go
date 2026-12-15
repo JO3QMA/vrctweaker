@@ -477,6 +477,9 @@ func (r *activityUserCacheRepo) GetByVRCUserID(_ context.Context, id string) (*i
 	}
 	return r.byID[id], nil
 }
+func (r *activityUserCacheRepo) GetDisplayNamesByVRCUserIDs(_ context.Context, _ []string) (map[string]string, error) {
+	return map[string]string{}, nil
+}
 func (r *activityUserCacheRepo) ListFavorites(_ context.Context) ([]*identity.UserCache, error) {
 	return nil, nil
 }

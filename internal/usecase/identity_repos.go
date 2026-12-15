@@ -11,6 +11,7 @@ type userCacheRepo interface {
 	// List returns Listable friends (named API friends with status), not log-only stubs or unresolved pipeline presence.
 	List(ctx context.Context) ([]*identity.UserCache, error)
 	GetByVRCUserID(ctx context.Context, vrcUserID string) (*identity.UserCache, error)
+	GetDisplayNamesByVRCUserIDs(ctx context.Context, vrcUserIDs []string) (map[string]string, error)
 	ListFavorites(ctx context.Context) ([]*identity.UserCache, error)
 	Save(ctx context.Context, u *identity.UserCache) error
 	SaveBatch(ctx context.Context, users []*identity.UserCache) error

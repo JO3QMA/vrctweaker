@@ -30,6 +30,7 @@
     "automation": "自动化",
     "oscHub": "OSC hub",
     "configOther": "其他设置",
+    "avatarModerations": "头像显示/隐藏",
     "settings": "设置",
     "licenses": "OSS 许可",
     "legalPrivacy": "隐私政策",
@@ -46,6 +47,7 @@
     "automation": "自动化",
     "oscHub": "OSC hub",
     "configOther": "其他设置",
+    "avatarModerations": "头像显示/隐藏",
     "settings": "设置",
     "video": "视频"
   },
@@ -97,7 +99,8 @@
     "integerRange": "请输入 {min} 到 {max} 之间的整数。",
     "numericRangeHint": "{min}–{max}",
     "launchArgInvalid": "启动参数必须为不含换行的单行。",
-    "scheduleWeekdaysRequired": "请至少选择一个星期。"
+    "scheduleWeekdaysRequired": "请至少选择一个星期。",
+    "vrcUserIdInvalid": "请输入有效的VRChat用户ID（以usr_开头）。"
   },
   "chart": {
     "hour": "小时",
@@ -1274,6 +1277,35 @@
         "description": "No linguistic content, Not applicable"
       }
     }
+  },
+  "avatarModerations": {
+    "title": "头像显示/隐藏",
+    "intro": "编辑 VRChat 在本地保存的每位用户的头像显示/隐藏设置。文件位于：",
+    "unsupported": "此功能仅在 Windows 上可用。",
+    "vrchatRunningWarning": "VRChat 运行时可能会覆盖这些文件。建议在保存前退出 VRChat。",
+    "loadError": "无法加载设置。",
+    "saveError": "无法保存设置。",
+    "saved": "已保存设置。",
+    "noAccount": "请选择账户。",
+    "noAccountFile": "此账户尚无设置文件（*-show-hide-user.vrcset）。在 VRChat 中更改一次显示/隐藏化身后会创建。",
+    "reloadAfterSave": "已保存，但重新加载列表失败。请点“刷新”再试。",
+    "duplicateUser": "该用户 ID 已存在。",
+    "accountLabel": "本地账户",
+    "accountPlaceholder": "选择用户 ID 或文件",
+    "searchPlaceholder": "按用户 ID 或显示名筛选",
+    "addEntry": "添加用户",
+    "empty": "尚无条目。",
+    "colUserId": "用户 ID",
+    "colDisplayName": "显示名",
+    "colState": "状态",
+    "colRaw": "值",
+    "stateHide": "隐藏",
+    "stateShow": "显示",
+    "stateUnknown": "未知（{value}）",
+    "displayNameUnknown": "（未知）",
+    "opaqueLine": "未知行（原样保留）",
+    "pendingDeleteBanner": "待删除 {count} 条",
+    "undoDelete": "撤销"
   },
   "video": {
     "title": "视频",

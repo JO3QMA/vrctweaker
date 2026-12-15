@@ -124,6 +124,9 @@ func (m *mockUserCacheRepoPresence) List(context.Context) ([]*identity.UserCache
 func (m *mockUserCacheRepoPresence) GetByVRCUserID(context.Context, string) (*identity.UserCache, error) {
 	return nil, nil
 }
+func (m *mockUserCacheRepoPresence) GetDisplayNamesByVRCUserIDs(context.Context, []string) (map[string]string, error) {
+	return map[string]string{}, nil
+}
 func (m *mockUserCacheRepoPresence) ListFavorites(context.Context) ([]*identity.UserCache, error) {
 	return nil, nil
 }

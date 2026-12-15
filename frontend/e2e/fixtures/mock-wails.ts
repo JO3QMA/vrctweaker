@@ -799,6 +799,16 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         ResolveVRChatAssetCachePath: () =>
           Promise.resolve('C:\\\\VRChat\\\\Cache'),
         ClearVRChatAssetCache: () => Promise.resolve(0),
+        GetLocalPlayerModerationStatus: () =>
+          Promise.resolve({
+            supported: true,
+            directory: 'C:\\\\VRChat\\\\LocalPlayerModerations',
+            directoryExists: true,
+            vrchatRunning: false,
+          }),
+        ListLocalPlayerModerationAccounts: () => Promise.resolve([]),
+        ListLocalPlayerModerationEntries: () => Promise.resolve([]),
+        SaveLocalPlayerModerationEntries: () => Promise.resolve(),
         ListAutomationItems: () => Promise.resolve(automationItems),
         SaveAutomationItem: () => Promise.resolve(),
         DeleteAutomationItem: () => Promise.resolve(),

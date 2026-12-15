@@ -99,6 +99,14 @@ export type OscHubTargetDTO = WailsDTO<usecase.OscHubTarget>;
 export type OscHubSettingsDTO = WailsDTO<usecase.OscHubSettings>;
 export type OscHubStatusDTO = WailsDTO<usecase.OscHubStatus>;
 export type OscHubTargetStatusDTO = WailsDTO<oschub.TargetStatus>;
+export type LocalPlayerModerationStatusDTO =
+  WailsDTO<usecase.LocalPlayerModerationStatus>;
+export type LocalPlayerModerationAccountDTO =
+  WailsDTO<usecase.LocalPlayerModerationAccount>;
+export type LocalPlayerModerationEntryDTO =
+  WailsDTO<usecase.LocalPlayerModerationEntry>;
+export type LocalPlayerModerationSaveEntryDTO =
+  WailsDTO<usecase.LocalPlayerModerationSaveEntry>;
 
 const CALL_APP_BINDINGS_MISSING = Symbol("callAppBindingsMissing");
 
@@ -219,6 +227,15 @@ function emptyCookieLinkageStatus(): CookieLinkageStatusDTO {
     cookiesFilePath: "",
     configPath: "",
     riskAcknowledged: false,
+  };
+}
+
+function emptyLocalPlayerModerationStatus(): LocalPlayerModerationStatusDTO {
+  return {
+    supported: false,
+    directory: "",
+    directoryExists: false,
+    vrchatRunning: false,
   };
 }
 
@@ -927,6 +944,24 @@ export const App = {
     "",
   ),
   clearVRChatAssetCache: bindGo((a) => a.ClearVRChatAssetCache(), 0),
+  getLocalPlayerModerationStatus: bindGo(
+    (a) => a.GetLocalPlayerModerationStatus(),
+    emptyLocalPlayerModerationStatus(),
+  ),
+  listLocalPlayerModerationAccounts: bindGo(
+    (a) => a.ListLocalPlayerModerationAccounts(),
+    [],
+  ),
+  listLocalPlayerModerationEntries: bindGo(
+    (a, accountUserID: string) =>
+      a.ListLocalPlayerModerationEntries(accountUserID),
+    [],
+  ),
+  saveLocalPlayerModerationEntries: bindGo(
+    (a, accountUserID: string, rows: LocalPlayerModerationSaveEntryDTO[]) =>
+      a.SaveLocalPlayerModerationEntries(accountUserID, rows),
+    undefined,
+  ),
   listAutomationItems: bindGo((a) => a.ListAutomationItems(), []),
   saveAutomationItem: bindGo(
     (a, item: AutomationItemDTO) => a.SaveAutomationItem(item),
