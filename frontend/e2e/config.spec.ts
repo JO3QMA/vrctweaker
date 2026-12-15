@@ -21,14 +21,25 @@ test.describe("Config", () => {
     await expect(page.getByTestId("disk-usage-panel-picture")).toBeVisible();
   });
 
-  test("particle limiter editor loads from nav", async ({ page }) => {
-    await page.goto("/#/config/particle-limiter");
+  test("particle limiter section on config view", async ({ page }) => {
+    await page.goto("/#/config#config-particle-limiter");
     await expect(
-      page.getByTestId("particle-limiter-restart-notice"),
+      page.getByTestId("config-particle-restart-notice"),
     ).toBeVisible();
-    await expect(page.getByTestId("particle-limiter-save-btn")).toBeVisible();
+    await expect(page.getByTestId("save-config-btn")).toBeVisible();
     await expect(
       page.getByTestId("particle-limiter-enabled-switch"),
+    ).toBeVisible();
+    await expect(page.getByTestId("input-ps_max_particles")).toBeVisible();
+  });
+
+  test("legacy particle limiter URL redirects to config anchor", async ({
+    page,
+  }) => {
+    await page.goto("/#/config/particle-limiter");
+    await expect(page).toHaveURL(/#\/config#config-particle-limiter/);
+    await expect(
+      page.getByTestId("config-particle-limiter-section"),
     ).toBeVisible();
   });
 });

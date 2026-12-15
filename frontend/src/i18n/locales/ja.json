@@ -30,7 +30,6 @@
     "automation": "オートメーション",
     "oscHub": "OSCハブ",
     "configOther": "その他の設定",
-    "particleLimiter": "アバターパーティクル制限",
     "video": "動画",
     "settings": "設定",
     "licenses": "OSSライセンス",
@@ -47,7 +46,6 @@
     "automation": "オートメーション",
     "oscHub": "OSCハブ",
     "configOther": "その他の設定",
-    "particleLimiter": "アバターパーティクル制限",
     "video": "動画",
     "settings": "設定"
   },
@@ -825,16 +823,11 @@
       "errResolve": "パスを解決できませんでした。",
       "errGeneric": "ディスク使用量の取得に失敗しました。"
     },
-    "particleLimiterLink": "アバターパーティクル制限",
-    "particleLimiterLinkHelp": "config.jsonのps_*キーとparticle_system_limiterのbetaフラグを編集します。"
+    "particleHeader": "アバターパーティクル制限",
+    "particleRestartNotice": "VRChatは起動時にconfig.jsonを読み込みます。保存後はVRChatを再起動すると反映されます。",
+    "particleResetAll": "パーティクル設定をすべて既定に戻す"
   },
   "particleLimiter": {
-    "title": "アバターパーティクル制限",
-    "intro": "VRChatのアバターパーティクルリミッター用キーをconfig.jsonで編集します。パス:",
-    "restartNotice": "VRChatは起動時にconfig.jsonを読み込みます。保存後はVRChatを再起動すると反映されます。",
-    "notFound": "config.jsonが見つかりません。作成してパーティクル制限を編集できます。",
-    "create": "config.jsonを作成",
-    "saved": "保存しました",
     "limiterHeader": "リミッター",
     "limiterHelp": "Questではデフォルトで有効です。それ以外ではbetasにparticle_system_limiterを追加・削除して有効／無効にします。",
     "limiterLabel": "パーティクルリミッター",
@@ -850,14 +843,8 @@
     "usingDefault": "既定",
     "rangeHint": "範囲{min}〜{max}。ドキュメント既定値{default}。",
     "resetKey": "既定に戻す",
-    "resetAll": "すべて既定に戻す",
     "resetAllConfirm": "ドキュメント記載のパーティクル制限キーをconfig.jsonから削除します。他のキーは保持されます。よろしいですか？",
     "resetDone": "既定に戻しました",
-    "save": "保存",
-    "errLoad": "パーティクル制限の読み込みに失敗しました",
-    "errCreate": "config.jsonの作成に失敗しました",
-    "errSave": "保存に失敗しました",
-    "errReset": "リセットに失敗しました",
     "keys": {
       "psmaxparticles": "1つのパーティクルシステムが生成できるパーティクル数の上限",
       "psmaxsystems": "アバター上のパーティクルシステム数の上限（ドキュメントの既定JSON）",

@@ -30,7 +30,6 @@
     "automation": "Automation",
     "oscHub": "OSC hub",
     "configOther": "Other settings",
-    "particleLimiter": "Avatar particle limits",
     "settings": "Settings",
     "licenses": "OSS licenses",
     "legalPrivacy": "Privacy Policy",
@@ -47,7 +46,6 @@
     "automation": "Automation",
     "oscHub": "OSC hub",
     "configOther": "Other settings",
-    "particleLimiter": "Avatar particle limits",
     "settings": "Settings",
     "video": "Video"
   },
@@ -825,16 +823,11 @@
       "errResolve": "Could not resolve path.",
       "errGeneric": "Failed to load disk usage."
     },
-    "particleLimiterLink": "Avatar particle system limits",
-    "particleLimiterLinkHelp": "Edit ps_* keys and the particle_system_limiter beta flag in config.json."
+    "particleHeader": "Avatar particle limits",
+    "particleRestartNotice": "VRChat reads config.json at startup. Restart VRChat after saving for changes to apply.",
+    "particleResetAll": "Reset all particle settings to default"
   },
   "particleLimiter": {
-    "title": "Avatar particle limits",
-    "intro": "Edit VRChat avatar particle limiter keys in config.json. Path:",
-    "restartNotice": "VRChat reads config.json at startup. Restart VRChat after saving for changes to apply.",
-    "notFound": "config.json not found. Create it to edit particle limiter settings.",
-    "create": "Create config.json",
-    "saved": "Saved",
     "limiterHeader": "Limiter",
     "limiterHelp": "VRChat enables the limiter by default on Quest only. On other platforms, add or remove the particle_system_limiter string in betas to enable or disable it.",
     "limiterLabel": "Particle limiter",
@@ -850,14 +843,8 @@
     "usingDefault": "Default",
     "rangeHint": "Range {min}–{max}. Documented default: {default}.",
     "resetKey": "Reset to default",
-    "resetAll": "Reset all to default",
     "resetAllConfirm": "Remove all documented particle limiter keys from config.json. Other keys are kept. Continue?",
     "resetDone": "Reset to default",
-    "save": "Save",
-    "errLoad": "Failed to load particle limiter settings",
-    "errCreate": "Failed to create config.json",
-    "errSave": "Failed to save",
-    "errReset": "Failed to reset",
     "keys": {
       "psmaxparticles": "Max particles a single particle system can spawn",
       "psmaxsystems": "Max particle systems on an avatar (default JSON on docs page)",

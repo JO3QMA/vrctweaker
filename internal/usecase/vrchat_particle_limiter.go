@@ -105,6 +105,20 @@ func (uc *VRChatParticleLimiterUseCase) Save(dto ParticleLimiterSaveDTO) error {
 	} else {
 		doc = map[string]json.RawMessage{}
 	}
+	if err := ApplyParticleLimiterSaveToDoc(doc, dto); err != nil {
+		return err
+	}
+	return uc.repo.WriteConfigDocument(doc)
+}
+
+// ApplyParticleLimiterSaveToDoc applies limiter + ps_* keys to an in-memory document.
+func ApplyParticleLimiterSaveToDoc(doc map[string]json.RawMessage, dto ParticleLimiterSaveDTO) error {
+	if doc == nil {
+		return errors.New("config document is nil")
+	}
+	if err := validateParticleSave(dto); err != nil {
+		return err
+	}
 	reset := make(map[string]struct{}, len(dto.ResetKeys))
 	for _, k := range dto.ResetKeys {
 		reset[k] = struct{}{}
@@ -134,7 +148,7 @@ func (uc *VRChatParticleLimiterUseCase) Save(dto ParticleLimiterSaveDTO) error {
 		}
 		doc[f.JSONKey] = raw
 	}
-	return uc.repo.WriteConfigDocument(doc)
+	return nil
 }
 
 func validateParticleSave(dto ParticleLimiterSaveDTO) error {

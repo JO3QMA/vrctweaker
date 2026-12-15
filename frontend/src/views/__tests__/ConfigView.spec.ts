@@ -59,6 +59,16 @@ const sampleConfig: VRChatConfigDTO = {
   cacheSize: 30,
   cacheExpiryDelay: 30,
   disableRichPresence: false,
+  particleLimiter: {
+    configExists: true,
+    limiterEnabled: { value: true, isSet: true, default: false },
+    fields: [],
+  } as VRChatConfigDTO["particleLimiter"],
+  particleSave: {
+    limiterEnabled: true,
+    intValues: {},
+    resetKeys: [],
+  },
 };
 
 async function mountEditor() {

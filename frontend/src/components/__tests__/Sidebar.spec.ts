@@ -22,10 +22,6 @@ const router = createRouter({
     },
     { path: "/video", component: { template: "<div />" } },
     { path: "/config", component: { template: "<div />" } },
-    {
-      path: "/config/particle-limiter",
-      component: { template: "<div />" },
-    },
     { path: "/settings", component: { template: "<div />" } },
   ],
 });
@@ -69,38 +65,17 @@ describe("Sidebar", () => {
     expect(wrapper.text()).toContain("動画");
   });
 
-  it("highlights particle limiter nav on particle limiter route", async () => {
-    await router.push("/config/particle-limiter");
-    await router.isReady();
-    const wrapper = mount(Sidebar, {
-      global: { plugins: [router] },
-    });
-    await flushPromises();
-    const particleItem = wrapper
-      .findAll(".el-menu-item")
-      .find((w) => w.text().includes("アバターパーティクル制限"));
-    const configOtherItem = wrapper
-      .findAll(".el-menu-item")
-      .find((w) => w.text().includes("その他の設定"));
-    expect(particleItem?.classes()).toContain("is-active");
-    expect(configOtherItem?.classes()).not.toContain("is-active");
-  });
-
-  it("highlights config other on /config only", async () => {
+  it("highlights config other on /config", async () => {
     await router.push("/config");
     await router.isReady();
     const wrapper = mount(Sidebar, {
       global: { plugins: [router] },
     });
     await flushPromises();
-    const particleItem = wrapper
-      .findAll(".el-menu-item")
-      .find((w) => w.text().includes("アバターパーティクル制限"));
     const configOtherItem = wrapper
       .findAll(".el-menu-item")
       .find((w) => w.text().includes("その他の設定"));
     expect(configOtherItem?.classes()).toContain("is-active");
-    expect(particleItem?.classes()).not.toContain("is-active");
   });
 
   it("highlights activity for world detail route", async () => {

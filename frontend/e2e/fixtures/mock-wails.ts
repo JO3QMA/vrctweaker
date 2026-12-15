@@ -85,7 +85,10 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
   const worldDetailsJson = JSON.stringify(SEED_WORLD_DETAILS);
   const automationItemsJson = JSON.stringify(SEED_AUTOMATION_ITEMS);
   const automationRunLogJson = JSON.stringify(SEED_AUTOMATION_RUN_LOG);
-  const vrchatConfigJson = JSON.stringify(SEED_VRCHAT_CONFIG);
+  const vrchatConfigJson = JSON.stringify({
+    ...SEED_VRCHAT_CONFIG,
+    particleLimiter: PARTICLE_LIMITER_MOCK_SETTINGS,
+  });
   const particleLimiterSettingsJson = JSON.stringify(
     PARTICLE_LIMITER_MOCK_SETTINGS,
   );

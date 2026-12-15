@@ -70,9 +70,6 @@ const ROUTE_SCROLL_LAYOUT: Record<string, RouteScrollLayoutConfig> = {
   },
   automation: { paddingRoot: ".automation-view.main-scroll-region" },
   config: { paddingRoot: ".config-view.route-scroll-root" },
-  "config-particle-limiter": {
-    paddingRoot: ".particle-limiter-view.route-scroll-root",
-  },
   video: { paddingRoot: ".video-view.route-scroll-root" },
   settings: {
     paddingRoot: ".settings-view.main-scroll-region",

@@ -4,6 +4,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"vrchat-tweaker/internal/usecase"
 )
 
 // ResolveVRChatAssetCachePath returns the absolute path Asset cache clear would target
@@ -47,7 +49,15 @@ func (a *App) GetVRChatConfig() (VRChatConfigDTO, error) {
 	if err != nil {
 		return VRChatConfigDTO{}, err
 	}
-	return toVRChatConfigDTO(cfg), nil
+	out := toVRChatConfigDTO(cfg)
+	if a.particleLimiter != nil {
+		particle, pErr := a.particleLimiter.Get()
+		if pErr != nil {
+			return VRChatConfigDTO{}, pErr
+		}
+		out.ParticleLimiter = particle
+	}
+	return out, nil
 }
 
 // SaveVRChatConfig writes config.json, preserving fields not covered by the DTO
@@ -76,7 +86,8 @@ func (a *App) SaveVRChatConfig(dto VRChatConfigDTO) error {
 		cfg.CacheExpiryDelay = d.CacheExpiryDelay
 		cfg.DisableRichPresence = d.DisableRichPresence
 	}
-	return a.vrchatConfigRepo.Write(cfg)
+	particleSave := dto.ParticleSave
+	return usecase.SaveVRChatConfigDocument(a.vrchatConfigRepo, cfg, particleSave)
 }
 
 // DeleteVRChatConfig removes config.json.

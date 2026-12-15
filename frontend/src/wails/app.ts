@@ -365,11 +365,11 @@ const EMPTY_ACTIVITY_STATS: ActivityStatsDTO = {
   topWorlds: [],
 };
 
-const EMPTY_PARTICLE_LIMITER_SETTINGS = {
+const EMPTY_PARTICLE_LIMITER_SETTINGS: ParticleLimiterSettingsDTO = {
   configExists: false,
   limiterEnabled: { value: false, isSet: false, default: false },
   fields: [],
-} as ParticleLimiterSettingsDTO;
+};
 
 const EMPTY_VRCHAT_CONFIG: VRChatConfigDTO = {
   cameraResWidth: 0,
@@ -383,6 +383,12 @@ const EMPTY_VRCHAT_CONFIG: VRChatConfigDTO = {
   cacheSize: 0,
   cacheExpiryDelay: 0,
   disableRichPresence: undefined,
+  particleLimiter: EMPTY_PARTICLE_LIMITER_SETTINGS,
+  particleSave: {
+    limiterEnabled: false,
+    intValues: {},
+    resetKeys: [],
+  },
 };
 
 const LOGIN_UNAVAILABLE: LoginResultDTO = {

@@ -30,7 +30,6 @@
     "automation": "自動化",
     "oscHub": "OSC hub",
     "configOther": "其他設定",
-    "particleLimiter": "頭像粒子限制",
     "settings": "設定",
     "licenses": "OSS 授權",
     "legalPrivacy": "隱私權政策",
@@ -47,7 +46,6 @@
     "automation": "自動化",
     "oscHub": "OSC hub",
     "configOther": "其他設定",
-    "particleLimiter": "頭像粒子限制",
     "settings": "設定",
     "video": "影片"
   },
@@ -825,16 +823,11 @@
       "errResolve": "無法解析路徑。",
       "errGeneric": "取得磁碟使用量失敗。"
     },
-    "particleLimiterLink": "頭像粒子系統限制",
-    "particleLimiterLinkHelp": "編輯 config.json 中的 ps_* 鍵與 particle_system_limiter beta 旗標。"
+    "particleHeader": "頭像粒子限制",
+    "particleRestartNotice": "VRChat會在啟動時讀取config.json。儲存後請重新啟動VRChat才會生效。",
+    "particleResetAll": "將所有粒子設定重設為預設"
   },
   "particleLimiter": {
-    "title": "頭像粒子限制",
-    "intro": "在 config.json 中編輯 VRChat 頭像粒子限制器鍵。路徑：",
-    "restartNotice": "VRChat 會在啟動時讀取 config.json。儲存後請重新啟動 VRChat 才會生效。",
-    "notFound": "找不到 config.json。可建立後編輯粒子限制。",
-    "create": "建立 config.json",
-    "saved": "已儲存",
     "limiterHeader": "限制器",
     "limiterHelp": "僅 Quest 預設啟用。其他平台請在 betas 新增或移除 particle_system_limiter。",
     "limiterLabel": "粒子限制器",
@@ -850,14 +843,8 @@
     "usingDefault": "預設",
     "rangeHint": "範圍 {min}–{max}。文件預設值 {default}。",
     "resetKey": "重設為預設",
-    "resetAll": "全部重設為預設",
     "resetAllConfirm": "將從 config.json 移除文件記載的粒子限制鍵，其他鍵會保留。要繼續嗎？",
     "resetDone": "已重設為預設",
-    "save": "儲存",
-    "errLoad": "無法載入粒子限制設定",
-    "errCreate": "無法建立 config.json",
-    "errSave": "儲存失敗",
-    "errReset": "重設失敗",
     "keys": {
       "psmaxparticles": "單一粒子系統可產生的最大粒子數",
       "psmaxsystems": "頭像上粒子系統數量上限（文件預設 JSON）",
