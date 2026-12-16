@@ -29,6 +29,7 @@ const (
 
 func normalizeSelfProfileBioLinks(links []string) ([]string, error) {
 	out := make([]string, 0, len(links))
+	seen := make(map[string]struct{})
 	for _, raw := range links {
 		s := strings.TrimSpace(raw)
 		if s == "" {
@@ -44,6 +45,10 @@ func normalizeSelfProfileBioLinks(links []string) ([]string, error) {
 		if u.Scheme != "http" && u.Scheme != "https" {
 			return nil, fmt.Errorf("bio link must use http or https")
 		}
+		if _, dup := seen[s]; dup {
+			continue
+		}
+		seen[s] = struct{}{}
 		out = append(out, s)
 	}
 	if len(out) > maxVRChatBioLinks {
@@ -53,7 +58,7 @@ func normalizeSelfProfileBioLinks(links []string) ([]string, error) {
 }
 
 func validateSelfProfileUpdate(req SelfProfileUpdate) (SelfProfileUpdate, error) {
-	bio := req.Bio
+	bio := strings.TrimSpace(req.Bio)
 	if utf8.RuneCountInString(bio) > maxVRChatBioRunes {
 		return SelfProfileUpdate{}, fmt.Errorf("bio must be at most %d characters", maxVRChatBioRunes)
 	}
@@ -108,6 +113,9 @@ func (uc *IdentityUseCase) UpdateSelfEditableProfile(ctx context.Context, req Se
 	u, _, err := uc.GetCurrentUser(ctx, false)
 	if err != nil {
 		return nil, err
+	}
+	if u == nil {
+		return nil, fmt.Errorf("current user unavailable")
 	}
 	id := strings.TrimSpace(u.ID)
 	if id == "" {

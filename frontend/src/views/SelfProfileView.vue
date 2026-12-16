@@ -1,5 +1,5 @@
 <template>
-  <div class="self-profile-view main-scroll-region route-scroll-root">
+  <div class="self-profile-view route-scroll-root">
     <h1 class="page-title">{{ t("selfProfile.title") }}</h1>
     <VtAlert
       v-if="!isLoggedIn"
@@ -80,11 +80,11 @@ async function load(forceRefresh = false): Promise<void> {
   try {
     const row = await App.getSelfProfile(forceRefresh);
     if (gen !== loadGen) return;
-    if (editing.value && forceRefresh) return;
+    if (forceRefresh && (saveLoading.value || editing.value)) return;
     selected.value = row;
   } catch (e) {
     if (gen !== loadGen) return;
-    if (editing.value && forceRefresh) return;
+    if (forceRefresh && (saveLoading.value || editing.value)) return;
     selected.value = null;
     loadError.value = formatBackendError(e, t("selfProfile.loadFailed"));
   } finally {
@@ -111,6 +111,7 @@ async function onSaveEdit(payload: {
     if (gen !== saveGen) return;
     selected.value = updated;
     editing.value = false;
+    loadGen++;
     showToast.success(t("selfProfile.edit.saveSuccess"));
   } catch (e) {
     if (gen !== saveGen) return;
@@ -136,12 +137,9 @@ onUnmounted(() => {
 
 <style scoped>
 .self-profile-view {
-  height: 100%;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
 }
 
 .login-hint {

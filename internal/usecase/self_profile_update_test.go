@@ -3,12 +3,28 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"vrchat-tweaker/internal/domain/identity"
 	"vrchat-tweaker/internal/infrastructure/vrchatapi"
 )
+
+func TestNormalizeSelfProfileBioLinks_deduplicates(t *testing.T) {
+	t.Parallel()
+	got, err := normalizeSelfProfileBioLinks([]string{
+		"https://example.com",
+		"https://example.com",
+		"https://other.example",
+	})
+	if err != nil {
+		t.Fatalf("normalizeSelfProfileBioLinks: %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("links = %v, want 2 unique", got)
+	}
+}
 
 func TestValidateSelfProfileUpdate_limits(t *testing.T) {
 	t.Parallel()
@@ -22,7 +38,7 @@ func TestValidateSelfProfileUpdate_limits(t *testing.T) {
 	}
 	tooMany := make([]string, maxVRChatBioLinks+1)
 	for i := range tooMany {
-		tooMany[i] = "https://example.com"
+		tooMany[i] = fmt.Sprintf("https://example.com/%d", i)
 	}
 	if _, err := validateSelfProfileUpdate(SelfProfileUpdate{BioLinks: tooMany}); err == nil {
 		t.Fatal("want error for too many bio links")

@@ -255,7 +255,7 @@ async function onSave() {
   if (!valid) return;
   const links = bioLinkRows.value.map((r) => r.value.trim()).filter(Boolean);
   emit("save", {
-    bio: model.bio,
+    bio: model.bio.trim(),
     bioLinks: links,
     pronouns: model.pronouns.trim(),
   });

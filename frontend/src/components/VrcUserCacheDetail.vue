@@ -92,7 +92,7 @@
           }}</span>
         </div>
         <SelfProfileEditForm
-          v-if="variant === 'self' && selfEditing"
+          v-if="variant === 'self' && selfEditing && selected"
           :initial="selected"
           :saving="selfSaveLoading"
           @cancel="emit('cancelEdit')"
@@ -112,14 +112,8 @@
           <p v-if="selected.bio" class="profile-bio multiline">
             {{ selected.bio }}
           </p>
-          <ul
-            v-if="jsonStringArray(selected.bioLinksJson).length"
-            class="profile-bio-links"
-          >
-            <li
-              v-for="(u, i) in jsonStringArray(selected.bioLinksJson)"
-              :key="i"
-            >
+          <ul v-if="bioLinks.length" class="profile-bio-links">
+            <li v-for="(u, i) in bioLinks" :key="i">
               <SafeExternalUrlLink
                 :url="u"
                 :test-id="`profile-bio-link-${i}`"
@@ -366,7 +360,10 @@ function getCardBodyEl(): HTMLElement | null {
 function getScrollContainer(): HTMLElement | null {
   if (props.variant === "self") {
     const root = detailRoot.value?.closest(".route-scroll-root");
-    return root instanceof HTMLElement ? root : null;
+    if (root instanceof HTMLElement) {
+      return root;
+    }
+    return getCardBodyEl();
   }
   return getCardBodyEl();
 }
@@ -393,6 +390,10 @@ const emit = defineEmits<{
   cancelEdit: [];
   saveEdit: [payload: { bio: string; bioLinks: string[]; pronouns: string }];
 }>();
+
+const bioLinks = computed(() =>
+  props.selected ? jsonStringArray(props.selected.bioLinksJson) : [],
+);
 
 const bannerSrc = computed(() =>
   props.selected ? friendProfileBannerUrl(props.selected) : undefined,
