@@ -154,6 +154,11 @@ func (uc *IdentityUseCase) fetchAndUpsertCurrentUser(ctx context.Context, sessio
 	if id := strings.TrimSpace(u.ID); id != "" {
 		if mergeErr := uc.mergeSelfProfileFromPublicAPI(ctx, id, cache); mergeErr != nil {
 			log.Printf("identity: merge self public profile: %v", mergeErr)
+			if existing, gerr := uc.userCacheRepo.GetSelfBySessionFingerprint(ctx, sessionFingerprint); gerr == nil && existing != nil {
+				cache.Bio = existing.Bio
+				cache.BioLinksJSON = existing.BioLinksJSON
+				cache.Pronouns = existing.Pronouns
+			}
 		}
 	}
 	if err := uc.userCacheRepo.UpsertSelf(ctx, cache); err != nil {

@@ -55,6 +55,7 @@ const editing = ref(false);
 const loadError = ref<string | null>(null);
 const selected = ref<UserCacheDTO | null>(null);
 let saveGen = 0;
+let loadGen = 0;
 
 function formatBackendError(e: unknown, fallback: string): string {
   if (e instanceof Error && e.message) return e.message;
@@ -75,14 +76,22 @@ async function load(forceRefresh = false): Promise<void> {
   } else {
     loading.value = true;
   }
+  const gen = ++loadGen;
   try {
-    selected.value = await App.getSelfProfile(forceRefresh);
+    const row = await App.getSelfProfile(forceRefresh);
+    if (gen !== loadGen) return;
+    if (editing.value && forceRefresh) return;
+    selected.value = row;
   } catch (e) {
+    if (gen !== loadGen) return;
+    if (editing.value && forceRefresh) return;
     selected.value = null;
     loadError.value = formatBackendError(e, t("selfProfile.loadFailed"));
   } finally {
-    loading.value = false;
-    refreshLoading.value = false;
+    if (gen === loadGen) {
+      loading.value = false;
+      refreshLoading.value = false;
+    }
   }
 }
 
@@ -121,6 +130,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   saveGen++;
+  loadGen++;
 });
 </script>
 

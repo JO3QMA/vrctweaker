@@ -870,9 +870,8 @@ export const App = {
     (a, forceRefresh?: boolean) => a.GetSelfProfile(forceRefresh ?? false),
     EMPTY_USER_CACHE,
   ),
-  updateSelfProfile: bindGo(
-    (a, req: SelfProfileUpdateDTO) => a.UpdateSelfProfile(req),
-    EMPTY_USER_CACHE,
+  updateSelfProfile: bindGoRequiresBindings((a, req: SelfProfileUpdateDTO) =>
+    a.UpdateSelfProfile(req),
   ),
   setFavorite: bindGo(
     (a, vrcUserId: string, favorite: boolean) =>

@@ -320,6 +320,7 @@ func schemaStatements() []string {
 			profile_pic_override_thumbnail TEXT,
 			bio TEXT,
 			bio_links_json TEXT,
+			pronouns TEXT,
 			current_avatar_id TEXT,
 			current_avatar_image_url TEXT,
 			current_avatar_tags_json TEXT,

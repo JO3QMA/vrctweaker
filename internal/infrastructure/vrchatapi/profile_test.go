@@ -11,6 +11,15 @@ import (
 
 const testProfileUserID = "usr_profile_test"
 
+func TestClient_GetPublicProfile_emptyUserID(t *testing.T) {
+	t.Parallel()
+	c := NewClient("")
+	_, err := c.GetPublicProfile(context.Background(), "", true)
+	if err == nil {
+		t.Fatal("expected error for empty user id")
+	}
+}
+
 func TestClient_GetPublicProfile_asSelfQuery(t *testing.T) {
 	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

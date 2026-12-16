@@ -141,6 +141,7 @@
                 v-if="!selfEditing"
                 variant="secondary"
                 data-testid="self-profile-edit"
+                :disabled="refreshLoading"
                 @click="emit('startEdit')"
               >
                 {{ t("selfProfile.edit.open") }}
@@ -361,6 +362,15 @@ function getCardBodyEl(): HTMLElement | null {
   return detailRoot.value?.querySelector(".el-card__body") ?? null;
 }
 
+/** Self profile scrolls `.route-scroll-root`; friends scroll inside `.el-card__body`. */
+function getScrollContainer(): HTMLElement | null {
+  if (props.variant === "self") {
+    const root = detailRoot.value?.closest(".route-scroll-root");
+    return root instanceof HTMLElement ? root : null;
+  }
+  return getCardBodyEl();
+}
+
 function detachCardBodyScroll() {
   if (cardBodyScrollEl) {
     cardBodyScrollEl.removeEventListener("scroll", onScroll);
@@ -370,10 +380,10 @@ function detachCardBodyScroll() {
 
 function attachCardBodyScroll() {
   detachCardBodyScroll();
-  const body = getCardBodyEl();
-  if (!body) return;
-  cardBodyScrollEl = body;
-  body.addEventListener("scroll", onScroll, { passive: true });
+  const container = getScrollContainer();
+  if (!container) return;
+  cardBodyScrollEl = container;
+  container.addEventListener("scroll", onScroll, { passive: true });
 }
 
 const emit = defineEmits<{
@@ -403,15 +413,15 @@ function onFavoriteUpdate(val: boolean | string | number | undefined) {
 }
 
 function updateStickyHeaderVisibility() {
-  const body = getCardBodyEl();
+  const container = getScrollContainer();
   const anchor = nameAnchor.value;
-  if (!body || !anchor) return;
-  const bodyRect = body.getBoundingClientRect();
+  if (!container || !anchor) return;
+  const containerRect = container.getBoundingClientRect();
   const anchorRect = anchor.getBoundingClientRect();
   stickyHeaderVisible.value = friendDetailStickyHeaderVisible({
-    scrollTop: body.scrollTop,
+    scrollTop: container.scrollTop,
     anchorTopViewport: anchorRect.top,
-    bodyTopViewport: bodyRect.top,
+    bodyTopViewport: containerRect.top,
   });
 }
 
@@ -438,9 +448,9 @@ watch(
     if (!sel) return;
     await nextTick();
     attachCardBodyScroll();
-    const body = getCardBodyEl();
-    if (body && (!prev || prev.vrcUserId !== sel.vrcUserId)) {
-      body.scrollTop = 0;
+    const container = getScrollContainer();
+    if (container && (!prev || prev.vrcUserId !== sel.vrcUserId)) {
+      container.scrollTop = 0;
     }
     updateStickyHeaderVisibility();
   },

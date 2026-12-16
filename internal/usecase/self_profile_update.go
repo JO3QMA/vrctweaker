@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/url"
 	"strings"
 	"unicode/utf8"
@@ -83,6 +84,9 @@ func (uc *IdentityUseCase) UpdateSelfEditableProfile(ctx context.Context, req Se
 		return nil, err
 	}
 	if err := uc.handleSessionError(uc.apiClient.UpdateUserPronouns(ctx, id, normalized.Pronouns)); err != nil {
+		if _, refreshErr := uc.GetSelfProfile(ctx, true); refreshErr != nil {
+			log.Printf("identity: refresh self cache after partial profile update: %v", refreshErr)
+		}
 		return nil, err
 	}
 	return uc.GetSelfProfile(ctx, true)

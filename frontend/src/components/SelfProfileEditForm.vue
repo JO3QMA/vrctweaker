@@ -12,27 +12,30 @@
     <el-form-item :label="t('selfProfile.edit.pronouns')" prop="pronouns">
       <el-input
         v-model="model.pronouns"
-        :maxlength="32"
-        show-word-limit
         clearable
         data-testid="self-profile-edit-pronouns"
       />
+      <p class="field-rune-hint text-body-sm">
+        {{ countRunes((model.pronouns ?? "").trim()) }} /
+        {{ MAX_PRONOUNS_RUNES }}
+      </p>
     </el-form-item>
     <el-form-item :label="t('selfProfile.edit.bio')" prop="bio">
       <el-input
         v-model="model.bio"
         type="textarea"
         :rows="4"
-        :maxlength="512"
-        show-word-limit
         data-testid="self-profile-edit-bio"
       />
+      <p class="field-rune-hint text-body-sm">
+        {{ countRunes(model.bio ?? "") }} / {{ MAX_BIO_RUNES }}
+      </p>
     </el-form-item>
     <el-form-item :label="t('selfProfile.edit.bioLinks')">
       <div class="bio-links-editor">
         <div
-          v-for="(_link, index) in model.bioLinks"
-          :key="index"
+          v-for="(row, index) in bioLinkRows"
+          :key="row.id"
           class="bio-link-row"
         >
           <el-form-item
@@ -41,9 +44,10 @@
             class="bio-link-field"
           >
             <el-input
-              v-model="model.bioLinks[index]"
+              v-model="row.value"
               :placeholder="t('selfProfile.edit.bioLinkPlaceholder')"
               :data-testid="`self-profile-edit-bio-link-${index}`"
+              @input="syncBioLinkModelFromRows"
             />
           </el-form-item>
           <VtButton
@@ -56,7 +60,7 @@
           </VtButton>
         </div>
         <VtButton
-          v-if="model.bioLinks.length < maxBioLinks"
+          v-if="bioLinkRows.length < maxBioLinks"
           variant="secondary"
           data-testid="self-profile-edit-bio-link-add"
           :disabled="saving"
@@ -69,7 +73,7 @@
     <p class="self-profile-status-hint text-body-sm">
       {{ t("selfProfile.edit.statusOnDashboard") }}
       <router-link
-        to="/dashboard"
+        :to="{ name: 'dashboard' }"
         class="dashboard-link"
         data-testid="self-profile-edit-dashboard-link"
       >
@@ -99,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { FormInstance, FormItemRule } from "element-plus";
 import VtButton from "./VtButton.vue";
@@ -109,6 +113,8 @@ import { jsonStringArray } from "../utils/vrcUserCacheDisplay";
 const MAX_BIO_LINKS = 3;
 const MAX_BIO_RUNES = 512;
 const MAX_PRONOUNS_RUNES = 32;
+
+type BioLinkRow = { id: number; value: string };
 
 const props = defineProps<{
   initial: UserCacheDTO;
@@ -124,26 +130,35 @@ const { t } = useI18n();
 const formRef = ref<FormInstance>();
 const maxBioLinks = MAX_BIO_LINKS;
 
+let nextBioLinkRowId = 1;
+const bioLinkRows = ref<BioLinkRow[]>([]);
+
 const model = reactive({
   bio: "",
   pronouns: "",
+  /** Mirrors bioLinkRows values for el-form prop paths. */
   bioLinks: [] as string[],
 });
+
+function syncBioLinkModelFromRows() {
+  model.bioLinks = bioLinkRows.value.map((r) => r.value);
+}
 
 function syncFromInitial(user: UserCacheDTO) {
   model.bio = user.bio ?? "";
   model.pronouns = user.pronouns ?? "";
   const links = jsonStringArray(user.bioLinksJson);
-  model.bioLinks = links.length > 0 ? [...links] : [""];
+  const vals = links.length > 0 ? links : [""];
+  bioLinkRows.value = vals.map((value) => ({
+    id: nextBioLinkRowId++,
+    value,
+  }));
+  syncBioLinkModelFromRows();
 }
 
-watch(
-  () => props.initial,
-  (user) => {
-    if (user) syncFromInitial(user);
-  },
-  { immediate: true },
-);
+onMounted(() => {
+  syncFromInitial(props.initial);
+});
 
 function countRunes(s: string): number {
   return [...s].length;
@@ -219,23 +234,26 @@ const bioLinkRules: FormItemRule[] = [
 ];
 
 function addBioLink() {
-  if (model.bioLinks.length >= MAX_BIO_LINKS) return;
-  model.bioLinks.push("");
+  if (bioLinkRows.value.length >= MAX_BIO_LINKS) return;
+  bioLinkRows.value.push({ id: nextBioLinkRowId++, value: "" });
+  syncBioLinkModelFromRows();
 }
 
 function removeBioLink(index: number) {
-  model.bioLinks.splice(index, 1);
-  if (model.bioLinks.length === 0) {
-    model.bioLinks.push("");
+  bioLinkRows.value.splice(index, 1);
+  if (bioLinkRows.value.length === 0) {
+    bioLinkRows.value.push({ id: nextBioLinkRowId++, value: "" });
   }
+  syncBioLinkModelFromRows();
 }
 
 async function onSave() {
+  syncBioLinkModelFromRows();
   const form = formRef.value;
   if (!form) return;
   const valid = await form.validate().catch(() => false);
   if (!valid) return;
-  const links = model.bioLinks.map((l) => l.trim()).filter(Boolean);
+  const links = bioLinkRows.value.map((r) => r.value.trim()).filter(Boolean);
   emit("save", {
     bio: model.bio,
     bioLinks: links,
@@ -265,6 +283,11 @@ async function onSave() {
 .bio-link-field {
   flex: 1;
   margin-bottom: 0;
+}
+
+.field-rune-hint {
+  margin: var(--space-inline) 0 0;
+  color: var(--color-text-secondary);
 }
 
 .self-profile-status-hint {
