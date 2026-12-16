@@ -201,4 +201,49 @@ func TestValidateLaunchJoinFields(t *testing.T) {
 	}); err == nil {
 		t.Fatal("expected owner required")
 	}
+	if err := ValidateLaunchJoinFields(&LaunchArgsParsed{
+		JoinWorldID:  "wrld_11111111-1111-4111-8111-111111111111",
+		InstanceType: "friendsPluss",
+	}); err == nil {
+		t.Fatal("expected invalid instance type")
+	}
+}
+
+func TestParseLaunchJoinInput_RejectsNonVRChatHTTPS(t *testing.T) {
+	_, err := ParseLaunchJoinInput("https://evil.example.com/vrchat.com/home/launch?worldId=x&instanceId=y")
+	if err == nil {
+		t.Fatal("expected error for hostile host")
+	}
+}
+
+func TestParseLaunchJoinInput_VRChatSchemeQueryOrder(t *testing.T) {
+	loc := testWorldID + ":100~hidden(usr_11111111-1111-4111-8111-111111111111)"
+	raw := "vrchat://launch?foo=bar&id=" + loc
+	f, err := ParseLaunchJoinInput(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.JoinWorldID != testWorldID || f.InstanceType != InstanceTypeFriendsPlus {
+		t.Fatalf("got %+v", f)
+	}
+}
+
+func TestParseLaunchJoinLocation_InvalidWorldAndInstance(t *testing.T) {
+	if _, err := ParseLaunchJoinLocation("wrld_not-a-uuid:100"); err == nil {
+		t.Fatal("expected invalid world id")
+	}
+	if _, err := ParseLaunchJoinLocation(testWorldID + ":1:2"); err == nil {
+		t.Fatal("expected invalid instance short name")
+	}
+}
+
+func TestParseLaunchArgsForGUI_MalformedLaunchURLStaysCustom(t *testing.T) {
+	tok := "vrchat://launch?id=wrld_bad"
+	p := ParseLaunchArgsForGUI(tok)
+	if p.JoinWorldID != "" {
+		t.Fatalf("expected join unset, got %+v", p)
+	}
+	if !strings.Contains(p.Custom, "vrchat://") {
+		t.Fatalf("expected token in custom: %q", p.Custom)
+	}
 }

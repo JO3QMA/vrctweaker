@@ -11,7 +11,6 @@ import (
 )
 
 const launchURLPrefix = "vrchat://launch?id="
-const webLaunchHostPath = "vrchat.com/home/launch"
 
 // Instance type constants (GUI values).
 const (
@@ -39,9 +38,10 @@ const (
 )
 
 var (
-	worldIDPattern = regexp.MustCompile(`^wrld_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
-	userIDPattern  = regexp.MustCompile(`^usr_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
-	groupIDPattern = regexp.MustCompile(`^grp_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	worldIDPattern    = regexp.MustCompile(`^wrld_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	userIDPattern     = regexp.MustCompile(`^usr_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	groupIDPattern    = regexp.MustCompile(`^grp_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	instanceIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 )
 
 // LaunchJoinFields is the parsed join-world subset of LaunchArgsParsed.
@@ -70,9 +70,18 @@ func ValidateLaunchJoinFields(p *LaunchArgsParsed) error {
 	if instType == "" {
 		instType = InstanceTypePublic
 	}
+	instanceID := strings.TrimSpace(p.InstanceID)
+	if instanceID != "" && !instanceIDPattern.MatchString(instanceID) {
+		return errors.New("invalid instance id")
+	}
 	owner := strings.TrimSpace(p.InstanceOwnerID)
 	switch instType {
 	case InstanceTypePublic:
+		return nil
+	case InstanceTypeFriendsPlus, InstanceTypeFriends, InstanceTypeInvitePlus, InstanceTypeInvite:
+		if !userIDPattern.MatchString(owner) {
+			return errors.New("invalid owner user id")
+		}
 		return nil
 	case InstanceTypeGroup:
 		if !groupIDPattern.MatchString(owner) {
@@ -89,10 +98,7 @@ func ValidateLaunchJoinFields(p *LaunchArgsParsed) error {
 			return errors.New("invalid group access type")
 		}
 	default:
-		if !userIDPattern.MatchString(owner) {
-			return errors.New("invalid owner user id")
-		}
-		return nil
+		return errors.New("invalid instance type")
 	}
 }
 
@@ -118,6 +124,9 @@ func BuildLaunchJoinID(p *LaunchArgsParsed) (string, error) {
 		return "", err
 	}
 	instanceID := strings.TrimSpace(p.InstanceID)
+	if instanceID != "" && !instanceIDPattern.MatchString(instanceID) {
+		return "", errors.New("invalid instance id")
+	}
 	if instanceID == "" {
 		var err error
 		instanceID, err = generateInstanceShortName()
@@ -185,7 +194,11 @@ func ParseLaunchJoinLocation(location string) (LaunchJoinFields, error) {
 	if colon <= 0 {
 		return out, errors.New("missing instance")
 	}
-	out.JoinWorldID = loc[:colon]
+	world := loc[:colon]
+	if !worldIDPattern.MatchString(world) {
+		return out, errors.New("invalid world id")
+	}
+	out.JoinWorldID = world
 	rest := strings.TrimSpace(loc[colon+1:])
 	if rest == "" {
 		return out, errors.New("missing instance id")
@@ -201,6 +214,9 @@ func ParseLaunchJoinLocation(location string) (LaunchJoinFields, error) {
 	}
 	if short == "" {
 		return out, errors.New("empty instance short name")
+	}
+	if !instanceIDPattern.MatchString(short) {
+		return out, errors.New("invalid instance short name")
 	}
 	out.InstanceID = short
 	out.InstanceType = InstanceTypePublic
@@ -288,24 +304,33 @@ func ParseLaunchJoinInput(raw string) (LaunchJoinFields, error) {
 	}
 	lower := strings.ToLower(s)
 	if strings.HasPrefix(lower, "vrchat://launch") {
-		idx := strings.Index(lower, "id=")
-		if idx < 0 {
-			return LaunchJoinFields{}, errors.New("missing id")
-		}
-		id := strings.TrimSpace(s[idx+3:])
-		return ParseLaunchJoinLocation(id)
-	}
-	if strings.Contains(lower, webLaunchHostPath) {
 		u, err := url.Parse(s)
 		if err != nil {
 			return LaunchJoinFields{}, err
 		}
-		world := u.Query().Get("worldId")
-		inst := u.Query().Get("instanceId")
-		if world == "" || inst == "" {
-			return LaunchJoinFields{}, errors.New("missing query params")
+		if !strings.EqualFold(u.Scheme, "vrchat") || !strings.EqualFold(u.Host, "launch") {
+			return LaunchJoinFields{}, errors.New("unrecognized launch url")
 		}
-		return ParseLaunchJoinLocation(world + ":" + inst)
+		id := strings.TrimSpace(u.Query().Get("id"))
+		if id == "" {
+			return LaunchJoinFields{}, errors.New("missing id")
+		}
+		return ParseLaunchJoinLocation(id)
+	}
+	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
+		u, err := url.Parse(s)
+		if err != nil {
+			return LaunchJoinFields{}, err
+		}
+		if strings.EqualFold(u.Host, "vrchat.com") && strings.HasPrefix(u.Path, "/home/launch") {
+			world := u.Query().Get("worldId")
+			inst := u.Query().Get("instanceId")
+			if world == "" || inst == "" {
+				return LaunchJoinFields{}, errors.New("missing query params")
+			}
+			return ParseLaunchJoinLocation(world + ":" + inst)
+		}
+		return LaunchJoinFields{}, errors.New("unrecognized launch url")
 	}
 	return ParseLaunchJoinLocation(s)
 }
@@ -326,6 +351,7 @@ func tryParseLaunchURLToken(tok string, p *LaunchArgsParsed) bool {
 	}
 	f, err := ParseLaunchJoinInput(t)
 	if err != nil {
+		// Malformed launch URLs stay in custom args instead of failing the whole parse.
 		return false
 	}
 	applyLaunchJoinFields(p, f)
