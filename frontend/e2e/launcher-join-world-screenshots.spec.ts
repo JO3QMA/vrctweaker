@@ -10,6 +10,19 @@ const E2E_SCREENSHOT_USER_ID = "usr_11111111-1111-4111-8111-111111111111";
 
 const LAUNCHER_SCROLLER = ".launcher-view.route-scroll-root";
 
+/** Runner間のフォント・アンチエイリアス差を吸収（CI ubuntu-latest 対応）。 */
+const JOIN_WORLD_SCREENSHOT_OPTS = {
+  maxDiffPixelRatio: 0.05,
+} as const;
+
+async function dismissFloatingUi(page: import("@playwright/test").Page) {
+  await page.keyboard.press("Escape");
+  await page
+    .locator(".el-select-dropdown:visible")
+    .waitFor({ state: "hidden", timeout: 5000 })
+    .catch(() => undefined);
+}
+
 test.beforeEach(async ({ page }) => {
   await disablePageMotionEarly(page);
   await page.addInitScript(getMockWailsInitScript());
@@ -48,9 +61,11 @@ test.describe("Launcher join world section screenshots", () => {
     await page.getByTestId("join-world-id-input").fill(E2E_SCREENSHOT_WORLD_ID);
     await page.getByTestId("join-instance-type-select").click();
     await page.getByRole("option", { name: "Public" }).click();
+    await dismissFloatingUi(page);
     await scrollJoinSectionIntoView(page);
     await expect(page.getByTestId("join-world-section")).toHaveScreenshot(
       "launcher-join-world-public-1280.png",
+      JOIN_WORLD_SCREENSHOT_OPTS,
     );
   });
 
@@ -64,9 +79,11 @@ test.describe("Launcher join world section screenshots", () => {
     await page
       .getByTestId("join-instance-owner-input")
       .fill(E2E_SCREENSHOT_USER_ID);
+    await dismissFloatingUi(page);
     await scrollJoinSectionIntoView(page);
     await expect(page.getByTestId("join-world-section")).toHaveScreenshot(
       "launcher-join-world-friends-plus-768.png",
+      JOIN_WORLD_SCREENSHOT_OPTS,
     );
   });
 });
