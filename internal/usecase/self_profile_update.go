@@ -2,10 +2,12 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net/url"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"vrchat-tweaker/internal/domain/identity"
@@ -66,6 +68,37 @@ func validateSelfProfileUpdate(req SelfProfileUpdate) (SelfProfileUpdate, error)
 	return SelfProfileUpdate{Bio: bio, BioLinks: links, Pronouns: pronouns}, nil
 }
 
+func (uc *IdentityUseCase) persistSelfEditableProfileLocally(
+	ctx context.Context,
+	sessionFingerprint string,
+	normalized SelfProfileUpdate,
+	includePronouns bool,
+) (*identity.UserCache, error) {
+	if uc.userCacheRepo == nil {
+		return nil, errors.New("user cache repository unavailable")
+	}
+	row, err := uc.userCacheRepo.GetSelfBySessionFingerprint(ctx, sessionFingerprint)
+	if err != nil {
+		return nil, err
+	}
+	if row == nil {
+		return nil, errors.New("self profile not in cache")
+	}
+	next := *row
+	next.Bio = normalized.Bio
+	next.BioLinksJSON = identity.BioLinksJSONFromSlice(normalized.BioLinks)
+	if includePronouns {
+		next.Pronouns = normalized.Pronouns
+	}
+	next.LastUpdated = time.Now().UTC()
+	if err := uc.userCacheRepo.UpsertSelf(ctx, &next); err != nil {
+		return nil, err
+	}
+	uc.emitSelfCacheChanged()
+	out := next
+	return &out, nil
+}
+
 // UpdateSelfEditableProfile writes bio/bioLinks (PUT /profile) and pronouns (PUT /users) then refreshes self cache.
 func (uc *IdentityUseCase) UpdateSelfEditableProfile(ctx context.Context, req SelfProfileUpdate) (*identity.UserCache, error) {
 	normalized, err := validateSelfProfileUpdate(req)
@@ -80,14 +113,24 @@ func (uc *IdentityUseCase) UpdateSelfEditableProfile(ctx context.Context, req Se
 	if id == "" {
 		return nil, fmt.Errorf("current user id unavailable")
 	}
+	fp := identity.AuthTokenFingerprint(uc.apiClient.GetAuthToken())
 	if err := uc.handleSessionError(uc.apiClient.UpdateProfile(ctx, id, normalized.Bio, normalized.BioLinks)); err != nil {
 		return nil, err
 	}
+	if _, patchErr := uc.persistSelfEditableProfileLocally(ctx, fp, normalized, false); patchErr != nil {
+		log.Printf("identity: persist self bio after profile update: %v", patchErr)
+	}
 	if err := uc.handleSessionError(uc.apiClient.UpdateUserPronouns(ctx, id, normalized.Pronouns)); err != nil {
-		if _, refreshErr := uc.GetSelfProfile(ctx, true); refreshErr != nil {
-			log.Printf("identity: refresh self cache after partial profile update: %v", refreshErr)
-		}
 		return nil, err
 	}
-	return uc.GetSelfProfile(ctx, true)
+	local, patchErr := uc.persistSelfEditableProfileLocally(ctx, fp, normalized, true)
+	if patchErr != nil {
+		return nil, fmt.Errorf("persist self profile cache: %w", patchErr)
+	}
+	if refreshed, refreshErr := uc.GetSelfProfile(ctx, true); refreshErr == nil {
+		return refreshed, nil
+	} else {
+		log.Printf("identity: refresh self profile after update: %v", refreshErr)
+	}
+	return local, nil
 }

@@ -173,42 +173,43 @@ func (m *mockUserCacheRepo) ListContactsNeedingProfileResolution(_ context.Conte
 
 // mockAPIClient implements vrchatapi.VRChatAPIClient for tests.
 type mockAPIClient struct {
-	loginToken            string
-	loginErr              error
-	token                 string
-	getCurrentUser        *vrchatapi.CurrentUserProfile
-	getCurrentUserErr     error
-	getCurrentUserCalls   int
-	getFriends            []vrchatapi.Friend
-	getFriendsErr         error
-	getFriendsCalls       int
-	getUser               *vrchatapi.Friend
-	getUserErr            error
-	getUserCalls          int
-	getAvatar             *vrchatapi.Avatar
-	getAvatarErr          error
-	getAvatarCalls        int
-	getWorld              *vrchatapi.World
-	getWorldErr           error
-	getWorldCalls         int
-	setStatusErr          error
-	setStatusDescErr      error
-	setStatusDescCalls    int
-	lastStatusDesc        string
-	setBothErr            error
-	setBothCalls          int
-	lastBothStatus        vrchatapi.UserStatus
-	lastBothDescription   string
-	getPublicProfile      *vrchatapi.PublicProfile
-	getPublicProfileErr   error
-	getPublicProfileCalls int
-	updateProfileCalls    int
-	lastUpdateBio         string
-	lastUpdateBioLinks    []string
-	updateProfileErr      error
-	updatePronounsCalls   int
-	lastUpdatePronouns    string
-	updatePronounsErr     error
+	loginToken             string
+	loginErr               error
+	token                  string
+	getCurrentUser         *vrchatapi.CurrentUserProfile
+	getCurrentUserErr      error
+	getCurrentUserErrAfter int
+	getCurrentUserCalls    int
+	getFriends             []vrchatapi.Friend
+	getFriendsErr          error
+	getFriendsCalls        int
+	getUser                *vrchatapi.Friend
+	getUserErr             error
+	getUserCalls           int
+	getAvatar              *vrchatapi.Avatar
+	getAvatarErr           error
+	getAvatarCalls         int
+	getWorld               *vrchatapi.World
+	getWorldErr            error
+	getWorldCalls          int
+	setStatusErr           error
+	setStatusDescErr       error
+	setStatusDescCalls     int
+	lastStatusDesc         string
+	setBothErr             error
+	setBothCalls           int
+	lastBothStatus         vrchatapi.UserStatus
+	lastBothDescription    string
+	getPublicProfile       *vrchatapi.PublicProfile
+	getPublicProfileErr    error
+	getPublicProfileCalls  int
+	updateProfileCalls     int
+	lastUpdateBio          string
+	lastUpdateBioLinks     []string
+	updateProfileErr       error
+	updatePronounsCalls    int
+	lastUpdatePronouns     string
+	updatePronounsErr      error
 }
 
 func (m *mockAPIClient) Login(_ context.Context, _, _, _ string) (string, error) {
@@ -226,7 +227,9 @@ func (m *mockAPIClient) GetAuthToken() string {
 func (m *mockAPIClient) GetCurrentUser(_ context.Context) (*vrchatapi.CurrentUserProfile, error) {
 	m.getCurrentUserCalls++
 	if m.getCurrentUserErr != nil {
-		return nil, m.getCurrentUserErr
+		if m.getCurrentUserErrAfter < 0 || m.getCurrentUserCalls > m.getCurrentUserErrAfter {
+			return nil, m.getCurrentUserErr
+		}
 	}
 	return m.getCurrentUser, nil
 }

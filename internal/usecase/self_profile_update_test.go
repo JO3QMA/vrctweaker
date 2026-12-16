@@ -112,7 +112,7 @@ func TestIdentityUseCase_fetchAndUpsertCurrentUser_preservesBioWhenMergeFails(t 
 	}
 }
 
-func TestIdentityUseCase_UpdateSelfEditableProfile_refreshesCacheOnPronounsFailure(t *testing.T) {
+func TestIdentityUseCase_UpdateSelfEditableProfile_persistsBioWhenPronounsFails(t *testing.T) {
 	ctx := context.Background()
 	const userID = "usr_partial"
 	api := &mockAPIClient{
@@ -120,10 +120,6 @@ func TestIdentityUseCase_UpdateSelfEditableProfile_refreshesCacheOnPronounsFailu
 		getCurrentUser: &vrchatapi.CurrentUserProfile{
 			ID:          userID,
 			DisplayName: "Self",
-		},
-		getPublicProfile: &vrchatapi.PublicProfile{
-			ID:  userID,
-			Bio: "synced-after-partial",
 		},
 		updatePronounsErr: errors.New("pronouns update failed"),
 	}
@@ -133,6 +129,7 @@ func TestIdentityUseCase_UpdateSelfEditableProfile_refreshesCacheOnPronounsFailu
 			VRCUserID:          userID,
 			UserKind:           identity.UserKindSelf,
 			SessionFingerprint: fp,
+			Bio:                "old bio",
 			LastUpdated:        time.Now().UTC(),
 		},
 	}
@@ -149,14 +146,52 @@ func TestIdentityUseCase_UpdateSelfEditableProfile_refreshesCacheOnPronounsFailu
 	if api.updateProfileCalls != 1 {
 		t.Fatalf("UpdateProfile calls = %d, want 1", api.updateProfileCalls)
 	}
-	if api.getPublicProfileCalls < 1 {
-		t.Fatal("expected cache refresh to merge public profile after partial failure")
-	}
-	if repo.getSelfRow == nil || repo.getSelfRow.Bio != "synced-after-partial" {
+	if repo.getSelfRow == nil || repo.getSelfRow.Bio != "new bio" {
 		got := ""
 		if repo.getSelfRow != nil {
 			got = repo.getSelfRow.Bio
 		}
-		t.Fatalf("cached bio after partial failure = %q, want synced-after-partial", got)
+		t.Fatalf("cached bio after partial failure = %q, want new bio", got)
+	}
+}
+
+func TestIdentityUseCase_UpdateSelfEditableProfile_returnsLocalWhenRefreshFails(t *testing.T) {
+	ctx := context.Background()
+	const userID = "usr_refresh_fail"
+	api := &mockAPIClient{
+		token: "tok",
+		getCurrentUser: &vrchatapi.CurrentUserProfile{
+			ID:          userID,
+			DisplayName: "Self",
+		},
+		getPublicProfile: &vrchatapi.PublicProfile{
+			ID:  userID,
+			Bio: "stale from api",
+		},
+		getCurrentUserErr:      errors.New("auth user unavailable"),
+		getCurrentUserErrAfter: 0,
+	}
+	fp := identity.AuthTokenFingerprint("tok")
+	repo := &mockUserCacheRepo{
+		getSelfRow: &identity.UserCache{
+			VRCUserID:          userID,
+			UserKind:           identity.UserKindSelf,
+			SessionFingerprint: fp,
+			Bio:                "old bio",
+			LastUpdated:        time.Now().UTC(),
+		},
+	}
+	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+
+	got, err := uc.UpdateSelfEditableProfile(ctx, SelfProfileUpdate{
+		Bio:      "new bio",
+		BioLinks: []string{"https://example.com"},
+		Pronouns: "they/them",
+	})
+	if err != nil {
+		t.Fatalf("UpdateSelfEditableProfile: %v", err)
+	}
+	if got == nil || got.Bio != "new bio" || got.Pronouns != "they/them" {
+		t.Fatalf("got cache %+v, want normalized values", got)
 	}
 }
