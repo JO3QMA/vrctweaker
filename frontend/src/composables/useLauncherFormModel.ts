@@ -3,6 +3,10 @@ import { useI18n } from "vue-i18n";
 import type { FormRules } from "element-plus";
 import type { LaunchArgsParsedDTO, LaunchProfileDTO } from "../wails/app";
 import { buildLauncherFormRules } from "../utils/launcherFormRules";
+import {
+  normalizeJoinWorldDefaults,
+  syncSanitizedJoinWorldFields,
+} from "../utils/launcherJoinWorld";
 import type { ValueOptionsEnabled } from "../utils/launcherProfileEdits";
 import type { ResolutionPreset } from "../utils/launcherResolutionPresets";
 import { normalizeResolutionDimension } from "../utils/resolutionInput";
@@ -89,6 +93,8 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
       model.osc = launchArgs.osc ?? "";
       model.midi = launchArgs.midi ?? "";
       model.ignoreTrackers = launchArgs.ignoreTrackers ?? "";
+      normalizeJoinWorldDefaults(model);
+      syncSanitizedJoinWorldFields(launchArgs, model);
     } finally {
       syncingLauncherFormFromSources = false;
     }
@@ -99,12 +105,7 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
     if (!sources.selected.value) return;
     const launchArgs = sources.launchArgs.value;
     launchArgs.custom = model.custom ?? "";
-    launchArgs.joinWorldId = model.joinWorldId ?? "";
-    launchArgs.instanceId = model.instanceId ?? "";
-    launchArgs.instanceType = model.instanceType ?? "";
-    launchArgs.instanceRegion = model.instanceRegion ?? "";
-    launchArgs.instanceOwnerId = model.instanceOwnerId ?? "";
-    launchArgs.groupAccessType = model.groupAccessType ?? "";
+    syncSanitizedJoinWorldFields(launchArgs, model);
     launchArgs.screenWidth = normalizeResolutionDimension(model.screenWidth);
     launchArgs.screenHeight = normalizeResolutionDimension(model.screenHeight);
     launchArgs.monitor = Math.max(0, Math.floor(Number(model.monitor) || 0));
@@ -134,12 +135,7 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
       const launchArgs = sources.launchArgs.value;
       sources.selected.value.name = m.name;
       launchArgs.custom = m.custom;
-      launchArgs.joinWorldId = m.joinWorldId;
-      launchArgs.instanceId = m.instanceId;
-      launchArgs.instanceType = m.instanceType;
-      launchArgs.instanceRegion = m.instanceRegion;
-      launchArgs.instanceOwnerId = m.instanceOwnerId;
-      launchArgs.groupAccessType = m.groupAccessType;
+      syncSanitizedJoinWorldFields(launchArgs, m);
       launchArgs.screenWidth = m.screenWidth;
       launchArgs.screenHeight = m.screenHeight;
       launchArgs.monitor = m.monitor;

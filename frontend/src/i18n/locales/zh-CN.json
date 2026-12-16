@@ -289,7 +289,9 @@
     "regionUsWest": "US West",
     "regionEu": "EU",
     "instanceOwnerId": "所有者用户ID",
+    "instanceOwnerIdPh": "usr_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "groupId": "群组ID",
+    "groupIdPh": "grp_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "groupAccessType": "群组访问范围",
     "groupAccessMembers": "仅成员",
     "groupAccessPublic": "Group Public",
@@ -299,7 +301,8 @@
     "pasteLaunchLink": "从剪贴板粘贴启动链接",
     "pasteLaunchLinkSuccess": "已根据链接填入各字段。",
     "pasteLaunchLinkEmpty": "剪贴板为空。",
-    "pasteLaunchLinkError": "无法解析剪贴板中的启动链接。"
+    "pasteLaunchLinkError": "无法解析剪贴板中的启动链接。",
+    "joinWorldValidationError": "启动时世界设置无效，请检查各字段。"
   },
   "gallery": {
     "title": "相册",

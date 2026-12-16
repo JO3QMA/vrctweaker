@@ -606,6 +606,14 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
           );
         },
         ParseLaunchJoinInput: (raw) => e2eParseLaunchJoinInput(raw),
+        ValidateLaunchJoinFields: (dto) => {
+          const world = String(dto?.joinWorldId || '').trim();
+          if (!world) return Promise.resolve();
+          if (!/^wrld_[0-9a-fA-F-]{36}$/.test(world)) {
+            return Promise.reject(new Error('invalid world id'));
+          }
+          return Promise.resolve();
+        },
         JoinWorld: () => Promise.resolve(),
         JoinWorldFromScreenshot: () => Promise.resolve(),
         GetLogRetentionDays: () => Promise.resolve(30),

@@ -289,7 +289,9 @@
     "regionUsWest": "US West",
     "regionEu": "EU",
     "instanceOwnerId": "Owner user ID",
+    "instanceOwnerIdPh": "usr_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "groupId": "Group ID",
+    "groupIdPh": "grp_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "groupAccessType": "Group access",
     "groupAccessMembers": "Members only",
     "groupAccessPublic": "Group public",
@@ -299,7 +301,8 @@
     "pasteLaunchLink": "Paste launch link from clipboard",
     "pasteLaunchLinkSuccess": "Launch link fields were filled in.",
     "pasteLaunchLinkEmpty": "Clipboard is empty.",
-    "pasteLaunchLinkError": "Could not parse the clipboard launch link."
+    "pasteLaunchLinkError": "Could not parse the clipboard launch link.",
+    "joinWorldValidationError": "Launch-world settings are invalid. Check each field."
   },
   "gallery": {
     "title": "Gallery",

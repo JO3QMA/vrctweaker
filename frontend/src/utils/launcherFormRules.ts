@@ -22,23 +22,21 @@ export function buildLauncherFormRules(
   t: FormRuleTranslator,
   valueOptionsEnabled: ValueOptionsEnabled,
   resolutionPreset: ResolutionPreset,
-  formModel?: LauncherFormModel,
+  formModel: LauncherFormModel,
 ): FormRules {
   const rules: FormRules = {
     name: [requiredTrimmedRule(t)],
     custom: [optionalLaunchArgLineRule(t)],
     joinWorldId: [optionalVrcWorldIdRule(t)],
     instanceId: [optionalVrcInstanceShortRule(t)],
-  };
-  if (formModel) {
-    rules.instanceOwnerId = [
+    instanceOwnerId: [
       joinWorldOwnerIdRule(
         t,
         () => formModel.instanceType,
         () => formModel.joinWorldId,
       ),
-    ];
-  }
+    ],
+  };
   if (valueOptionsEnabled.resolution && resolutionPreset === "custom") {
     rules.screenWidth = [
       integerRangeRule(

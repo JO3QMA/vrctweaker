@@ -237,6 +237,37 @@ func TestParseLaunchJoinLocation_InvalidWorldAndInstance(t *testing.T) {
 	}
 }
 
+func TestValidateLaunchJoinFields_InvalidRegion(t *testing.T) {
+	err := ValidateLaunchJoinFields(&LaunchArgsParsed{
+		JoinWorldID:    testWorldID,
+		InstanceType:   InstanceTypePublic,
+		InstanceRegion: "evil",
+	})
+	if err == nil {
+		t.Fatal("expected invalid region")
+	}
+}
+
+func TestParseLaunchJoinLocation_InvalidOwnerStaysPublic(t *testing.T) {
+	f, err := ParseLaunchJoinLocation(testWorldID + ":100~hidden(hello)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.InstanceType != InstanceTypePublic || f.InstanceOwnerID != "" {
+		t.Fatalf("got %+v", f)
+	}
+}
+
+func TestParseLaunchJoinLocation_GroupRequiresValidGrp(t *testing.T) {
+	f, err := ParseLaunchJoinLocation(testWorldID + ":100~grp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.InstanceType == InstanceTypeGroup {
+		t.Fatalf("expected not group without id, got %+v", f)
+	}
+}
+
 func TestParseLaunchArgsForGUI_MalformedLaunchURLStaysCustom(t *testing.T) {
 	tok := "vrchat://launch?id=wrld_bad"
 	p := ParseLaunchArgsForGUI(tok)

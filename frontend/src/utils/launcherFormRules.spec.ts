@@ -25,6 +25,24 @@ function runRule(rule: FormRules[string] | undefined, value: unknown) {
 const keyAsMessage = (key: string, params?: Record<string, string>) =>
   params ? `${key}:${JSON.stringify(params)}` : key;
 
+const emptyFormModel = {
+  name: "",
+  custom: "",
+  joinWorldId: "",
+  instanceId: "",
+  instanceType: "",
+  instanceRegion: "",
+  instanceOwnerId: "",
+  groupAccessType: "",
+  screenWidth: 0,
+  screenHeight: 0,
+  monitor: 0,
+  fps: 0,
+  osc: "",
+  midi: "",
+  ignoreTrackers: "",
+};
+
 const allEnabled = {
   ...defaultValueOptionsEnabled(),
   resolution: true,
@@ -41,10 +59,12 @@ describe("launcherFormRules", () => {
       keyAsMessage,
       defaultValueOptionsEnabled(),
       "custom",
+      emptyFormModel,
     );
     expect(Object.keys(rules).sort()).toEqual([
       "custom",
       "instanceId",
+      "instanceOwnerId",
       "joinWorldId",
       "name",
     ]);
@@ -53,23 +73,32 @@ describe("launcherFormRules", () => {
   it("adds resolution rules only when enabled with the manual preset", () => {
     const enabled = { ...defaultValueOptionsEnabled(), resolution: true };
     expect(
-      buildLauncherFormRules(keyAsMessage, enabled, "FHD").screenWidth,
+      buildLauncherFormRules(keyAsMessage, enabled, "FHD", emptyFormModel)
+        .screenWidth,
     ).toBeUndefined();
     expect(
-      buildLauncherFormRules(keyAsMessage, enabled, "custom").screenWidth,
+      buildLauncherFormRules(keyAsMessage, enabled, "custom", emptyFormModel)
+        .screenWidth,
     ).toBeDefined();
     expect(
-      buildLauncherFormRules(keyAsMessage, enabled, "custom").screenHeight,
+      buildLauncherFormRules(keyAsMessage, enabled, "custom", emptyFormModel)
+        .screenHeight,
     ).toBeDefined();
   });
 
   it("adds value rules only for enabled options", () => {
-    const rules = buildLauncherFormRules(keyAsMessage, allEnabled, "FHD");
+    const rules = buildLauncherFormRules(
+      keyAsMessage,
+      allEnabled,
+      "FHD",
+      emptyFormModel,
+    );
     expect(Object.keys(rules).sort()).toEqual([
       "custom",
       "fps",
       "ignoreTrackers",
       "instanceId",
+      "instanceOwnerId",
       "joinWorldId",
       "midi",
       "monitor",
@@ -83,6 +112,7 @@ describe("launcherFormRules", () => {
       keyAsMessage,
       defaultValueOptionsEnabled(),
       "custom",
+      emptyFormModel,
     );
     expect(await runRule(rules.name, "   ")).toBe("formValidation.required");
     expect(await runRule(rules.name, "Default")).toBeNull();
@@ -93,6 +123,7 @@ describe("launcherFormRules", () => {
       keyAsMessage,
       { ...defaultValueOptionsEnabled(), resolution: true },
       "custom",
+      emptyFormModel,
     );
     expect(await runRule(rules.screenWidth, 1279)).toBe(
       'formValidation.integerRange:{"min":"1280","max":"7680"}',
@@ -104,7 +135,12 @@ describe("launcherFormRules", () => {
   });
 
   it("requires a positive integer for monitor and fps", async () => {
-    const rules = buildLauncherFormRules(keyAsMessage, allEnabled, "custom");
+    const rules = buildLauncherFormRules(
+      keyAsMessage,
+      allEnabled,
+      "custom",
+      emptyFormModel,
+    );
     expect(await runRule(rules.monitor, 0)).toBe(
       'formValidation.integerMin:{"min":"1"}',
     );
@@ -115,7 +151,12 @@ describe("launcherFormRules", () => {
   });
 
   it("rejects line breaks in optional launch argument fields", async () => {
-    const rules = buildLauncherFormRules(keyAsMessage, allEnabled, "custom");
+    const rules = buildLauncherFormRules(
+      keyAsMessage,
+      allEnabled,
+      "custom",
+      emptyFormModel,
+    );
     expect(await runRule(rules.custom, "a\nb")).toBe(
       "formValidation.launchArgInvalid",
     );

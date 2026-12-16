@@ -289,7 +289,9 @@
     "regionUsWest": "US West",
     "regionEu": "EU",
     "instanceOwnerId": "擁有者使用者ID",
+    "instanceOwnerIdPh": "usr_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "groupId": "群組ID",
+    "groupIdPh": "grp_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "groupAccessType": "群組存取範圍",
     "groupAccessMembers": "僅成員",
     "groupAccessPublic": "Group Public",
@@ -299,7 +301,8 @@
     "pasteLaunchLink": "從剪貼簿貼上啟動連結",
     "pasteLaunchLinkSuccess": "已依連結填入各欄位。",
     "pasteLaunchLinkEmpty": "剪貼簿為空。",
-    "pasteLaunchLinkError": "無法解析剪貼簿中的啟動連結。"
+    "pasteLaunchLinkError": "無法解析剪貼簿中的啟動連結。",
+    "joinWorldValidationError": "啟動時世界設定無效，請檢查各欄位。"
   },
   "gallery": {
     "title": "相簿",

@@ -116,12 +116,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch, unref, type MaybeRef } from "vue";
 import { useI18n } from "vue-i18n";
+import type { FormInstance } from "element-plus";
 import VtButton from "../VtButton.vue";
 import type { LauncherFormModel } from "../../composables/useLauncherFormModel";
 import { App } from "../../wails/app";
 import { formatError } from "../../utils/formatError";
+import { revalidateElFormField } from "../../utils/elFormValidate";
 import { showToast } from "../../utils/showToast";
 import {
   GROUP_ACCESS_MEMBERS,
@@ -133,14 +135,21 @@ import {
   INSTANCE_TYPE_INVITE,
   INSTANCE_TYPE_INVITE_PLUS,
   INSTANCE_TYPE_PUBLIC,
+  REGION_EU,
+  REGION_JP,
+  REGION_USW,
+  REGION_US_EAST,
   applyJoinFieldsToLaunchArgs,
+  normalizeJoinWorldDefaults,
+  normalizeJoinWorldOnTypeChange,
+  pickJoinWorldFields,
+  syncSanitizedJoinWorldFields,
 } from "../../utils/launcherJoinWorld";
 import type { LaunchArgsParsedDTO } from "../../wails/app";
 
-const REGION_JP = "jp";
-const REGION_US_EAST = "use";
-const REGION_USW = "usw";
-const REGION_EU = "eu";
+const props = defineProps<{
+  formRef?: MaybeRef<FormInstance | undefined>;
+}>();
 
 const launchArgs = defineModel<LaunchArgsParsedDTO>("launchArgs", {
   required: true,
@@ -174,31 +183,40 @@ const ownerFieldLabel = computed(() =>
 
 const ownerFieldPlaceholder = computed(() =>
   effectiveType.value === INSTANCE_TYPE_GROUP
-    ? "grp_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-    : "usr_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+    ? t("launcher.groupIdPh")
+    : t("launcher.instanceOwnerIdPh"),
 );
 
-function onInstanceTypeChange() {
-  const type = effectiveType.value;
-  if (type === INSTANCE_TYPE_PUBLIC) {
-    launcherFormModel.value.instanceOwnerId = "";
-    launcherFormModel.value.groupAccessType = "";
-  } else if (type === INSTANCE_TYPE_GROUP) {
-    if (!launcherFormModel.value.groupAccessType) {
-      launcherFormModel.value.groupAccessType = GROUP_ACCESS_MEMBERS;
-    }
-  } else {
-    launcherFormModel.value.groupAccessType = "";
-    if (
-      !launcherFormModel.value.instanceOwnerId.trim() &&
-      defaultOwnerId.value
-    ) {
-      launcherFormModel.value.instanceOwnerId = defaultOwnerId.value;
-    }
-  }
+function revalidateJoinDependentFields() {
+  const form = unref(props.formRef) as FormInstance | undefined;
+  void revalidateElFormField(form, "instanceOwnerId");
+  void revalidateElFormField(form, "instanceId");
 }
 
+function onInstanceTypeChange() {
+  normalizeJoinWorldOnTypeChange(launcherFormModel.value, defaultOwnerId.value);
+  syncSanitizedJoinWorldFields(launchArgs.value, launcherFormModel.value);
+  revalidateJoinDependentFields();
+}
+
+watch(
+  () =>
+    [
+      launcherFormModel.value.joinWorldId,
+      launcherFormModel.value.instanceType,
+    ] as const,
+  () => {
+    normalizeJoinWorldDefaults(launcherFormModel.value);
+    revalidateJoinDependentFields();
+  },
+  { immediate: true },
+);
+
 async function pasteLaunchLink() {
+  if (!navigator.clipboard?.readText) {
+    showToast.error(t("launcher.pasteLaunchLinkError"));
+    return;
+  }
   let raw: string;
   try {
     raw = await navigator.clipboard.readText();
@@ -220,7 +238,16 @@ async function pasteLaunchLink() {
     launcherFormModel.value.instanceOwnerId = fields.instanceOwnerId ?? "";
     launcherFormModel.value.groupAccessType =
       fields.groupAccessType || GROUP_ACCESS_MEMBERS;
+    normalizeJoinWorldOnTypeChange(
+      launcherFormModel.value,
+      defaultOwnerId.value,
+    );
     applyJoinFieldsToLaunchArgs(launchArgs.value, fields);
+    Object.assign(
+      launcherFormModel.value,
+      pickJoinWorldFields(launchArgs.value),
+    );
+    revalidateJoinDependentFields();
     showToast.success(t("launcher.pasteLaunchLinkSuccess"));
   } catch (e) {
     showToast.error(formatError(e, t("launcher.pasteLaunchLinkError")));
@@ -236,12 +263,7 @@ onMounted(async () => {
   } catch {
     // optional default
   }
-  if (
-    !launcherFormModel.value.instanceType &&
-    (launcherFormModel.value.joinWorldId ?? "").trim()
-  ) {
-    launcherFormModel.value.instanceType = INSTANCE_TYPE_PUBLIC;
-  }
+  normalizeJoinWorldDefaults(launcherFormModel.value);
 });
 </script>
 

@@ -137,3 +137,8 @@ func (a *App) MergeLaunchArgsForGUI(parsed launcher.LaunchArgsParsed) string {
 func (a *App) ParseLaunchJoinInput(raw string) (launcher.LaunchJoinFields, error) {
 	return launcher.ParseLaunchJoinInput(raw)
 }
+
+// ValidateLaunchJoinFields checks join-world GUI fields for consistency.
+func (a *App) ValidateLaunchJoinFields(parsed launcher.LaunchArgsParsed) error {
+	return launcher.ValidateLaunchJoinFields(&parsed)
+}

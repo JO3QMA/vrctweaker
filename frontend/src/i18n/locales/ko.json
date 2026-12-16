@@ -289,7 +289,9 @@
     "regionUsWest": "US West",
     "regionEu": "EU",
     "instanceOwnerId": "소유자 사용자 ID",
+    "instanceOwnerIdPh": "usr_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "groupId": "그룹 ID",
+    "groupIdPh": "grp_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "groupAccessType": "그룹 공개 범위",
     "groupAccessMembers": "멤버만",
     "groupAccessPublic": "Group Public",
@@ -299,7 +301,8 @@
     "pasteLaunchLink": "클립보드에서 시작 링크 붙여넣기",
     "pasteLaunchLinkSuccess": "링크 내용을 입력란에 반영했습니다.",
     "pasteLaunchLinkEmpty": "클립보드가 비어 있습니다.",
-    "pasteLaunchLinkError": "클립보드 링크를 해석할 수 없습니다."
+    "pasteLaunchLinkError": "클립보드 링크를 해석할 수 없습니다.",
+    "joinWorldValidationError": "시작 시 월드 설정이 올바르지 않습니다. 각 항목을 확인하세요."
   },
   "gallery": {
     "title": "갤러리",

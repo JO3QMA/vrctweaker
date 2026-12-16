@@ -672,6 +672,10 @@ export const App = {
       groupAccessType: "",
     },
   ),
+  validateLaunchJoinFields: bindGo(
+    (a, dto: LaunchArgsParsedDTO) => a.ValidateLaunchJoinFields(dto),
+    undefined,
+  ),
   joinWorld: bindGo((a, worldId: string) => a.JoinWorld(worldId), undefined),
   joinWorldFromScreenshot: bindGo(
     (a, screenshotId: string) => a.JoinWorldFromScreenshot(screenshotId),

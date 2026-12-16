@@ -42,6 +42,13 @@ var (
 	userIDPattern     = regexp.MustCompile(`^usr_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 	groupIDPattern    = regexp.MustCompile(`^grp_[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 	instanceIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
+
+	validInstanceRegions = map[string]bool{
+		RegionJapan:  true,
+		RegionUSEast: true,
+		RegionUSWest: true,
+		RegionEU:     true,
+	}
 )
 
 // LaunchJoinFields is the parsed join-world subset of LaunchArgsParsed.
@@ -73,6 +80,10 @@ func ValidateLaunchJoinFields(p *LaunchArgsParsed) error {
 	instanceID := strings.TrimSpace(p.InstanceID)
 	if instanceID != "" && !instanceIDPattern.MatchString(instanceID) {
 		return errors.New("invalid instance id")
+	}
+	region := strings.TrimSpace(p.InstanceRegion)
+	if region != "" && !validInstanceRegions[region] {
+		return errors.New("invalid instance region")
 	}
 	owner := strings.TrimSpace(p.InstanceOwnerID)
 	switch instType {
@@ -233,7 +244,13 @@ func ParseLaunchJoinLocation(location string) (LaunchJoinFields, error) {
 			continue
 		}
 		if strings.HasPrefix(lower, "region(") && strings.HasSuffix(lower, ")") {
-			out.InstanceRegion = strings.TrimSpace(lower[len("region(") : len(lower)-1])
+			r := strings.TrimSpace(lower[len("region(") : len(lower)-1])
+			if r == "us" {
+				r = RegionUSEast
+			}
+			if validInstanceRegions[r] {
+				out.InstanceRegion = r
+			}
 			continue
 		}
 		if lower == "canrequestinvite" || strings.HasPrefix(lower, "canrequestinvite(") {
@@ -241,29 +258,39 @@ func ParseLaunchJoinLocation(location string) (LaunchJoinFields, error) {
 			continue
 		}
 		if strings.HasPrefix(lower, "hidden(") {
-			out.InstanceType = InstanceTypeFriendsPlus
-			out.InstanceOwnerID = extractParenContent(seg)
+			owner := extractParenContent(seg)
+			if userIDPattern.MatchString(owner) {
+				out.InstanceType = InstanceTypeFriendsPlus
+				out.InstanceOwnerID = owner
+			}
 			continue
 		}
 		if strings.HasPrefix(lower, "friends(") {
-			out.InstanceType = InstanceTypeFriends
-			out.InstanceOwnerID = extractParenContent(seg)
+			owner := extractParenContent(seg)
+			if userIDPattern.MatchString(owner) {
+				out.InstanceType = InstanceTypeFriends
+				out.InstanceOwnerID = owner
+			}
 			continue
 		}
 		if strings.HasPrefix(lower, "private(") {
 			hasPrivate = true
-			out.InstanceType = InstanceTypeInvite
-			out.InstanceOwnerID = extractParenContent(seg)
-			continue
-		}
-		if lower == "grp" || strings.HasPrefix(lower, "group(") {
-			out.InstanceType = InstanceTypeGroup
-			if strings.HasPrefix(lower, "group(") {
-				out.InstanceOwnerID = extractParenContent(seg)
+			owner := extractParenContent(seg)
+			if userIDPattern.MatchString(owner) {
+				out.InstanceType = InstanceTypeInvite
+				out.InstanceOwnerID = owner
 			}
 			continue
 		}
-		if strings.HasPrefix(lower, "groupaccesstype(") {
+		if strings.HasPrefix(lower, "group(") {
+			owner := extractParenContent(seg)
+			if groupIDPattern.MatchString(owner) {
+				out.InstanceType = InstanceTypeGroup
+				out.InstanceOwnerID = owner
+			}
+			continue
+		}
+		if strings.HasPrefix(lower, "groupaccesstype(") && out.InstanceType == InstanceTypeGroup {
 			access := strings.TrimSpace(extractParenContent(seg))
 			switch access {
 			case "public":
@@ -278,7 +305,9 @@ func ParseLaunchJoinLocation(location string) (LaunchJoinFields, error) {
 	if hasCanRequest && hasPrivate {
 		out.InstanceType = InstanceTypeInvitePlus
 	}
-	if out.InstanceType == InstanceTypeGroup && out.GroupAccessType == "" {
+	if out.InstanceType != InstanceTypeGroup {
+		out.GroupAccessType = ""
+	} else if out.GroupAccessType == "" {
 		out.GroupAccessType = GroupAccessMembers
 	}
 	if out.InstanceRegion == "us" {
@@ -342,6 +371,11 @@ func applyLaunchJoinFields(p *LaunchArgsParsed, f LaunchJoinFields) {
 	p.InstanceRegion = f.InstanceRegion
 	p.InstanceOwnerID = f.InstanceOwnerID
 	p.GroupAccessType = f.GroupAccessType
+}
+
+// IsUnparsedLaunchURLToken reports vrchat://launch tokens that were not extracted to join-world fields.
+func IsUnparsedLaunchURLToken(tok string) bool {
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(tok)), "vrchat://launch")
 }
 
 func tryParseLaunchURLToken(tok string, p *LaunchArgsParsed) bool {

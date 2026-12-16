@@ -230,7 +230,11 @@ func ParseLaunchArgsForGUI(args string) *LaunchArgsParsed {
 		case tryParseLaunchURLToken(tok, p):
 			// extracted to join-world fields
 		default:
-			customParts = append(customParts, tok)
+			if IsUnparsedLaunchURLToken(tok) && strings.TrimSpace(p.JoinWorldID) != "" {
+				// Drop malformed duplicate launch URLs when join-world fields are already set.
+			} else {
+				customParts = append(customParts, tok)
+			}
 		}
 		i++
 	}
@@ -329,6 +333,21 @@ func stripQuotedValueAfterPrefix(s, prefix string) string {
 		i = restStart + 1 + endRel + 1
 	}
 	return b.String()
+}
+
+func omitLaunchURLTokensFromCustom(custom string) string {
+	tokens := parseLaunchArgsTokens(custom)
+	if len(tokens) == 0 {
+		return ""
+	}
+	var kept []string
+	for _, tok := range tokens {
+		if IsUnparsedLaunchURLToken(tok) {
+			continue
+		}
+		kept = append(kept, tok)
+	}
+	return strings.TrimSpace(strings.Join(kept, " "))
 }
 
 func stripLaunchArgQuotes(v string) string {
@@ -443,8 +462,14 @@ func MergeLaunchArgsForGUI(p *LaunchArgsParsed) string {
 	if p.FreezeTrackingOnDisconnect {
 		parts = append(parts, freezeTrackingOnDisconnect)
 	}
-	if p.Custom != "" {
-		parts = append(parts, strings.TrimSpace(p.Custom))
+	custom := strings.TrimSpace(p.Custom)
+	if custom != "" {
+		if strings.TrimSpace(p.JoinWorldID) != "" {
+			custom = omitLaunchURLTokensFromCustom(custom)
+		}
+		if custom != "" {
+			parts = append(parts, custom)
+		}
 	}
 	if joinID, err := BuildLaunchJoinID(p); err == nil && joinID != "" {
 		if arg := buildLaunchURLArgFromID(joinID); arg != "" {

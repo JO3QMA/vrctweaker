@@ -49,6 +49,7 @@
               <LauncherJoinWorldSection
                 v-model:launch-args="launchArgs"
                 v-model:launcher-form-model="launcherFormModel"
+                :form-ref="launcherFormRef"
               />
 
               <el-collapse

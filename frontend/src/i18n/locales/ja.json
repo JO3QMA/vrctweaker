@@ -289,7 +289,9 @@
     "regionUsWest": "US West",
     "regionEu": "EU",
     "instanceOwnerId": "オーナーユーザーID",
+    "instanceOwnerIdPh": "usr_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "groupId": "グループID",
+    "groupIdPh": "grp_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
     "groupAccessType": "グループ公開範囲",
     "groupAccessMembers": "メンバーのみ",
     "groupAccessPublic": "Group Public",
@@ -299,7 +301,8 @@
     "pasteLaunchLink": "公式サイトからリンクを貼り付け",
     "pasteLaunchLinkSuccess": "リンクの内容を各項目に反映しました。",
     "pasteLaunchLinkEmpty": "クリップボードが空です。",
-    "pasteLaunchLinkError": "クリップボードのリンクを解析できませんでした。"
+    "pasteLaunchLinkError": "クリップボードのリンクを解析できませんでした。",
+    "joinWorldValidationError": "起動時ワールド設定の内容が不正です。各項目を確認してください。"
   },
   "gallery": {
     "title": "ギャラリー",
