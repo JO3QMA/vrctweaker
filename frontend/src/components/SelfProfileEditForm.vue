@@ -285,5 +285,6 @@ async function onSave() {
   display: flex;
   gap: var(--space-action-group);
   flex-wrap: wrap;
+  padding-bottom: var(--space-block);
 }
 </style>

@@ -1,5 +1,13 @@
 <template>
-  <div v-if="selected" ref="detailRoot" class="friend-detail">
+  <div
+    v-if="selected"
+    ref="detailRoot"
+    class="friend-detail"
+    :class="{
+      'friend-detail--self': variant === 'self',
+      'friend-detail--self-editing': variant === 'self' && selfEditing,
+    }"
+  >
     <el-card
       class="section-card friend-detail-card"
       shadow="never"
@@ -148,12 +156,6 @@
               </VtButton>
             </div>
             <el-descriptions :column="1" border size="small">
-              <el-descriptions-item
-                v-if="selected.pronouns"
-                :label="t('userDetail.pronouns')"
-              >
-                {{ selected.pronouns }}
-              </el-descriptions-item>
               <el-descriptions-item
                 v-if="selected.state"
                 :label="t('userDetail.state')"
@@ -476,6 +478,26 @@ onUnmounted(() => {
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+/* Self profile on /me: page (.route-scroll-root) scrolls; card grows with content. */
+.friend-detail--self {
+  overflow: visible;
+}
+
+.friend-detail--self .friend-detail-card {
+  flex: 0 1 auto;
+}
+
+.friend-detail--self .friend-detail-card :deep(.el-card__body) {
+  flex: none;
+  min-height: auto;
+  overflow: visible;
+}
+
+.friend-detail--self-editing .profile-body,
+.friend-detail--self-editing .profile-details-wrap {
+  padding-bottom: var(--space-page);
 }
 
 .detail-sticky-header {

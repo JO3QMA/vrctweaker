@@ -83,6 +83,30 @@ test.describe("Self profile (logged in)", () => {
     );
   });
 
+  async function openEditFormWithThreeBioLinks(
+    page: import("@playwright/test").Page,
+  ) {
+    await page.getByTestId("self-profile-edit").click();
+    await expect(page.getByTestId("self-profile-edit-form")).toBeVisible();
+    const add = page.getByTestId("self-profile-edit-bio-link-add");
+    while (
+      (await page
+        .locator('input[data-testid^="self-profile-edit-bio-link-"]')
+        .count()) < 3
+    ) {
+      await add.click();
+    }
+    await page
+      .getByTestId("self-profile-edit-bio-link-0")
+      .fill("https://example.com/a");
+    await page
+      .getByTestId("self-profile-edit-bio-link-1")
+      .fill("https://example.com/b");
+    await page
+      .getByTestId("self-profile-edit-bio-link-2")
+      .fill("https://example.com/c");
+  }
+
   for (const width of MAIN_SCROLL_LAYOUT_VIEWPORT_WIDTHS) {
     test(`screenshot view state at ${width}px`, async ({ page }) => {
       await disablePageMotionEarly(page);
@@ -101,7 +125,9 @@ test.describe("Self profile (logged in)", () => {
       });
     });
 
-    test(`screenshot edit state at ${width}px`, async ({ page }) => {
+    test(`screenshot edit state at ${width}px (3 bio links)`, async ({
+      page,
+    }) => {
       await disablePageMotionEarly(page);
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/#/me");
@@ -109,13 +135,38 @@ test.describe("Self profile (logged in)", () => {
         timeout: 15_000,
       });
       await waitForRouteFadeComplete(page, ".self-profile-view");
-      await page.getByTestId("self-profile-edit").click();
-      await expect(page.getByTestId("self-profile-edit-form")).toBeVisible();
+      await openEditFormWithThreeBioLinks(page);
       await page.locator(".route-scroll-root").evaluate((el) => {
         el.scrollTop = 0;
       });
       await page.screenshot({
         path: `/opt/cursor/artifacts/self-profile-edit-${width}.png`,
+        fullPage: true,
+      });
+    });
+
+    test(`screenshot edit actions visible at ${width}px (3 bio links)`, async ({
+      page,
+    }) => {
+      await disablePageMotionEarly(page);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/#/me");
+      await expect(page.getByText("読み込み中")).toBeHidden({
+        timeout: 15_000,
+      });
+      await waitForRouteFadeComplete(page, ".self-profile-view");
+      await openEditFormWithThreeBioLinks(page);
+      const scrollRoot = page.locator(".route-scroll-root");
+      await page.getByTestId("self-profile-edit-save").scrollIntoViewIfNeeded();
+      await scrollRoot.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      await expect(page.getByTestId("self-profile-edit-save")).toBeInViewport();
+      await expect(
+        page.getByTestId("self-profile-edit-cancel"),
+      ).toBeInViewport();
+      await page.screenshot({
+        path: `/opt/cursor/artifacts/self-profile-edit-actions-${width}.png`,
         fullPage: true,
       });
     });
