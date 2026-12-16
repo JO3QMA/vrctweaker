@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createI18n } from "vue-i18n";
 import SelfProfileEditForm from "../SelfProfileEditForm.vue";
@@ -49,7 +49,9 @@ describe("SelfProfileEditForm", () => {
         stubs: { RouterLink: true },
       },
     });
-    await wrapper.get('[data-testid="self-profile-edit-save"]').trigger("click");
+    await wrapper
+      .get('[data-testid="self-profile-edit-save"]')
+      .trigger("click");
     await flushPromises();
     expect(wrapper.emitted("save")?.[0]?.[0]).toMatchObject({
       bio: "hello",
@@ -66,7 +68,9 @@ describe("SelfProfileEditForm", () => {
         stubs: { RouterLink: true },
       },
     });
-    await wrapper.get('[data-testid="self-profile-edit-cancel"]').trigger("click");
+    await wrapper
+      .get('[data-testid="self-profile-edit-cancel"]')
+      .trigger("click");
     expect(wrapper.emitted("cancel")).toHaveLength(1);
   });
 });
