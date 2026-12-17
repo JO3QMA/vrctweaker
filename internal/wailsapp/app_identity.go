@@ -198,6 +198,9 @@ func (a *App) UpdateSelfProfile(req SelfProfileUpdateDTO) (UserCacheDTO, error) 
 		Pronouns: req.Pronouns,
 	})
 	if err != nil {
+		if u != nil && errors.Is(err, usecase.ErrSelfProfileBioSavedPronounsFailed) {
+			return toUserCacheDTO(u), err
+		}
 		return UserCacheDTO{}, err
 	}
 	return toUserCacheDTO(u), nil

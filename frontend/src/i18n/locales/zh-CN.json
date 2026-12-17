@@ -460,6 +460,8 @@
       "save": "保存个人资料",
       "saveSuccess": "个人资料已保存。",
       "saveFailed": "无法保存个人资料。",
+      "savePartialBioOnly": "简介和链接已保存，但代词更新失败。",
+      "bioLinksTrimmedFromCache": "最多3个链接。缓存中超过3个时仅显示前3个。",
       "pronouns": "代词",
       "bio": "简介",
       "bioLinks": "链接",

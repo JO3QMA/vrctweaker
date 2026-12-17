@@ -37,6 +37,7 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { formatError } from "../utils/formatError";
+import { isSelfProfilePartialSaveError } from "../utils/selfProfileErrors";
 import { showToast } from "../utils/showToast";
 import VrcUserCacheDetail from "../components/VrcUserCacheDetail.vue";
 import VtAlert from "../components/VtAlert.vue";
@@ -56,6 +57,7 @@ const loadError = ref<string | null>(null);
 const selected = ref<UserCacheDTO | null>(null);
 let saveGen = 0;
 let loadGen = 0;
+let viewMounted = false;
 
 function formatBackendError(e: unknown, fallback: string): string {
   if (e instanceof Error && e.message) return e.message;
@@ -115,6 +117,17 @@ async function onSaveEdit(payload: {
     showToast.success(t("selfProfile.edit.saveSuccess"));
   } catch (e) {
     if (gen !== saveGen) return;
+    if (isSelfProfilePartialSaveError(e)) {
+      try {
+        selected.value = await App.getSelfProfile(false);
+      } catch {
+        /* keep prior selection */
+      }
+      editing.value = false;
+      loadGen++;
+      showToast.warning(t("selfProfile.edit.savePartialBioOnly"));
+      return;
+    }
     showToast.error(formatError(e, t("selfProfile.edit.saveFailed")));
   } finally {
     if (gen === saveGen) {
@@ -124,12 +137,16 @@ async function onSaveEdit(payload: {
 }
 
 onMounted(async () => {
+  viewMounted = true;
   await beginStartupUnlock().catch(() => undefined);
+  if (!viewMounted) return;
   isLoggedIn.value = await App.isLoggedIn();
+  if (!viewMounted) return;
   await load();
 });
 
 onUnmounted(() => {
+  viewMounted = false;
   saveGen++;
   loadGen++;
 });

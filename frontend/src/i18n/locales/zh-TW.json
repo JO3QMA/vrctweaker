@@ -460,6 +460,8 @@
       "save": "儲存個人資料",
       "saveSuccess": "個人資料已儲存。",
       "saveFailed": "無法儲存個人資料。",
+      "savePartialBioOnly": "簡介與連結已儲存，但代名詞更新失敗。",
+      "bioLinksTrimmedFromCache": "最多3個連結。快取中超過3個時僅顯示前3個。",
       "pronouns": "代名詞",
       "bio": "自我介紹",
       "bioLinks": "連結",

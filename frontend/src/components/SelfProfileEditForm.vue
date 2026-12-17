@@ -9,9 +9,16 @@
     data-testid="self-profile-edit-form"
     @submit.prevent
   >
+    <VtAlert
+      v-if="bioLinksTrimmedFromCache"
+      variant="warning"
+      :title="t('selfProfile.edit.bioLinksTrimmedFromCache')"
+      class="bio-links-trim-alert"
+    />
     <el-form-item :label="t('selfProfile.edit.pronouns')" prop="pronouns">
       <el-input
         v-model="model.pronouns"
+        :disabled="saving"
         clearable
         data-testid="self-profile-edit-pronouns"
       />
@@ -25,6 +32,7 @@
         v-model="model.bio"
         type="textarea"
         :rows="4"
+        :disabled="saving"
         data-testid="self-profile-edit-bio"
       />
       <p class="field-rune-hint text-body-sm">
@@ -46,6 +54,7 @@
             <el-input
               v-model="row.value"
               :placeholder="t('selfProfile.edit.bioLinkPlaceholder')"
+              :disabled="saving"
               :data-testid="`self-profile-edit-bio-link-${index}`"
               @input="syncBioLinkModelFromRows"
             />
@@ -103,11 +112,13 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { FormInstance, FormItemRule } from "element-plus";
+import VtAlert from "./VtAlert.vue";
 import VtButton from "./VtButton.vue";
 import type { UserCacheDTO } from "../wails/app";
+import { normalizeSelfProfileBioLink } from "../utils/selfProfileBioLink";
 import { jsonStringArray } from "../utils/vrcUserCacheDisplay";
 
 const MAX_BIO_LINKS = 3;
@@ -116,10 +127,15 @@ const MAX_PRONOUNS_RUNES = 32;
 
 type BioLinkRow = { id: number; value: string };
 
-const props = defineProps<{
-  initial: UserCacheDTO;
-  saving?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    initial: UserCacheDTO;
+    saving?: boolean;
+  }>(),
+  { saving: false },
+);
+
+const saving = computed(() => props.saving);
 
 const emit = defineEmits<{
   cancel: [];
@@ -132,6 +148,7 @@ const maxBioLinks = MAX_BIO_LINKS;
 
 let nextBioLinkRowId = 1;
 const bioLinkRows = ref<BioLinkRow[]>([]);
+const bioLinksTrimmedFromCache = ref(false);
 
 const model = reactive({
   bio: "",
@@ -145,9 +162,14 @@ function syncBioLinkModelFromRows() {
 }
 
 function syncFromInitial(user: UserCacheDTO) {
+  bioLinksTrimmedFromCache.value = false;
   model.bio = user.bio ?? "";
   model.pronouns = user.pronouns ?? "";
-  const links = jsonStringArray(user.bioLinksJson);
+  let links = jsonStringArray(user.bioLinksJson);
+  if (links.length > MAX_BIO_LINKS) {
+    bioLinksTrimmedFromCache.value = true;
+    links = links.slice(0, MAX_BIO_LINKS);
+  }
   const vals = links.length > 0 ? links : [""];
   bioLinkRows.value = vals.map((value) => ({
     id: nextBioLinkRowId++,
@@ -217,13 +239,8 @@ const bioLinkRules: FormItemRule[] = [
         callback();
         return;
       }
-      try {
-        const u = new URL(s);
-        if (u.protocol !== "http:" && u.protocol !== "https:") {
-          callback(new Error(t("selfProfile.edit.bioLinkInvalid")));
-          return;
-        }
-      } catch {
+      const normalized = normalizeSelfProfileBioLink(s);
+      if (!normalized) {
         callback(new Error(t("selfProfile.edit.bioLinkInvalid")));
         return;
       }
@@ -253,7 +270,11 @@ async function onSave() {
   if (!form) return;
   const valid = await form.validate().catch(() => false);
   if (!valid) return;
-  const links = bioLinkRows.value.map((r) => r.value.trim()).filter(Boolean);
+  const links: string[] = [];
+  for (const row of bioLinkRows.value) {
+    const normalized = normalizeSelfProfileBioLink(row.value);
+    if (normalized) links.push(normalized);
+  }
   emit("save", {
     bio: model.bio.trim(),
     bioLinks: links,

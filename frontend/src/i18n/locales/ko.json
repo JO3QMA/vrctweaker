@@ -461,6 +461,8 @@
       "save": "프로필 저장",
       "saveSuccess": "프로필을 저장했습니다.",
       "saveFailed": "프로필을 저장할 수 없습니다.",
+      "savePartialBioOnly": "소개와 링크는 저장했지만 대명사를 업데이트하지 못했습니다.",
+      "bioLinksTrimmedFromCache": "링크는 최대 3개입니다. 캐시에 4개 이상 있어 앞의 3개만 표시합니다.",
       "pronouns": "대명사",
       "bio": "소개",
       "bioLinks": "링크",

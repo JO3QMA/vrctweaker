@@ -11,6 +11,17 @@ import (
 	"vrchat-tweaker/internal/infrastructure/vrchatapi"
 )
 
+func TestNormalizeSelfProfileBioLinks_lowercaseScheme(t *testing.T) {
+	t.Parallel()
+	got, err := normalizeSelfProfileBioLinks([]string{"HTTP://Example.COM/x"})
+	if err != nil {
+		t.Fatalf("normalizeSelfProfileBioLinks: %v", err)
+	}
+	if len(got) != 1 || got[0] != "http://Example.COM/x" {
+		t.Fatalf("links = %v", got)
+	}
+}
+
 func TestNormalizeSelfProfileBioLinks_deduplicates(t *testing.T) {
 	t.Parallel()
 	got, err := normalizeSelfProfileBioLinks([]string{
@@ -151,13 +162,16 @@ func TestIdentityUseCase_UpdateSelfEditableProfile_persistsBioWhenPronounsFails(
 	}
 	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
 
-	_, err := uc.UpdateSelfEditableProfile(ctx, SelfProfileUpdate{
+	got, err := uc.UpdateSelfEditableProfile(ctx, SelfProfileUpdate{
 		Bio:      "new bio",
 		BioLinks: nil,
 		Pronouns: "they/them",
 	})
-	if err == nil {
-		t.Fatal("expected error from pronouns update")
+	if !errors.Is(err, ErrSelfProfileBioSavedPronounsFailed) {
+		t.Fatalf("err = %v, want ErrSelfProfileBioSavedPronounsFailed", err)
+	}
+	if got == nil || got.Bio != "new bio" {
+		t.Fatalf("partial cache = %+v, want bio new bio", got)
 	}
 	if api.updateProfileCalls != 1 {
 		t.Fatalf("UpdateProfile calls = %d, want 1", api.updateProfileCalls)
@@ -168,6 +182,37 @@ func TestIdentityUseCase_UpdateSelfEditableProfile_persistsBioWhenPronounsFails(
 			got = repo.getSelfRow.Bio
 		}
 		t.Fatalf("cached bio after partial failure = %q, want new bio", got)
+	}
+}
+
+func TestIdentityUseCase_fetchAndUpsertCurrentUser_propagatesSessionExpiredOnMerge(t *testing.T) {
+	ctx := context.Background()
+	const userID = "usr_merge_session"
+	fp := identity.AuthTokenFingerprint("tok")
+	repo := &mockUserCacheRepo{
+		getSelfRow: &identity.UserCache{
+			VRCUserID:          userID,
+			UserKind:           identity.UserKindSelf,
+			SessionFingerprint: fp,
+			LastUpdated:        time.Now().UTC(),
+		},
+	}
+	api := &mockAPIClient{
+		token: "tok",
+		getCurrentUser: &vrchatapi.CurrentUserProfile{
+			ID:          userID,
+			DisplayName: "Self",
+		},
+		getPublicProfileErr: fmt.Errorf("wrapped: %w", vrchatapi.ErrSessionExpired),
+	}
+	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+
+	_, err := uc.fetchAndUpsertCurrentUser(ctx, fp)
+	if !errors.Is(err, vrchatapi.ErrSessionExpired) {
+		t.Fatalf("err = %v, want ErrSessionExpired", err)
+	}
+	if api.token != "" {
+		t.Fatal("expected token cleared on session expired")
 	}
 }
 

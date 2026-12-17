@@ -460,6 +460,8 @@
       "save": "プロフィールを保存",
       "saveSuccess": "プロフィールを保存しました。",
       "saveFailed": "プロフィールを保存できませんでした。",
+      "savePartialBioOnly": "自己紹介とリンクは保存しましたが、代名詞の更新に失敗しました。",
+      "bioLinksTrimmedFromCache": "リンクは最大3件までです。キャッシュに4件以上あったため、先頭3件のみ表示しています。",
       "pronouns": "代名詞",
       "bio": "自己紹介",
       "bioLinks": "リンク",

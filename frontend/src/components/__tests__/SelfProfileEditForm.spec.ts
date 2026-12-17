@@ -23,6 +23,7 @@ const i18n = createI18n({
           statusOnDashboard: "ダッシュボード",
           openDashboard: "開く",
           save: "保存",
+          bioLinksTrimmedFromCache: "最大3件までです。",
         },
       },
     },
@@ -56,8 +57,29 @@ describe("SelfProfileEditForm", () => {
     expect(wrapper.emitted("save")?.[0]?.[0]).toMatchObject({
       bio: "hello",
       pronouns: "they/them",
-      bioLinks: ["https://example.com"],
+      bioLinks: ["https://example.com/"],
     });
+  });
+
+  it("trims excess cached bio links and shows warning", async () => {
+    const many = JSON.stringify([
+      "https://one.example",
+      "https://two.example",
+      "https://three.example",
+      "https://four.example",
+    ]);
+    const wrapper = mount(SelfProfileEditForm, {
+      props: {
+        initial: { ...baseUser, bioLinksJson: many },
+      },
+      global: {
+        plugins: [i18n],
+        stubs: { RouterLink: true },
+      },
+    });
+    await flushPromises();
+    expect(wrapper.text()).toContain("最大3件");
+    expect(wrapper.findAll(".bio-link-row")).toHaveLength(3);
   });
 
   it("emits cancel", async () => {

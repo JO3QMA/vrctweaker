@@ -27,6 +27,9 @@ const (
 	maxVRChatBioLinks = 3
 )
 
+// ErrSelfProfileBioSavedPronounsFailed means bio and bio links were updated but pronouns PUT failed.
+var ErrSelfProfileBioSavedPronounsFailed = errors.New("self profile: bio and links saved; pronouns update failed")
+
 func normalizeSelfProfileBioLinks(links []string) ([]string, error) {
 	out := make([]string, 0, len(links))
 	seen := make(map[string]struct{})
@@ -42,14 +45,16 @@ func normalizeSelfProfileBioLinks(links []string) ([]string, error) {
 		if err != nil || u.Scheme == "" || u.Host == "" {
 			return nil, fmt.Errorf("bio link must be a valid URL")
 		}
+		u.Scheme = strings.ToLower(u.Scheme)
 		if u.Scheme != "http" && u.Scheme != "https" {
 			return nil, fmt.Errorf("bio link must use http or https")
 		}
-		if _, dup := seen[s]; dup {
+		canonical := u.String()
+		if _, dup := seen[canonical]; dup {
 			continue
 		}
-		seen[s] = struct{}{}
-		out = append(out, s)
+		seen[canonical] = struct{}{}
+		out = append(out, canonical)
 	}
 	if len(out) > maxVRChatBioLinks {
 		return nil, fmt.Errorf("at most %d bio links allowed", maxVRChatBioLinks)
@@ -129,7 +134,15 @@ func (uc *IdentityUseCase) UpdateSelfEditableProfile(ctx context.Context, req Se
 		log.Printf("identity: persist self bio after profile update: %v", patchErr)
 	}
 	if err := uc.handleSessionError(uc.apiClient.UpdateUserPronouns(ctx, id, normalized.Pronouns)); err != nil {
-		return nil, err
+		local, patchErr := uc.persistSelfEditableProfileLocally(ctx, fp, normalized, false)
+		if patchErr != nil {
+			log.Printf("identity: persist self bio after pronouns failure: %v", patchErr)
+		}
+		wrapped := fmt.Errorf("%w: %w", ErrSelfProfileBioSavedPronounsFailed, err)
+		if local != nil {
+			return local, wrapped
+		}
+		return nil, wrapped
 	}
 	local, patchErr := uc.persistSelfEditableProfileLocally(ctx, fp, normalized, true)
 	if patchErr != nil {

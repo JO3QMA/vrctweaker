@@ -153,6 +153,9 @@ func (uc *IdentityUseCase) fetchAndUpsertCurrentUser(ctx context.Context, sessio
 	cache := currentUserProfileToSelfCache(u, sessionFingerprint, time.Now())
 	if id := strings.TrimSpace(u.ID); id != "" {
 		if mergeErr := uc.mergeSelfProfileFromPublicAPI(ctx, id, cache); mergeErr != nil {
+			if errors.Is(mergeErr, vrchatapi.ErrSessionExpired) || errors.Is(mergeErr, vrchatapi.ErrNotAuthenticated) {
+				return nil, uc.handleSessionError(mergeErr)
+			}
 			log.Printf("identity: merge self public profile: %v", mergeErr)
 			if existing, gerr := uc.userCacheRepo.GetSelfBySessionFingerprint(ctx, sessionFingerprint); gerr == nil && existing != nil {
 				cache.Bio = existing.Bio

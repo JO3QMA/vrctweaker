@@ -460,6 +460,8 @@
       "save": "Save profile",
       "saveSuccess": "Profile saved.",
       "saveFailed": "Could not save profile.",
+      "savePartialBioOnly": "Bio and links were saved, but pronouns could not be updated.",
+      "bioLinksTrimmedFromCache": "You can have at most 3 links. Only the first 3 from cache are shown.",
       "pronouns": "Pronouns",
       "bio": "Bio",
       "bioLinks": "Bio links",
