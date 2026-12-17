@@ -262,6 +262,17 @@ func TestParseMergeRoundtrip(t *testing.T) {
 	}
 }
 
+func TestOmitLaunchURLTokensFromCustom_PreservesQuotes(t *testing.T) {
+	custom := `-batchmode vrchat://launch?id=wrld_bad --name "two words"`
+	got := omitLaunchURLTokensFromCustom(custom)
+	if strings.Contains(got, "wrld_bad") {
+		t.Fatalf("launch url should be removed: %q", got)
+	}
+	if !strings.Contains(got, `"two words"`) {
+		t.Fatalf("quoted custom arg should be preserved: %q", got)
+	}
+}
+
 func TestMergeLaunchArgsForGUI_OmitsDuplicateLaunchURLInCustom(t *testing.T) {
 	p := &LaunchArgsParsed{
 		JoinWorldID:  "wrld_11111111-1111-4111-8111-111111111111",

@@ -259,39 +259,43 @@ func ParseLaunchJoinLocation(location string) (LaunchJoinFields, error) {
 		}
 		if strings.HasPrefix(lower, "hidden(") {
 			owner := extractParenContent(seg)
-			if userIDPattern.MatchString(owner) {
-				out.InstanceType = InstanceTypeFriendsPlus
-				out.InstanceOwnerID = owner
+			if !userIDPattern.MatchString(owner) {
+				return out, errors.New("invalid owner user id")
 			}
+			out.InstanceType = InstanceTypeFriendsPlus
+			out.InstanceOwnerID = owner
 			continue
 		}
 		if strings.HasPrefix(lower, "friends(") {
 			owner := extractParenContent(seg)
-			if userIDPattern.MatchString(owner) {
-				out.InstanceType = InstanceTypeFriends
-				out.InstanceOwnerID = owner
+			if !userIDPattern.MatchString(owner) {
+				return out, errors.New("invalid owner user id")
 			}
+			out.InstanceType = InstanceTypeFriends
+			out.InstanceOwnerID = owner
 			continue
 		}
 		if strings.HasPrefix(lower, "private(") {
 			hasPrivate = true
 			owner := extractParenContent(seg)
-			if userIDPattern.MatchString(owner) {
-				out.InstanceType = InstanceTypeInvite
-				out.InstanceOwnerID = owner
+			if !userIDPattern.MatchString(owner) {
+				return out, errors.New("invalid owner user id")
 			}
+			out.InstanceType = InstanceTypeInvite
+			out.InstanceOwnerID = owner
 			continue
 		}
 		if strings.HasPrefix(lower, "group(") {
 			owner := extractParenContent(seg)
-			if groupIDPattern.MatchString(owner) {
-				out.InstanceType = InstanceTypeGroup
-				out.InstanceOwnerID = owner
+			if !groupIDPattern.MatchString(owner) {
+				return out, errors.New("invalid group id")
 			}
+			out.InstanceType = InstanceTypeGroup
+			out.InstanceOwnerID = owner
 			continue
 		}
 		if strings.HasPrefix(lower, "groupaccesstype(") && out.InstanceType == InstanceTypeGroup {
-			access := strings.TrimSpace(extractParenContent(seg))
+			access := strings.TrimSpace(strings.ToLower(extractParenContent(seg)))
 			switch access {
 			case "public":
 				out.GroupAccessType = GroupAccessPublic

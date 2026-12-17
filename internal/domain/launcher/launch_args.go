@@ -335,14 +335,62 @@ func stripQuotedValueAfterPrefix(s, prefix string) string {
 	return b.String()
 }
 
+// parseLaunchArgsTokenLiterals splits like parseLaunchArgsTokens but keeps quotes on quoted tokens.
+func parseLaunchArgsTokenLiterals(s string) []string {
+	if s == "" {
+		return nil
+	}
+	var out []string
+	var cur []rune
+	inDouble := false
+	inSingle := false
+	for _, r := range s {
+		switch {
+		case inDouble:
+			if r == '"' {
+				inDouble = false
+				out = append(out, `"`+string(cur)+`"`)
+				cur = nil
+			} else {
+				cur = append(cur, r)
+			}
+		case inSingle:
+			if r == '\'' {
+				inSingle = false
+				out = append(out, `'`+string(cur)+`'`)
+				cur = nil
+			} else {
+				cur = append(cur, r)
+			}
+		case r == '"':
+			inDouble = true
+			cur = nil
+		case r == '\'':
+			inSingle = true
+			cur = nil
+		case r == ' ' || r == '\t':
+			if len(cur) > 0 {
+				out = append(out, string(cur))
+				cur = nil
+			}
+		default:
+			cur = append(cur, r)
+		}
+	}
+	if len(cur) > 0 {
+		out = append(out, string(cur))
+	}
+	return out
+}
+
 func omitLaunchURLTokensFromCustom(custom string) string {
-	tokens := parseLaunchArgsTokens(custom)
+	tokens := parseLaunchArgsTokenLiterals(custom)
 	if len(tokens) == 0 {
 		return ""
 	}
 	var kept []string
 	for _, tok := range tokens {
-		if IsUnparsedLaunchURLToken(tok) {
+		if IsUnparsedLaunchURLToken(stripLaunchArgQuotes(tok)) {
 			continue
 		}
 		kept = append(kept, tok)

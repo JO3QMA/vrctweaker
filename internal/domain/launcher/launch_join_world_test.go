@@ -248,12 +248,22 @@ func TestValidateLaunchJoinFields_InvalidRegion(t *testing.T) {
 	}
 }
 
-func TestParseLaunchJoinLocation_InvalidOwnerStaysPublic(t *testing.T) {
-	f, err := ParseLaunchJoinLocation(testWorldID + ":100~hidden(hello)")
+func TestParseLaunchJoinLocation_InvalidOwnerTagErrors(t *testing.T) {
+	if _, err := ParseLaunchJoinLocation(testWorldID + ":100~hidden(hello)"); err == nil {
+		t.Fatal("expected invalid owner user id")
+	}
+	if _, err := ParseLaunchJoinLocation(testWorldID + ":100~group(not_a_grp)"); err == nil {
+		t.Fatal("expected invalid group id")
+	}
+}
+
+func TestParseLaunchJoinLocation_GroupAccessTypeCaseInsensitive(t *testing.T) {
+	loc := testWorldID + ":100~group(grp_22222222-2222-4222-8222-222222222222)~groupAccessType(PUBLIC)"
+	f, err := ParseLaunchJoinLocation(loc)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.InstanceType != InstanceTypePublic || f.InstanceOwnerID != "" {
+	if f.GroupAccessType != GroupAccessPublic {
 		t.Fatalf("got %+v", f)
 	}
 }
