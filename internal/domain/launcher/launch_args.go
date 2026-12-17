@@ -58,6 +58,13 @@ type LaunchArgsParsed struct {
 	CalibrationRange           float64 `json:"calibrationRange"`           // --calibration-range=N, 0=omit
 	FreezeTrackingOnDisconnect bool    `json:"freezeTrackingOnDisconnect"` // --freeze-tracking-on-disconnect
 	Custom                     string  `json:"custom"`                     // remaining args as-is
+	// 起動時ワールド（vrchat://launch?id=...）
+	JoinWorldID     string `json:"joinWorldId"`     // wrld_* world id
+	InstanceID      string `json:"instanceId"`      // instance short name (numeric or alphanumeric)
+	InstanceType    string `json:"instanceType"`    // public|friendsPlus|friends|invitePlus|invite|group
+	InstanceRegion  string `json:"instanceRegion"`  // jp|use|usw|eu or empty for auto
+	InstanceOwnerID string `json:"instanceOwnerId"` // usr_* or grp_* when required
+	GroupAccessType string `json:"groupAccessType"` // members|public|plus when InstanceType is group
 }
 
 var (
@@ -220,8 +227,14 @@ func ParseLaunchArgsForGUI(args string) *LaunchArgsParsed {
 			}
 		case tok == freezeTrackingOnDisconnect:
 			p.FreezeTrackingOnDisconnect = true
+		case tryParseLaunchURLToken(tok, p):
+			// extracted to join-world fields
 		default:
-			customParts = append(customParts, tok)
+			if IsUnparsedLaunchURLToken(tok) && strings.TrimSpace(p.JoinWorldID) != "" {
+				// Drop malformed duplicate launch URLs when join-world fields are already set.
+			} else {
+				customParts = append(customParts, tok)
+			}
 		}
 		i++
 	}
@@ -320,6 +333,69 @@ func stripQuotedValueAfterPrefix(s, prefix string) string {
 		i = restStart + 1 + endRel + 1
 	}
 	return b.String()
+}
+
+// parseLaunchArgsTokenLiterals splits like parseLaunchArgsTokens but keeps quotes on quoted tokens.
+func parseLaunchArgsTokenLiterals(s string) []string {
+	if s == "" {
+		return nil
+	}
+	var out []string
+	var cur []rune
+	inDouble := false
+	inSingle := false
+	for _, r := range s {
+		switch {
+		case inDouble:
+			if r == '"' {
+				inDouble = false
+				out = append(out, `"`+string(cur)+`"`)
+				cur = nil
+			} else {
+				cur = append(cur, r)
+			}
+		case inSingle:
+			if r == '\'' {
+				inSingle = false
+				out = append(out, `'`+string(cur)+`'`)
+				cur = nil
+			} else {
+				cur = append(cur, r)
+			}
+		case r == '"':
+			inDouble = true
+			cur = nil
+		case r == '\'':
+			inSingle = true
+			cur = nil
+		case r == ' ' || r == '\t':
+			if len(cur) > 0 {
+				out = append(out, string(cur))
+				cur = nil
+			}
+		default:
+			cur = append(cur, r)
+		}
+	}
+	if len(cur) > 0 {
+		out = append(out, string(cur))
+	}
+	return out
+}
+
+func omitLaunchURLTokensFromCustom(custom string) string {
+	tokens := parseLaunchArgsTokenLiterals(custom)
+	if len(tokens) == 0 {
+		return ""
+	}
+	var kept []string
+	for _, tok := range tokens {
+		if IsUnparsedLaunchURLToken(stripLaunchArgQuotes(tok)) {
+			continue
+		}
+		kept = append(kept, tok)
+	}
+	return strings.TrimSpace(strings.Join(kept, " "))
 }
 
 func stripLaunchArgQuotes(v string) string {
@@ -434,8 +510,19 @@ func MergeLaunchArgsForGUI(p *LaunchArgsParsed) string {
 	if p.FreezeTrackingOnDisconnect {
 		parts = append(parts, freezeTrackingOnDisconnect)
 	}
-	if p.Custom != "" {
-		parts = append(parts, strings.TrimSpace(p.Custom))
+	custom := strings.TrimSpace(p.Custom)
+	if custom != "" {
+		if strings.TrimSpace(p.JoinWorldID) != "" {
+			custom = omitLaunchURLTokensFromCustom(custom)
+		}
+		if custom != "" {
+			parts = append(parts, custom)
+		}
+	}
+	if joinID, err := BuildLaunchJoinID(p); err == nil && joinID != "" {
+		if arg := buildLaunchURLArgFromID(joinID); arg != "" {
+			parts = append(parts, arg)
+		}
 	}
 	return strings.TrimSpace(strings.Join(parts, " "))
 }

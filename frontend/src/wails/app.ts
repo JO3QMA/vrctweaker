@@ -38,6 +38,7 @@ export type ServerStatusSummaryDTO = WailsDTO<statuspage.Summary>;
 export type ServerStatusComponentDTO = WailsDTO<statuspage.Component>;
 export type ServerStatusHeadlineDTO = WailsDTO<statuspage.Headline>;
 export type LaunchArgsParsedDTO = WailsDTO<launcher.LaunchArgsParsed>;
+export type LaunchJoinFieldsDTO = WailsDTO<launcher.LaunchJoinFields>;
 export type ScreenshotDTO = WailsDTO<wailsapp.ScreenshotDTO>;
 export type ScreenshotSearchDTO = WailsDTO<wailsapp.ScreenshotSearchDTO>;
 export type ScreenshotImageDimensionsDTO =
@@ -310,6 +311,12 @@ const EMPTY_LAUNCH_ARGS: LaunchArgsParsedDTO = {
   calibrationRange: 0,
   freezeTrackingOnDisconnect: false,
   custom: "",
+  joinWorldId: "",
+  instanceId: "",
+  instanceType: "",
+  instanceRegion: "",
+  instanceOwnerId: "",
+  groupAccessType: "",
 };
 
 const EMPTY_PATH_SETTINGS: PathSettingsDTO = {
@@ -653,6 +660,21 @@ export const App = {
   mergeLaunchArgsForGUI: bindGo(
     (a, dto: LaunchArgsParsedDTO) => a.MergeLaunchArgsForGUI(dto),
     "",
+  ),
+  parseLaunchJoinInput: bindGo(
+    (a, raw: string) => a.ParseLaunchJoinInput(raw),
+    {
+      joinWorldId: "",
+      instanceId: "",
+      instanceType: "",
+      instanceRegion: "",
+      instanceOwnerId: "",
+      groupAccessType: "",
+    },
+  ),
+  validateLaunchJoinFields: bindGo(
+    (a, dto: LaunchArgsParsedDTO) => a.ValidateLaunchJoinFields(dto),
+    undefined,
   ),
   joinWorld: bindGo((a, worldId: string) => a.JoinWorld(worldId), undefined),
   joinWorldFromScreenshot: bindGo(

@@ -168,6 +168,12 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
           calibrationRange: 0,
           freezeTrackingOnDisconnect: false,
           custom: '',
+          joinWorldId: '',
+          instanceId: '',
+          instanceType: '',
+          instanceRegion: '',
+          instanceOwnerId: '',
+          groupAccessType: '',
         };
       }
       function e2eParseLaunchArgsForGUI(args) {
@@ -187,7 +193,41 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         const pp = text.match(/--process-priority=(-?\\d+)/);
         if (pp) dto.processPriority = Number(pp[1]);
         if (text.includes('-batchmode')) dto.custom = '-batchmode';
+        const launchMatch = text.match(/vrchat:\\/\\/launch\\?id=([^\\s]+)/);
+        if (launchMatch) {
+          const loc = decodeURIComponent(launchMatch[1]);
+          const colon = loc.indexOf(':');
+          if (colon > 0) {
+            dto.joinWorldId = loc.slice(0, colon);
+            dto.instanceId = loc.slice(colon + 1).split('~')[0];
+            if (loc.indexOf('~hidden(') >= 0) dto.instanceType = 'friendsPlus';
+            else if (loc.indexOf('~friends(') >= 0) dto.instanceType = 'friends';
+            else if (loc.indexOf('~canRequestInvite') >= 0) dto.instanceType = 'invitePlus';
+            else if (loc.indexOf('~private(') >= 0) dto.instanceType = 'invite';
+            else if (loc.indexOf('~group(') >= 0) dto.instanceType = 'group';
+            else dto.instanceType = 'public';
+          }
+        }
         return dto;
+      }
+      function e2eBuildLaunchJoinURL(dto) {
+        if (!dto.joinWorldId || !String(dto.joinWorldId).trim()) return '';
+        const world = String(dto.joinWorldId).trim();
+        const inst = String(dto.instanceId || '12345').trim();
+        let loc = world + ':' + inst;
+        const type = String(dto.instanceType || 'public');
+        const owner = String(dto.instanceOwnerId || '').trim();
+        if (type === 'friendsPlus' && owner) loc += '~hidden(' + owner + ')';
+        else if (type === 'friends' && owner) loc += '~friends(' + owner + ')';
+        else if (type === 'invite' && owner) loc += '~private(' + owner + ')';
+        else if (type === 'invitePlus' && owner) loc += '~private(' + owner + ')~canRequestInvite';
+        else if (type === 'group' && owner) {
+          loc += '~group(' + owner + ')';
+          if (dto.groupAccessType === 'public') loc += '~groupAccessType(public)';
+          else if (dto.groupAccessType === 'plus') loc += '~groupAccessType(plus)';
+        }
+        if (dto.instanceRegion) loc += '~region(' + dto.instanceRegion + ')';
+        return 'vrchat://launch?id=' + loc;
       }
       function e2eMergeLaunchArgsForGUI(dto) {
         const parts = [];
@@ -203,7 +243,26 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
           parts.push('--process-priority=' + String(dto.processPriority));
         }
         if (dto.custom) parts.push(dto.custom);
+        const joinUrl = e2eBuildLaunchJoinURL(dto);
+        if (joinUrl) parts.push(joinUrl);
         return parts.join(' ');
+      }
+      function e2eParseLaunchJoinInput(raw) {
+        const text = String(raw || '').trim();
+        if (!text) return Promise.reject(new Error('empty'));
+        const launchText =
+          text.indexOf('vrchat://launch?id=') >= 0
+            ? text
+            : 'vrchat://launch?id=' + text;
+        const dto = e2eParseLaunchArgsForGUI(launchText);
+        return Promise.resolve({
+          joinWorldId: dto.joinWorldId || '',
+          instanceId: dto.instanceId || '',
+          instanceType: dto.instanceType || '',
+          instanceRegion: dto.instanceRegion || '',
+          instanceOwnerId: dto.instanceOwnerId || '',
+          groupAccessType: dto.groupAccessType || '',
+        });
       }
       const pathSettings = ${pathSettingsJson};
       const screenshots = ${screenshotsJson};
@@ -545,6 +604,15 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
           return Promise.resolve(
             e2eMergeLaunchArgsForGUI(dto || e2eDefaultLaunchArgsDTO()),
           );
+        },
+        ParseLaunchJoinInput: (raw) => e2eParseLaunchJoinInput(raw),
+        ValidateLaunchJoinFields: (dto) => {
+          const world = String(dto?.joinWorldId || '').trim();
+          if (!world) return Promise.resolve();
+          if (!/^wrld_[0-9a-fA-F-]{36}$/.test(world)) {
+            return Promise.reject(new Error('invalid world id'));
+          }
+          return Promise.resolve();
         },
         JoinWorld: () => Promise.resolve(),
         JoinWorldFromScreenshot: () => Promise.resolve(),

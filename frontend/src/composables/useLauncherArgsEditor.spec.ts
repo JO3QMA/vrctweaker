@@ -19,6 +19,7 @@ vi.mock("../wails/app", async (importOriginal) => {
     App: {
       ...actual.App,
       getLogicalProcessorCount: vi.fn().mockResolvedValue(16),
+      validateLaunchJoinFields: vi.fn().mockResolvedValue(undefined),
     },
   };
 });

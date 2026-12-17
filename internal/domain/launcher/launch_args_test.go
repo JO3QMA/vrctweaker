@@ -262,6 +262,44 @@ func TestParseMergeRoundtrip(t *testing.T) {
 	}
 }
 
+func TestOmitLaunchURLTokensFromCustom_PreservesQuotes(t *testing.T) {
+	custom := `-batchmode vrchat://launch?id=wrld_bad --name "two words"`
+	got := omitLaunchURLTokensFromCustom(custom)
+	if strings.Contains(got, "wrld_bad") {
+		t.Fatalf("launch url should be removed: %q", got)
+	}
+	if !strings.Contains(got, `"two words"`) {
+		t.Fatalf("quoted custom arg should be preserved: %q", got)
+	}
+}
+
+func TestMergeLaunchArgsForGUI_OmitsDuplicateLaunchURLInCustom(t *testing.T) {
+	p := &LaunchArgsParsed{
+		JoinWorldID:  "wrld_11111111-1111-4111-8111-111111111111",
+		InstanceType: InstanceTypePublic,
+		InstanceID:   "100",
+		Custom:       "vrchat://launch?id=wrld_bad",
+	}
+	got := MergeLaunchArgsForGUI(p)
+	if strings.Contains(got, "wrld_bad") {
+		t.Fatalf("malformed custom launch url should be omitted: %q", got)
+	}
+	if !strings.Contains(got, "vrchat://launch?id=wrld_11111111") {
+		t.Fatalf("expected built launch url: %q", got)
+	}
+}
+
+func TestParseLaunchArgsForGUI_DropsMalformedLaunchWhenJoinSet(t *testing.T) {
+	args := "-batchmode vrchat://launch?id=wrld_bad " + launchURLPrefix + testWorldID + ":100"
+	p := ParseLaunchArgsForGUI(args)
+	if p.JoinWorldID != testWorldID {
+		t.Fatalf("join world: %+v", p)
+	}
+	if strings.Contains(p.Custom, "vrld_bad") {
+		t.Fatalf("malformed launch should not remain in custom: %q", p.Custom)
+	}
+}
+
 func TestParseLaunchArgsForGUI_preservesCustomOrdering(t *testing.T) {
 	// -batchmode -nographics are unknown to GUI, both go to Custom
 	in := "  -batchmode  -nographics  "

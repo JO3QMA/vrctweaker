@@ -3,6 +3,10 @@ import { useI18n } from "vue-i18n";
 import type { FormRules } from "element-plus";
 import type { LaunchArgsParsedDTO, LaunchProfileDTO } from "../wails/app";
 import { buildLauncherFormRules } from "../utils/launcherFormRules";
+import {
+  normalizeJoinWorldDefaults,
+  syncSanitizedJoinWorldFields,
+} from "../utils/launcherJoinWorld";
 import type { ValueOptionsEnabled } from "../utils/launcherProfileEdits";
 import type { ResolutionPreset } from "../utils/launcherResolutionPresets";
 import { normalizeResolutionDimension } from "../utils/resolutionInput";
@@ -11,6 +15,12 @@ import { normalizeResolutionDimension } from "../utils/resolutionInput";
 export interface LauncherFormModel {
   name: string;
   custom: string;
+  joinWorldId: string;
+  instanceId: string;
+  instanceType: string;
+  instanceRegion: string;
+  instanceOwnerId: string;
+  groupAccessType: string;
   screenWidth: number;
   screenHeight: number;
   monitor: number;
@@ -38,6 +48,12 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
   const model = reactive<LauncherFormModel>({
     name: "",
     custom: "",
+    joinWorldId: "",
+    instanceId: "",
+    instanceType: "",
+    instanceRegion: "",
+    instanceOwnerId: "",
+    groupAccessType: "",
     screenWidth: 0,
     screenHeight: 0,
     monitor: 0,
@@ -52,6 +68,7 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
       t,
       sources.valueOptionsEnabled,
       sources.resolutionPreset.value,
+      model,
     ),
   );
 
@@ -63,6 +80,12 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
       const launchArgs = sources.launchArgs.value;
       model.name = sources.selected.value?.name ?? "";
       model.custom = launchArgs.custom ?? "";
+      model.joinWorldId = launchArgs.joinWorldId ?? "";
+      model.instanceId = launchArgs.instanceId ?? "";
+      model.instanceType = launchArgs.instanceType ?? "";
+      model.instanceRegion = launchArgs.instanceRegion ?? "";
+      model.instanceOwnerId = launchArgs.instanceOwnerId ?? "";
+      model.groupAccessType = launchArgs.groupAccessType ?? "";
       model.screenWidth = launchArgs.screenWidth;
       model.screenHeight = launchArgs.screenHeight;
       model.monitor = launchArgs.monitor;
@@ -70,6 +93,8 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
       model.osc = launchArgs.osc ?? "";
       model.midi = launchArgs.midi ?? "";
       model.ignoreTrackers = launchArgs.ignoreTrackers ?? "";
+      normalizeJoinWorldDefaults(model);
+      syncSanitizedJoinWorldFields(launchArgs, model);
     } finally {
       syncingLauncherFormFromSources = false;
     }
@@ -80,6 +105,7 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
     if (!sources.selected.value) return;
     const launchArgs = sources.launchArgs.value;
     launchArgs.custom = model.custom ?? "";
+    syncSanitizedJoinWorldFields(launchArgs, model);
     launchArgs.screenWidth = normalizeResolutionDimension(model.screenWidth);
     launchArgs.screenHeight = normalizeResolutionDimension(model.screenHeight);
     launchArgs.monitor = Math.max(0, Math.floor(Number(model.monitor) || 0));
@@ -109,6 +135,7 @@ export function useLauncherFormModel(sources: LauncherFormModelSources) {
       const launchArgs = sources.launchArgs.value;
       sources.selected.value.name = m.name;
       launchArgs.custom = m.custom;
+      syncSanitizedJoinWorldFields(launchArgs, m);
       launchArgs.screenWidth = m.screenWidth;
       launchArgs.screenHeight = m.screenHeight;
       launchArgs.monitor = m.monitor;
