@@ -29,6 +29,12 @@ export function mountLauncherOptions(
   const launcherFormModel = reactive<LauncherFormModel>({
     name: "",
     custom: "",
+    joinWorldId: "",
+    instanceId: "",
+    instanceType: "",
+    instanceRegion: "",
+    instanceOwnerId: "",
+    groupAccessType: "",
     screenWidth: 0,
     screenHeight: 0,
     monitor: 0,

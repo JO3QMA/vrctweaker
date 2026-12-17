@@ -39,6 +39,7 @@ vi.mock("../wails/app", async (importOriginal) => {
       deleteLaunchProfile: mockDeleteLaunchProfile,
       launchVRChatWithArgs: mockLaunchVRChatWithArgs,
       getLogicalProcessorCount: vi.fn().mockResolvedValue(16),
+      validateLaunchJoinFields: vi.fn().mockResolvedValue(undefined),
     },
   };
 });

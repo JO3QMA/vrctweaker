@@ -40,6 +40,12 @@ const emptyArgs = (): LaunchArgsParsedDTO => ({
   calibrationRange: 0,
   freezeTrackingOnDisconnect: false,
   custom: "",
+  joinWorldId: "",
+  instanceId: "",
+  instanceType: "",
+  instanceRegion: "",
+  instanceOwnerId: "",
+  groupAccessType: "",
 });
 
 function snapshot(

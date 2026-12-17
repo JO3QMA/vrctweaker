@@ -161,7 +161,13 @@ describe("useLauncherFormModel", () => {
 
   it("exposes validation rules for the enabled value options only", () => {
     const fm = mountFormModel();
-    expect(Object.keys(fm.rules.value).sort()).toEqual(["custom", "name"]);
+    expect(Object.keys(fm.rules.value).sort()).toEqual([
+      "custom",
+      "instanceId",
+      "instanceOwnerId",
+      "joinWorldId",
+      "name",
+    ]);
 
     fm.valueOptionsEnabled.monitor = true;
     fm.valueOptionsEnabled.resolution = true;

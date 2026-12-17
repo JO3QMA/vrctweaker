@@ -10,6 +10,7 @@ import {
 import { resolveLogicalProcessorCount } from "../utils/affinityProcessorCount";
 import { revalidateElFormField, validateElForm } from "../utils/elFormValidate";
 import { defaultLaunchArgs } from "../utils/launcherLaunchArgs";
+import { App } from "../wails/app";
 import {
   IK_CALIBRATION_RANGE_DEFAULT,
   IK_CUSTOM_ARM_RATIO_DEFAULT,
@@ -24,6 +25,7 @@ import {
   type ResolutionPreset,
 } from "../utils/launcherResolutionPresets";
 import { normalizeResolutionDimension } from "../utils/resolutionInput";
+import { formatError } from "../utils/formatError";
 import { showToast } from "../utils/showToast";
 import {
   PRIORITY_OMIT,
@@ -270,6 +272,12 @@ export function useLauncherArgsEditor(options: UseLauncherArgsEditorOptions) {
     options.selected.value.name = trimmedName;
     if (await affinityBlocksLaunch()) return false;
     form.applyLauncherFormModelToLaunchArgs();
+    try {
+      await App.validateLaunchJoinFields(launchArgs.value);
+    } catch (e) {
+      showToast.error(formatError(e, t("launcher.joinWorldValidationError")));
+      return false;
+    }
     return true;
   }
 

@@ -33,6 +33,12 @@ const emptyLaunchArgs = (): LaunchArgsParsedDTO => ({
   calibrationRange: 0,
   freezeTrackingOnDisconnect: false,
   custom: "",
+  joinWorldId: "",
+  instanceId: "",
+  instanceType: "",
+  instanceRegion: "",
+  instanceOwnerId: "",
+  groupAccessType: "",
 });
 
 const meta = {

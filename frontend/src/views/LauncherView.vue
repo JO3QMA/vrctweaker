@@ -46,6 +46,12 @@
                 v-model:launcher-form-model="launcherFormModel"
               />
 
+              <LauncherJoinWorldSection
+                v-model:launch-args="launchArgs"
+                v-model:launcher-form-model="launcherFormModel"
+                :form-ref="launcherFormRef"
+              />
+
               <el-collapse
                 v-model="advancedCollapseActive"
                 class="args-collapse vt-collapse-panel"
@@ -130,6 +136,7 @@ import LauncherDebugExpertOptions from "../components/launcher/LauncherDebugExpe
 import LauncherDisplayPerformanceOptions from "../components/launcher/LauncherDisplayPerformanceOptions.vue";
 import LauncherEditorToolbar from "../components/launcher/LauncherEditorToolbar.vue";
 import LauncherIk20Options from "../components/launcher/LauncherIk20Options.vue";
+import LauncherJoinWorldSection from "../components/launcher/LauncherJoinWorldSection.vue";
 import LauncherPrimaryLaunchOptions from "../components/launcher/LauncherPrimaryLaunchOptions.vue";
 import LauncherProfileSidebar from "../components/launcher/LauncherProfileSidebar.vue";
 import { useLauncherProfiles } from "../composables/useLauncherProfiles";
