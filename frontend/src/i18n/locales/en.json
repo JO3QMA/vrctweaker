@@ -101,6 +101,7 @@
     "launchArgInvalid": "Launch arguments must be a single line without line breaks.",
     "scheduleWeekdaysRequired": "Select at least one weekday.",
     "vrcUserIdInvalid": "Enter a valid VRChat user ID (starts with usr_).",
+    "maxLength": "Enter at most {max} characters.",
     "vrcWorldIdInvalid": "Enter a valid VRChat world ID (starts with wrld_).",
     "vrcGroupIdInvalid": "Enter a valid VRChat group ID (starts with grp_).",
     "vrcInstanceIdInvalid": "Instance name may only contain letters, numbers, dots, underscores, and hyphens."
@@ -489,7 +490,24 @@
     "loginRequired": "Log in to view your profile.",
     "openSettings": "Log in in Settings",
     "loadFailed": "Could not load profile.",
-    "refresh": "Refresh profile"
+    "refresh": "Refresh profile",
+    "edit": {
+      "open": "Edit profile",
+      "save": "Save profile",
+      "saveSuccess": "Profile saved.",
+      "saveFailed": "Could not save profile.",
+      "savePartialBioOnly": "Bio and links were saved, but pronouns could not be updated.",
+      "bioLinksTrimmedFromCache": "You can have at most 3 links. Only the first 3 from cache are shown.",
+      "pronouns": "Pronouns",
+      "bio": "Bio",
+      "bioLinks": "Bio links",
+      "bioLinkPlaceholder": "https://",
+      "addBioLink": "Add link",
+      "removeBioLink": "Remove",
+      "bioLinkInvalid": "Enter a valid http or https URL.",
+      "statusOnDashboard": "Status and status message are edited on the Dashboard.",
+      "openDashboard": "Open Dashboard"
+    }
   },
   "automation": {
     "title": "Automation",
@@ -900,6 +918,7 @@
   "userDetail": {
     "favorite": "Favorite",
     "copyDisplayName": "Copy display name",
+    "pronouns": "Pronouns",
     "tabDetail": "Details",
     "tabEncounters": "Encounters",
     "tabAvatars": "Avatars",

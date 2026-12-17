@@ -858,6 +858,17 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
           }
           return Promise.resolve(selfProfile);
         },
+        UpdateSelfProfile: (req) => {
+          if (!loggedIn) {
+            return Promise.reject(new Error('E2E mock: not logged in'));
+          }
+          selfProfile = Object.assign({}, selfProfile, {
+            bio: req.bio || '',
+            pronouns: req.pronouns || '',
+            bioLinksJson: JSON.stringify(req.bioLinks || []),
+          });
+          return Promise.resolve(selfProfile);
+        },
         RefreshFriends: () => Promise.resolve(),
         ReconcileVRChatSocialCache: () => Promise.resolve(),
         VacuumDb: () => Promise.resolve(),

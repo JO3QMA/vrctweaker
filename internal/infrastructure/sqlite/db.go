@@ -125,7 +125,10 @@ func applySchema(db *sql.DB, onPhase func(string)) error {
 }
 
 func ensureUsersCacheColumns(db *sql.DB) error {
-	return addColumnIfMissing(db, "users_cache", "current_avatar_id", "TEXT")
+	if err := addColumnIfMissing(db, "users_cache", "current_avatar_id", "TEXT"); err != nil {
+		return err
+	}
+	return addColumnIfMissing(db, "users_cache", "pronouns", "TEXT")
 }
 
 func ensureWorldInfoColumns(db *sql.DB) error {
@@ -317,6 +320,7 @@ func schemaStatements() []string {
 			profile_pic_override_thumbnail TEXT,
 			bio TEXT,
 			bio_links_json TEXT,
+			pronouns TEXT,
 			current_avatar_id TEXT,
 			current_avatar_image_url TEXT,
 			current_avatar_tags_json TEXT,

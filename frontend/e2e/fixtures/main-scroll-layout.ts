@@ -59,7 +59,7 @@ const ROUTE_SCROLL_LAYOUT: Record<string, RouteScrollLayoutConfig> = {
     paddingRoot: ".encounter-history-view.route-scroll-root",
     bare: true,
   },
-  me: { paddingRoot: ".self-profile-view.main-scroll-region" },
+  me: { paddingRoot: ".self-profile-view.route-scroll-root" },
   friends: { paddingRoot: ".friends-view.main-scroll-region" },
   "user-profile": {
     paddingRoot: ".user-profile-detail-view.main-scroll-region",

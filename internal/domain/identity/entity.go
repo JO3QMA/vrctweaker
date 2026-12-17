@@ -27,6 +27,7 @@ type UserCache struct {
 	// List Friends API (GET /auth/user/friends); primarily populated for user_kind=friend.
 	Bio                   string
 	BioLinksJSON          string
+	Pronouns              string
 	CurrentAvatarID       string
 	CurrentAvatarImageURL string
 	CurrentAvatarTagsJSON string
@@ -107,6 +108,7 @@ func (u *UserCache) MergeFromAPIFriend(apiUser *UserCache) {
 	u.ProfilePicOverrideThumbnail = apiUser.ProfilePicOverrideThumbnail
 	u.Bio = apiUser.Bio
 	u.BioLinksJSON = apiUser.BioLinksJSON
+	u.Pronouns = apiUser.Pronouns
 	u.CurrentAvatarID = apiUser.CurrentAvatarID
 	u.CurrentAvatarImageURL = apiUser.CurrentAvatarImageURL
 	u.CurrentAvatarTagsJSON = apiUser.CurrentAvatarTagsJSON
@@ -154,6 +156,7 @@ func (u *UserCache) applyAPIProfileFields(api *UserCache) {
 	u.ProfilePicOverrideThumbnail = api.ProfilePicOverrideThumbnail
 	u.Bio = api.Bio
 	u.BioLinksJSON = api.BioLinksJSON
+	u.Pronouns = api.Pronouns
 	u.CurrentAvatarID = api.CurrentAvatarID
 	u.CurrentAvatarImageURL = api.CurrentAvatarImageURL
 	u.CurrentAvatarTagsJSON = api.CurrentAvatarTagsJSON

@@ -1,5 +1,13 @@
 <template>
-  <div v-if="selected" ref="detailRoot" class="friend-detail">
+  <div
+    v-if="selected"
+    ref="detailRoot"
+    class="friend-detail"
+    :class="{
+      'friend-detail--self': variant === 'self',
+      'friend-detail--self-editing': variant === 'self' && selfEditing,
+    }"
+  >
     <el-card
       class="section-card friend-detail-card"
       shadow="never"
@@ -83,17 +91,36 @@
             selected.statusDescription
           }}</span>
         </div>
-        <p v-if="selected.bio" class="profile-bio multiline">
-          {{ selected.bio }}
-        </p>
-        <ul
-          v-if="jsonStringArray(selected.bioLinksJson).length"
-          class="profile-bio-links"
-        >
-          <li v-for="(u, i) in jsonStringArray(selected.bioLinksJson)" :key="i">
-            <SafeExternalUrlLink :url="u" :test-id="`profile-bio-link-${i}`" />
-          </li>
-        </ul>
+        <SelfProfileEditForm
+          v-if="variant === 'self' && selfEditing && selected"
+          :initial="selected"
+          :saving="selfSaveLoading"
+          @cancel="emit('cancelEdit')"
+          @save="(payload) => emit('saveEdit', payload)"
+        />
+        <template v-else>
+          <p
+            v-if="selected.pronouns"
+            class="profile-pronouns text-body-sm"
+            data-testid="profile-pronouns"
+          >
+            <span class="profile-pronouns-label">{{
+              t("userDetail.pronouns")
+            }}</span>
+            {{ selected.pronouns }}
+          </p>
+          <p v-if="selected.bio" class="profile-bio multiline">
+            {{ selected.bio }}
+          </p>
+          <ul v-if="bioLinks.length" class="profile-bio-links">
+            <li v-for="(u, i) in bioLinks" :key="i">
+              <SafeExternalUrlLink
+                :url="u"
+                :test-id="`profile-bio-link-${i}`"
+              />
+            </li>
+          </ul>
+        </template>
       </div>
 
       <div class="profile-details-wrap">
@@ -105,9 +132,19 @@
           <el-tab-pane :label="t('userDetail.tabDetail')" name="detail">
             <div v-if="variant === 'self'" class="self-profile-actions">
               <VtButton
+                v-if="!selfEditing"
+                variant="secondary"
+                data-testid="self-profile-edit"
+                :disabled="refreshLoading"
+                @click="emit('startEdit')"
+              >
+                {{ t("selfProfile.edit.open") }}
+              </VtButton>
+              <VtButton
                 variant="primary"
                 data-testid="self-profile-refresh"
                 :loading="refreshLoading"
+                :disabled="selfEditing"
                 @click="emit('refresh')"
               >
                 {{ t("selfProfile.refresh") }}
@@ -278,6 +315,7 @@ import VrcUserTagChip from "./VrcUserTagChip.vue";
 import VtButton from "./VtButton.vue";
 import VtIcon from "./VtIcon.vue";
 import SafeExternalUrlLink from "./SafeExternalUrlLink.vue";
+import SelfProfileEditForm from "./SelfProfileEditForm.vue";
 import type { UserCacheDTO } from "../wails/app";
 import {
   copyDisplayName,
@@ -295,10 +333,14 @@ const props = withDefaults(
     selected: UserCacheDTO | null;
     variant?: "default" | "self";
     refreshLoading?: boolean;
+    selfEditing?: boolean;
+    selfSaveLoading?: boolean;
   }>(),
   {
     variant: "default",
     refreshLoading: false,
+    selfEditing: false,
+    selfSaveLoading: false,
   },
 );
 
@@ -314,6 +356,18 @@ function getCardBodyEl(): HTMLElement | null {
   return detailRoot.value?.querySelector(".el-card__body") ?? null;
 }
 
+/** Self profile scrolls `.route-scroll-root`; friends scroll inside `.el-card__body`. */
+function getScrollContainer(): HTMLElement | null {
+  if (props.variant === "self") {
+    const root = detailRoot.value?.closest(".route-scroll-root");
+    if (root instanceof HTMLElement) {
+      return root;
+    }
+    return getCardBodyEl();
+  }
+  return getCardBodyEl();
+}
+
 function detachCardBodyScroll() {
   if (cardBodyScrollEl) {
     cardBodyScrollEl.removeEventListener("scroll", onScroll);
@@ -323,16 +377,23 @@ function detachCardBodyScroll() {
 
 function attachCardBodyScroll() {
   detachCardBodyScroll();
-  const body = getCardBodyEl();
-  if (!body) return;
-  cardBodyScrollEl = body;
-  body.addEventListener("scroll", onScroll, { passive: true });
+  const container = getScrollContainer();
+  if (!container) return;
+  cardBodyScrollEl = container;
+  container.addEventListener("scroll", onScroll, { passive: true });
 }
 
 const emit = defineEmits<{
   favoriteChange: [user: UserCacheDTO, isFavorite: boolean];
   refresh: [];
+  startEdit: [];
+  cancelEdit: [];
+  saveEdit: [payload: { bio: string; bioLinks: string[]; pronouns: string }];
 }>();
+
+const bioLinks = computed(() =>
+  props.selected ? jsonStringArray(props.selected.bioLinksJson) : [],
+);
 
 const bannerSrc = computed(() =>
   props.selected ? friendProfileBannerUrl(props.selected) : undefined,
@@ -353,15 +414,15 @@ function onFavoriteUpdate(val: boolean | string | number | undefined) {
 }
 
 function updateStickyHeaderVisibility() {
-  const body = getCardBodyEl();
+  const container = getScrollContainer();
   const anchor = nameAnchor.value;
-  if (!body || !anchor) return;
-  const bodyRect = body.getBoundingClientRect();
+  if (!container || !anchor) return;
+  const containerRect = container.getBoundingClientRect();
   const anchorRect = anchor.getBoundingClientRect();
   stickyHeaderVisible.value = friendDetailStickyHeaderVisible({
-    scrollTop: body.scrollTop,
+    scrollTop: container.scrollTop,
     anchorTopViewport: anchorRect.top,
-    bodyTopViewport: bodyRect.top,
+    bodyTopViewport: containerRect.top,
   });
 }
 
@@ -388,9 +449,9 @@ watch(
     if (!sel) return;
     await nextTick();
     attachCardBodyScroll();
-    const body = getCardBodyEl();
-    if (body && (!prev || prev.vrcUserId !== sel.vrcUserId)) {
-      body.scrollTop = 0;
+    const container = getScrollContainer();
+    if (container && (!prev || prev.vrcUserId !== sel.vrcUserId)) {
+      container.scrollTop = 0;
     }
     updateStickyHeaderVisibility();
   },
@@ -428,6 +489,26 @@ onUnmounted(() => {
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+/* Self profile on /me: page (.route-scroll-root) scrolls; card grows with content. */
+.friend-detail--self {
+  overflow: visible;
+}
+
+.friend-detail--self .friend-detail-card {
+  flex: 0 1 auto;
+}
+
+.friend-detail--self .friend-detail-card :deep(.el-card__body) {
+  flex: none;
+  min-height: auto;
+  overflow: visible;
+}
+
+.friend-detail--self-editing .profile-body,
+.friend-detail--self-editing .profile-details-wrap {
+  padding-bottom: var(--space-page);
 }
 
 .detail-sticky-header {
@@ -603,6 +684,16 @@ onUnmounted(() => {
 .profile-status-desc {
   font-size: var(--font-size-14);
   color: var(--color-text-secondary);
+}
+
+.profile-pronouns {
+  margin: var(--space-action-group) 0 0;
+  color: var(--color-text-primary);
+}
+
+.profile-pronouns-label {
+  color: var(--color-text-secondary);
+  margin-right: var(--space-inline-tight);
 }
 
 .profile-bio {

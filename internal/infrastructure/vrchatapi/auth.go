@@ -16,6 +16,9 @@ type VRChatAPIClient interface {
 	SetUserStatus(ctx context.Context, userID string, status UserStatus) error
 	SetUserStatusDescription(ctx context.Context, userID string, description string) error
 	SetUserStatusAndDescription(ctx context.Context, userID string, status UserStatus, description string) error
+	GetPublicProfile(ctx context.Context, userID string, asSelf bool) (*PublicProfile, error)
+	UpdateProfile(ctx context.Context, userID, bio string, bioLinks []string) error
+	UpdateUserPronouns(ctx context.Context, userID, pronouns string) error
 }
 
 // CredentialStore defines storage for auth tokens (OS keyring integration).

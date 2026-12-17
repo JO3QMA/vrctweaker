@@ -1,5 +1,5 @@
 <template>
-  <div class="self-profile-view main-scroll-region">
+  <div class="self-profile-view route-scroll-root">
     <h1 class="page-title">{{ t("selfProfile.title") }}</h1>
     <VtAlert
       v-if="!isLoggedIn"
@@ -22,15 +22,23 @@
         variant="self"
         :selected="selected"
         :refresh-loading="refreshLoading"
+        :self-editing="editing"
+        :self-save-loading="saveLoading"
         @refresh="onRefresh"
+        @start-edit="editing = true"
+        @cancel-edit="editing = false"
+        @save-edit="onSaveEdit"
       />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { formatError } from "../utils/formatError";
+import { isSelfProfilePartialSaveError } from "../utils/selfProfileErrors";
+import { showToast } from "../utils/showToast";
 import VrcUserCacheDetail from "../components/VrcUserCacheDetail.vue";
 import VtAlert from "../components/VtAlert.vue";
 import { useSessionUnlock } from "../composables/useSessionUnlock";
@@ -43,8 +51,13 @@ const { beginStartupUnlock } = useSessionUnlock();
 const isLoggedIn = ref(false);
 const loading = ref(true);
 const refreshLoading = ref(false);
+const saveLoading = ref(false);
+const editing = ref(false);
 const loadError = ref<string | null>(null);
 const selected = ref<UserCacheDTO | null>(null);
+let saveGen = 0;
+let loadGen = 0;
+let viewMounted = false;
 
 function formatBackendError(e: unknown, fallback: string): string {
   if (e instanceof Error && e.message) return e.message;
@@ -65,14 +78,22 @@ async function load(forceRefresh = false): Promise<void> {
   } else {
     loading.value = true;
   }
+  const gen = ++loadGen;
   try {
-    selected.value = await App.getSelfProfile(forceRefresh);
+    const row = await App.getSelfProfile(forceRefresh);
+    if (gen !== loadGen) return;
+    if (forceRefresh && (saveLoading.value || editing.value)) return;
+    selected.value = row;
   } catch (e) {
+    if (gen !== loadGen) return;
+    if (forceRefresh && (saveLoading.value || editing.value)) return;
     selected.value = null;
     loadError.value = formatBackendError(e, t("selfProfile.loadFailed"));
   } finally {
-    loading.value = false;
-    refreshLoading.value = false;
+    if (gen === loadGen) {
+      loading.value = false;
+      refreshLoading.value = false;
+    }
   }
 }
 
@@ -80,20 +101,62 @@ async function onRefresh(): Promise<void> {
   await load(true);
 }
 
+async function onSaveEdit(payload: {
+  bio: string;
+  bioLinks: string[];
+  pronouns: string;
+}): Promise<void> {
+  const gen = ++saveGen;
+  saveLoading.value = true;
+  try {
+    const updated = await App.updateSelfProfile(payload);
+    if (gen !== saveGen) return;
+    selected.value = updated;
+    editing.value = false;
+    loadGen++;
+    showToast.success(t("selfProfile.edit.saveSuccess"));
+  } catch (e) {
+    if (gen !== saveGen) return;
+    if (isSelfProfilePartialSaveError(e)) {
+      try {
+        selected.value = await App.getSelfProfile(false);
+      } catch {
+        /* keep prior selection */
+      }
+      editing.value = false;
+      loadGen++;
+      showToast.warning(t("selfProfile.edit.savePartialBioOnly"));
+      return;
+    }
+    showToast.error(formatError(e, t("selfProfile.edit.saveFailed")));
+  } finally {
+    if (gen === saveGen) {
+      saveLoading.value = false;
+    }
+  }
+}
+
 onMounted(async () => {
+  viewMounted = true;
   await beginStartupUnlock().catch(() => undefined);
+  if (!viewMounted) return;
   isLoggedIn.value = await App.isLoggedIn();
+  if (!viewMounted) return;
   await load();
+});
+
+onUnmounted(() => {
+  viewMounted = false;
+  saveGen++;
+  loadGen++;
 });
 </script>
 
 <style scoped>
 .self-profile-view {
-  height: 100%;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
 }
 
 .login-hint {
