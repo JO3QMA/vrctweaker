@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"os"
+	"runtime"
 	"strings"
 
 	"vrchat-tweaker/internal/platform/paths"
@@ -34,7 +35,7 @@ func (uc *SettingsUseCase) ResolveOnboardingFolderDefaults(
 			OutputLogPath:     ps.OutputLogPath,
 		},
 	}
-	if strings.TrimSpace(out.PathSettings.VRChatPathWindows) == "" {
+	if runtime.GOOS == "windows" && strings.TrimSpace(out.PathSettings.VRChatPathWindows) == "" {
 		def := defaultVRChatLaunchPathSuggestion()
 		if uc.ValidatePath(def) {
 			out.PathSettings.VRChatPathWindows = def

@@ -33,6 +33,12 @@
           variant="warning"
           :title="t('video.cookieLinkage.unsupportedForm')"
         />
+        <VtAlert
+          v-if="showLinuxProtonCookieHint"
+          variant="info"
+          data-testid="video-cookie-linux-proton-hint"
+          :title="t('video.cookieLinkage.linuxProtonHint')"
+        />
       </div>
       <div class="cookie-switch-row">
         <div class="cookie-toggle-label">
@@ -163,6 +169,7 @@ const cookieFormRules = computed<FormRules>(() => ({
     cookieDraftSource.value === "file" ? [cookiesFilePathRule(t)] : [],
 }));
 const toolsEffectiveOfficial = ref(true);
+const showLinuxProtonCookieHint = ref(false);
 let cookieViewGen = 0;
 
 function isCookieViewStale(gen: number): boolean {
@@ -434,6 +441,11 @@ onBeforeUnmount(() => {
 });
 
 onMounted(async () => {
+  try {
+    showLinuxProtonCookieHint.value = !(await App.runtimeIsWindows());
+  } catch {
+    showLinuxProtonCookieHint.value = false;
+  }
   try {
     await refreshCookieStatus(++cookieViewGen);
   } catch (e) {

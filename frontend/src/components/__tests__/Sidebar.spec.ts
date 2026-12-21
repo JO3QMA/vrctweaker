@@ -65,6 +65,18 @@ describe("Sidebar", () => {
     expect(wrapper.text()).toContain("動画");
   });
 
+  it("shows video and avatar moderations nav on non-Windows", async () => {
+    vi.mocked(App.runtimeIsWindows).mockResolvedValue(false);
+    const wrapper = mount(Sidebar, {
+      global: {
+        plugins: [router],
+      },
+    });
+    await flushPromises();
+    expect(wrapper.text()).toContain("動画");
+    expect(wrapper.text()).toContain("アバター表示設定");
+  });
+
   it("highlights config other on /config", async () => {
     await router.push("/config");
     await router.isReady();

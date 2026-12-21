@@ -5,14 +5,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 	"time"
 )
 
 func TestYTDLPMaintain_SetMaintain_requiresRiskAck(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("maintain enable path is Windows-gated")
+	if !YTDLPToolsReplaceSupported() {
+		t.Skip("maintain enable path is Windows/Linux only")
 	}
 	repo := &fakeAppSettingsRepo{m: map[string]string{}}
 	settings := NewSettingsUseCase(repo)
@@ -29,10 +28,8 @@ func TestYTDLPMaintain_SetMaintain_requiresRiskAck(t *testing.T) {
 }
 
 func TestYTDLPMaintain_enableLinksTools(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		// Symlink + GOOS gate: still test core via EnsureAndLink after forcing Supported? GetStatus is GOOS-gated.
-		// On Linux we unit-test LinkToolsToCache separately; skip full maintain here.
-		t.Skip("full maintain flow is Windows-only")
+	if !YTDLPToolsReplaceSupported() {
+		t.Skip("full maintain flow is Windows/Linux only")
 	}
 	repo := &fakeAppSettingsRepo{m: map[string]string{}}
 	settings := NewSettingsUseCase(repo)
@@ -73,8 +70,8 @@ func TestYTDLPMaintain_enableLinksTools(t *testing.T) {
 }
 
 func TestYTDLPMaintain_ReapplyIfNeeded(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("ReapplyIfNeeded links Tools on Windows only")
+	if !YTDLPToolsReplaceSupported() {
+		t.Skip("ReapplyIfNeeded links Tools on Windows/Linux only")
 	}
 	t.Parallel()
 	dir := t.TempDir()

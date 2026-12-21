@@ -522,6 +522,22 @@ describe("SettingsView", () => {
     expect(App.setSuppressSleepWhileVRChat).toHaveBeenCalledWith(false);
   });
 
+  it("reverts suppress sleep toggle and shows a safe error when save fails", async () => {
+    const wrapper = await mountAt("/settings/general");
+    vi.mocked(App.setSuppressSleepWhileVRChat).mockRejectedValueOnce(
+      new Error("systemd-inhibit is not available: exec: not found"),
+    );
+
+    await wrapper.find(".power-switch").trigger("click");
+    await flushPromises();
+
+    expect(showToast.error).toHaveBeenCalledWith(
+      "スリープ抑制の設定を保存できませんでした。Linuxではsystemd-inhibitが必要です。",
+    );
+    expect(wrapper.find(".power-switch").classes()).toContain("is-checked");
+    expect(wrapper.text()).not.toContain("systemd-inhibit is not available");
+  });
+
   it("saves close to tray toggle on change", async () => {
     const wrapper = await mountAt("/settings/general");
     vi.mocked(App.setCloseToTray).mockClear();

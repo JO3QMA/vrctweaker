@@ -113,7 +113,13 @@ async function onLanguageChange(v: string) {
 }
 
 async function saveSuppressSleepWhileVRChat() {
-  await App.setSuppressSleepWhileVRChat(suppressSleepWhileVRChat.value);
+  const desired = suppressSleepWhileVRChat.value;
+  try {
+    await App.setSuppressSleepWhileVRChat(desired);
+  } catch {
+    suppressSleepWhileVRChat.value = !desired;
+    showToast.error(t("settings.errSaveSuppressSleep"));
+  }
 }
 
 async function saveCloseToTray() {

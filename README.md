@@ -1,14 +1,14 @@
 # VRChat Tweaker
 
-VRChat 周辺のログ・スクリーンショット・フレンド情報などをまとめて扱う **Windows 向け** デスクトップアプリです。  
+VRChat 周辺のログ・スクリーンショット・フレンド情報などをまとめて扱うデスクトップアプリです。正式対応は **Windows** で、Linux / Proton は実験的対応です。  
 [Wails v2](https://wails.io/)（Go バックエンド + Vue 3 フロントエンド）で構築しています。
 
 ## 利用者向け
 
 | 項目 | 内容 |
 |------|------|
-| 対応 OS | **Windows 10 / 11** のみ（Linux / macOS は未サポート） |
-| 配布 | **BOOTH** および **[GitHub Releases](https://github.com/JO3QMA/vrctweaker/releases)** から Windows 用 zip |
+| 対応 OS | **Windows 10 / 11**（正式）。Linux / Proton は実験的対応。macOS は未サポート |
+| 配布 | **BOOTH** および **[GitHub Releases](https://github.com/JO3QMA/vrctweaker/releases)** から Windows 用 zip（Linux 向け公式配布物はなし） |
 | はじめ方 | **[Getting Started（利用ガイド）](./docs/user/getting-started.md)** — インストール、初回起動、ログイン、データ保存場所、トラブルシュート |
 | プライバシー | **[プライバシーポリシー](./docs/legal/privacy-policy-ja.md)**（[English](./docs/legal/privacy-policy-en.md)） |
 | 利用条件 | **[利用規約・免責](./docs/legal/terms-ja.md)**（[English](./docs/legal/terms-en.md)） |
@@ -52,7 +52,7 @@ OSCは**認証のないUDP**です。**OSC hub**で待ち受けホストを`127.
 ### VRChat 非公式・データの取り扱い
 
 - **VRChat Tweaker は VRChat 公式の製品ではありません。** VRChat 株式会社とは無関係の非公式ツールです。利用時は VRChat の利用規約等を遵守してください（[利用規約・免責](./docs/legal/terms-ja.md)）。
-- VRChat にログインする場合、セッション情報は **Windows の資格情報ストア等** に保存されます。アプリの SQLite データベースや設定は **`%AppData%\Roaming\vrchat-tweaker\`** に保存されます。詳細は [Getting Started](./docs/user/getting-started.md#データの保存場所windows) および [プライバシーポリシー](./docs/legal/privacy-policy-ja.md) を参照してください。
+- VRChat にログインする場合、セッション情報は **OS の資格情報ストア等** に保存されます。アプリの SQLite データベースや設定は Windows では **`%AppData%\Roaming\vrchat-tweaker\`**、Linux では **`~/.config/vrchat-tweaker/`** に保存されます。詳細は [Getting Started](./docs/user/getting-started.md#データの保存場所) および [プライバシーポリシー](./docs/legal/privacy-policy-ja.md) を参照してください。
 
 ### サポート
 

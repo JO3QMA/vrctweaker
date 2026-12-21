@@ -39,6 +39,7 @@ vi.mock("../../wails/app", () => ({
     setYTDLPCookieLinkageCookiesFile: vi.fn(),
     disableYTDLPCookieLinkage: vi.fn(),
     openFileDialog: vi.fn(),
+    runtimeIsWindows: vi.fn(),
   },
 }));
 
@@ -76,6 +77,7 @@ async function setCookieSwitch(wrapper: VueWrapper, on: boolean) {
 describe("CookieLinkageSection source kind switch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(App.runtimeIsWindows).mockResolvedValue(true);
     vi.mocked(App.getYTDLPMaintainStatus).mockResolvedValue(maintainOfficial);
     vi.mocked(App.acknowledgeYTDLPCookieLinkageRisk).mockResolvedValue(
       undefined,
@@ -229,6 +231,43 @@ describe("CookieLinkageSection source kind switch", () => {
       .get('[data-testid="video-cookie-source"]')
       .findAll(".el-radio-button")[0]!;
     expect(browserRadio.classes()).toContain("is-active");
+  });
+});
+
+describe("CookieLinkageSection Linux Proton hint", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(App.getYTDLPMaintainStatus).mockResolvedValue(maintainOfficial);
+    vi.mocked(App.getYTDLPCookieLinkageStatus).mockResolvedValue({
+      supported: true,
+      enabled: false,
+      sourceKind: "",
+      riskAcknowledged: false,
+      browser: "chrome",
+      cookiesFilePath: "",
+    });
+  });
+
+  it("shows the Proton cookie hint on non-Windows", async () => {
+    vi.mocked(App.runtimeIsWindows).mockResolvedValue(false);
+
+    const wrapper = mountSection();
+    await flushPromises();
+
+    expect(
+      wrapper.find('[data-testid="video-cookie-linux-proton-hint"]').exists(),
+    ).toBe(true);
+  });
+
+  it("hides the Proton cookie hint on Windows", async () => {
+    vi.mocked(App.runtimeIsWindows).mockResolvedValue(true);
+
+    const wrapper = mountSection();
+    await flushPromises();
+
+    expect(
+      wrapper.find('[data-testid="video-cookie-linux-proton-hint"]').exists(),
+    ).toBe(false);
   });
 });
 
