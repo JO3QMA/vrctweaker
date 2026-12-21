@@ -63,6 +63,8 @@ func validateTargetPath(path string) error {
 
 // resolveTargetPath validates path and resolves symlink targets so atomic
 // replacement updates the linked file rather than replacing the symlink itself.
+// Dangling symlinks return an error rather than replacing the symlink so an
+// unmounted or temporarily missing external target is not silently clobbered.
 func resolveTargetPath(path string) (string, error) {
 	if err := validateTargetPath(path); err != nil {
 		return "", err
@@ -77,7 +79,7 @@ func resolveTargetPath(path string) (string, error) {
 	if linfo.Mode()&os.ModeSymlink != 0 {
 		resolved, evalErr := filepath.EvalSymlinks(path)
 		if evalErr != nil {
-			return "", fmt.Errorf("resolve symlink target: %w", evalErr)
+			return "", fmt.Errorf("resolve symlink target for %s: %w", path, evalErr)
 		}
 		return resolved, nil
 	}

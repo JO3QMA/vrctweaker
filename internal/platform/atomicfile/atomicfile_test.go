@@ -224,6 +224,33 @@ func TestWriteWithBackup_followsSymlinkAndPreservesLink(t *testing.T) {
 	}
 }
 
+func TestWrite_danglingSymlinkReturnsErrorWithPath(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks may require elevated privileges on Windows")
+	}
+	dir := t.TempDir()
+	missingTarget := filepath.Join(dir, "missing-config.json")
+	linkPath := filepath.Join(dir, "config.json")
+	if err := os.Symlink(missingTarget, linkPath); err != nil {
+		t.Fatalf("Symlink: %v", err)
+	}
+
+	err := Write(linkPath, []byte(`{"v":1}`), Options{})
+	if err == nil {
+		t.Fatal("expected error for dangling symlink, got nil")
+	}
+	if !strings.Contains(err.Error(), linkPath) {
+		t.Fatalf("error %q should include symlink path %q", err.Error(), linkPath)
+	}
+	linfo, statErr := os.Lstat(linkPath)
+	if statErr != nil {
+		t.Fatalf("Lstat: %v", statErr)
+	}
+	if linfo.Mode()&os.ModeSymlink == 0 {
+		t.Fatalf("dangling symlink was unexpectedly replaced with mode %v", linfo.Mode())
+	}
+}
+
 func TestWriteWithBackup_pruneFailureDoesNotAbortWrite(t *testing.T) {
 	origRemove := removeBackupFile
 	t.Cleanup(func() { removeBackupFile = origRemove })
