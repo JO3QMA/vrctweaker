@@ -68,6 +68,8 @@ func TestQuoteConfigArg_ytdlpPosixShlexRoundTrip(t *testing.T) {
 		`C:\Users\foo\hash#name.txt`,
 		`C:\Users\foo\quote"file.txt`,
 		`D:\path\with'apostrophe.txt`,
+		`C:\Users\foo\$pecial.txt`,
+		`C:\Users\foo\back` + "`tick.txt",
 	}
 	for _, path := range paths {
 		t.Run(path, func(t *testing.T) {

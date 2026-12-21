@@ -446,6 +446,8 @@ func TestResolveVRChatPathWindows(t *testing.T) {
 		{"NotVRChat.exe", `C:\Games\NotVRChat.exe`, `C:\Games\NotVRChat.exe`},
 		{"MyVRChat.exe", `C:\Games\MyVRChat.exe`, `C:\Games\MyVRChat.exe`},
 		{"vrchat.exe exact basename", `C:/Steam/VRChat/vrchat.exe`, `C:/Steam/VRChat/launch.exe`},
+		{"trailing backslash", `C:\VRChat\VRChat.exe\`, `C:\VRChat\launch.exe`},
+		{"trailing slash", `C:/VRChat/VRChat.exe/`, `C:/VRChat/launch.exe`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

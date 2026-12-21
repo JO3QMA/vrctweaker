@@ -248,12 +248,21 @@ func resolveVRChatPathWindows(path string) string {
 	if path == "" {
 		return path
 	}
-	base := windowsPathBaseName(path)
+	trimmed := strings.TrimRight(path, `/\`)
+	base := windowsPathBaseName(trimmed)
 	if !strings.EqualFold(base, "VRChat.exe") {
 		return path
 	}
-	dir := path[:len(path)-len(base)]
-	return dir + "launch.exe"
+	dir := trimmed[:len(trimmed)-len(base)]
+	dir = strings.TrimRight(dir, `/\`)
+	if dir == "" {
+		return "launch.exe"
+	}
+	sep := `\`
+	if idx := strings.LastIndexAny(trimmed, `/\`); idx >= 0 {
+		sep = trimmed[idx : idx+1]
+	}
+	return dir + sep + "launch.exe"
 }
 
 // windowsPathBaseName returns the final path segment, treating both \ and / as separators.

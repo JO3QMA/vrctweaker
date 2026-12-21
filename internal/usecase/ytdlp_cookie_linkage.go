@@ -466,7 +466,7 @@ func unescapeDoubleQuotedConfigArg(s string) string {
 			continue
 		}
 		switch s[i+1] {
-		case '\\', '"':
+		case '\\', '"', '$', '`', '#', '\n':
 			b.WriteByte(s[i+1])
 			i++
 		default:
@@ -483,7 +483,8 @@ func quoteConfigArg(s string) string {
 	var b strings.Builder
 	b.WriteByte('"')
 	for _, r := range s {
-		if r == '"' || r == '\\' {
+		switch r {
+		case '"', '\\', '$', '`':
 			b.WriteByte('\\')
 		}
 		b.WriteRune(r)
