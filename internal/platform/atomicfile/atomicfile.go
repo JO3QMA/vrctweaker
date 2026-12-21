@@ -4,6 +4,7 @@ package atomicfile
 import (
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -24,6 +25,9 @@ const (
 	backupMaxAttempts  = 16
 )
 
+// removeBackupFile is os.Remove; tests may stub it to simulate locked backups.
+var removeBackupFile = os.Remove
+
 // Options configures atomic file replacement.
 type Options struct {
 	// TempPattern is passed to os.CreateTemp in the target's parent directory.
@@ -31,7 +35,7 @@ type Options struct {
 	TempPattern string
 	// DefaultMode is used when the target file does not yet exist.
 	// Defaults to DefaultFileMode (0o644) when 0.
-	// When the target already exists, its permission bits are preserved.
+	// When the target already exists, its exact permission bits (including 0000) are preserved.
 	DefaultMode os.FileMode
 	// RequireExisting fails if the target file does not already exist.
 	RequireExisting bool
@@ -57,6 +61,29 @@ func validateTargetPath(path string) error {
 	return nil
 }
 
+// resolveTargetPath validates path and resolves symlink targets so atomic
+// replacement updates the linked file rather than replacing the symlink itself.
+func resolveTargetPath(path string) (string, error) {
+	if err := validateTargetPath(path); err != nil {
+		return "", err
+	}
+	linfo, err := os.Lstat(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return path, nil
+		}
+		return "", err
+	}
+	if linfo.Mode()&os.ModeSymlink != 0 {
+		resolved, evalErr := filepath.EvalSymlinks(path)
+		if evalErr != nil {
+			return "", fmt.Errorf("resolve symlink target: %w", evalErr)
+		}
+		return resolved, nil
+	}
+	return path, nil
+}
+
 func resolveBackupOptions(opts BackupOptions) (suffix string, keep int) {
 	suffix = opts.Suffix
 	if suffix == "" {
@@ -70,26 +97,29 @@ func resolveBackupOptions(opts BackupOptions) (suffix string, keep int) {
 }
 
 // Write replaces path atomically via a temporary file in the same directory.
-// When path already exists, its permission bits are preserved.
+// When path is a symlink, the resolved target file is updated and the symlink is preserved.
+// When the target already exists, its exact permission bits (including 0000) are preserved.
 func Write(path string, data []byte, opts Options) error {
-	if err := validateTargetPath(path); err != nil {
+	target, err := resolveTargetPath(path)
+	if err != nil {
 		return err
 	}
+	return writeResolved(target, data, opts)
+}
 
+func writeResolved(target string, data []byte, opts Options) error {
 	mode := opts.DefaultMode & os.ModePerm
 	if mode == 0 {
 		mode = DefaultFileMode
 	}
 
-	info, statErr := os.Stat(path)
+	info, statErr := os.Stat(target)
 	switch {
 	case statErr == nil:
 		if info.IsDir() {
-			return fmt.Errorf("target path is a directory: %s", path)
+			return fmt.Errorf("target path is a directory: %s", target)
 		}
-		if existing := info.Mode() & os.ModePerm; existing != 0 {
-			mode = existing
-		}
+		mode = info.Mode() & os.ModePerm
 	case errors.Is(statErr, os.ErrNotExist):
 		if opts.RequireExisting {
 			return statErr
@@ -107,7 +137,7 @@ func Write(path string, data []byte, opts Options) error {
 		renameFn = os.Rename
 	}
 
-	dir := filepath.Dir(path)
+	dir := filepath.Dir(target)
 	tmp, err := os.CreateTemp(dir, pattern)
 	if err != nil {
 		return fmt.Errorf("create temp file: %w", err)
@@ -131,7 +161,7 @@ func Write(path string, data []byte, opts Options) error {
 	if err := tmp.Close(); err != nil {
 		return fmt.Errorf("close temp file: %w", err)
 	}
-	if err := renameFn(tmpName, path); err != nil {
+	if err := renameFn(tmpName, target); err != nil {
 		return fmt.Errorf("replace file: %w", err)
 	}
 	renamed = true
@@ -139,14 +169,20 @@ func Write(path string, data []byte, opts Options) error {
 }
 
 // Backup creates a unique timestamped copy of an existing regular file beside it,
-// preserving permission bits and modification time, and prunes older generations.
+// preserving permission bits and modification time, and prunes older generations
+// on a best-effort basis (prune errors are logged and do not fail Backup).
 func Backup(path string, opts BackupOptions) (string, error) {
-	if err := validateTargetPath(path); err != nil {
+	target, err := resolveTargetPath(path)
+	if err != nil {
 		return "", err
 	}
+	return backupResolved(target, opts)
+}
+
+func backupResolved(target string, opts BackupOptions) (string, error) {
 	suffix, keep := resolveBackupOptions(opts)
 
-	src, err := os.Open(path)
+	src, err := os.Open(target)
 	if err != nil {
 		return "", fmt.Errorf("open file for backup: %w", err)
 	}
@@ -157,15 +193,12 @@ func Backup(path string, opts BackupOptions) (string, error) {
 		return "", fmt.Errorf("stat file for backup: %w", err)
 	}
 	if srcInfo.IsDir() {
-		return "", fmt.Errorf("cannot backup directory: %s", path)
+		return "", fmt.Errorf("cannot backup directory: %s", target)
 	}
 
 	mode := srcInfo.Mode() & os.ModePerm
-	if mode == 0 {
-		mode = DefaultFileMode
-	}
 
-	dst, backupPath, err := createUniqueBackupFile(path, suffix, mode)
+	dst, backupPath, err := createUniqueBackupFile(target, suffix, 0o600)
 	if err != nil {
 		return "", err
 	}
@@ -180,30 +213,36 @@ func Backup(path string, opts BackupOptions) (string, error) {
 		_ = dst.Close()
 		return "", fmt.Errorf("write backup file: %w", err)
 	}
+	if err := dst.Chmod(mode); err != nil {
+		_ = dst.Close()
+		return "", fmt.Errorf("chmod backup file: %w", err)
+	}
 	if err := dst.Close(); err != nil {
 		return "", fmt.Errorf("close backup file: %w", err)
 	}
 	committed = true
 	_ = os.Chtimes(backupPath, srcInfo.ModTime(), srcInfo.ModTime())
 
-	if err := pruneBackups(path, suffix, keep); err != nil {
-		return backupPath, err
+	if pruneErr := pruneBackups(target, suffix, keep); pruneErr != nil {
+		log.Printf("atomicfile: prune backups for %s: %v", target, pruneErr)
 	}
 	return backupPath, nil
 }
 
 // WriteWithBackup creates a rotating backup when path already exists, then replaces path atomically.
+// When path is a symlink, both backup and replacement operate on the resolved target file.
 func WriteWithBackup(path string, data []byte, writeOpts Options, backupOpts BackupOptions) error {
-	if err := validateTargetPath(path); err != nil {
+	target, err := resolveTargetPath(path)
+	if err != nil {
 		return err
 	}
-	info, err := os.Stat(path)
+	info, err := os.Stat(target)
 	switch {
 	case err == nil:
 		if info.IsDir() {
-			return fmt.Errorf("target path is a directory: %s", path)
+			return fmt.Errorf("target path is a directory: %s", target)
 		}
-		if _, bErr := Backup(path, backupOpts); bErr != nil {
+		if _, bErr := backupResolved(target, backupOpts); bErr != nil {
 			return bErr
 		}
 	case errors.Is(err, os.ErrNotExist):
@@ -213,7 +252,7 @@ func WriteWithBackup(path string, data []byte, writeOpts Options, backupOpts Bac
 	default:
 		return err
 	}
-	return Write(path, data, writeOpts)
+	return writeResolved(target, data, writeOpts)
 }
 
 func createUniqueBackupFile(path, suffix string, mode os.FileMode) (*os.File, string, error) {
@@ -258,10 +297,11 @@ func pruneBackups(path, suffix string, keep int) error {
 		return nil
 	}
 	sort.Strings(matches)
+	var errs []error
 	for _, old := range matches[:len(matches)-keep] {
-		if err := os.Remove(old); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return fmt.Errorf("remove old backup: %w", err)
+		if err := removeBackupFile(old); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, fmt.Errorf("remove old backup %s: %w", filepath.Base(old), err))
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }

@@ -81,7 +81,10 @@ func (r *LocalPlayerModerationsRepository) Write(accountUserID string, file *loc
 	return atomicfile.WriteWithBackup(
 		path,
 		data,
-		atomicfile.Options{TempPattern: ".lpm-*.tmp"},
+		atomicfile.Options{
+			TempPattern: ".lpm-*.tmp",
+			DefaultMode: 0o600,
+		},
 		atomicfile.BackupOptions{
 			Suffix: localPlayerModerationsBackupSuffix,
 			Keep:   localPlayerModerationsBackupKeep,

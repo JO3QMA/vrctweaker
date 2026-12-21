@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -50,6 +51,31 @@ func TestWrite_preservesExistingMode(t *testing.T) {
 	}
 	if string(got) != "v2" {
 		t.Fatalf("got %q, want v2", got)
+	}
+}
+
+func TestWrite_preservesZeroMode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix 0000 mode bits are not applicable on Windows")
+	}
+	path := filepath.Join(t.TempDir(), "locked.json")
+	if err := os.WriteFile(path, []byte("v1"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(path, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(path, 0o600) })
+
+	if err := Write(path, []byte("v2"), Options{}); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o000 {
+		t.Fatalf("mode = %v, want 0000", info.Mode().Perm())
 	}
 }
 
@@ -153,5 +179,74 @@ func TestWriteWithBackup_noBackupWhenCreatingNewFile(t *testing.T) {
 	}
 	if len(matches) != 0 {
 		t.Fatalf("expected no backups for new file, got %v", matches)
+	}
+}
+
+func TestWriteWithBackup_followsSymlinkAndPreservesLink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks may require elevated privileges on Windows")
+	}
+	dotfilesDir := t.TempDir()
+	realTarget := filepath.Join(dotfilesDir, "config.json")
+	if err := os.WriteFile(realTarget, []byte(`{"v":1}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	linkDir := t.TempDir()
+	linkPath := filepath.Join(linkDir, "config.json")
+	if err := os.Symlink(realTarget, linkPath); err != nil {
+		t.Fatalf("Symlink: %v", err)
+	}
+
+	if err := WriteWithBackup(linkPath, []byte(`{"v":2}`), Options{}, BackupOptions{}); err != nil {
+		t.Fatalf("WriteWithBackup through symlink: %v", err)
+	}
+
+	linfo, err := os.Lstat(linkPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if linfo.Mode()&os.ModeSymlink == 0 {
+		t.Fatalf("expected %s to remain a symlink, got mode %v", linkPath, linfo.Mode())
+	}
+	got, err := os.ReadFile(realTarget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != `{"v":2}` {
+		t.Fatalf("real target = %q, want {\"v\":2}", got)
+	}
+	backups, err := filepath.Glob(realTarget + DefaultBackupSuffix + ".*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(backups) != 1 {
+		t.Fatalf("expected 1 backup beside real target, got %v", backups)
+	}
+}
+
+func TestWriteWithBackup_pruneFailureDoesNotAbortWrite(t *testing.T) {
+	origRemove := removeBackupFile
+	t.Cleanup(func() { removeBackupFile = origRemove })
+	removeBackupFile = func(string) error {
+		return errors.New("simulated locked backup")
+	}
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(path, []byte("v0"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, body := range []string{"v1", "v2"} {
+		if err := WriteWithBackup(path, []byte(body), Options{}, BackupOptions{Keep: 1}); err != nil {
+			t.Fatalf("WriteWithBackup(%s) failed on prune error: %v", body, err)
+		}
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "v2" {
+		t.Fatalf("target = %q, want v2", got)
 	}
 }
