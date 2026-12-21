@@ -30,6 +30,7 @@ import {
   seedUserProfileNavigation,
 } from "./seed-data";
 import { PARTICLE_LIMITER_MOCK_SETTINGS } from "./particle-limiter-mock";
+import { createLaunchJoinMockHelpers } from "./launch-join-mock";
 
 export interface MockWailsOptions {
   /** true のとき遭遇ログを55件に増やす（ページネーション E2E / スクショ用） */
@@ -176,58 +177,71 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
           groupAccessType: '',
         };
       }
+      const launchJoinHelpers = (${createLaunchJoinMockHelpers.toString()})();
       function e2eParseLaunchArgsForGUI(args) {
         const dto = e2eDefaultLaunchArgsDTO();
         const text = String(args || '');
-        if (text.includes('-no-vr')) dto.noVr = true;
-        if (text.includes('-screen-fullscreen')) dto.screenMode = 'fullscreen';
-        if (text.includes('-windowed')) dto.screenMode = 'windowed';
-        if (text.includes('-popupwindow')) dto.screenMode = 'popupwindow';
-        const w = text.match(/-screen-width\\s+(\\d+)/);
-        if (w) dto.screenWidth = Number(w[1]);
-        const h = text.match(/-screen-height\\s+(\\d+)/);
-        if (h) dto.screenHeight = Number(h[1]);
-        const fps = text.match(/--fps=(\\d+)/);
-        if (fps) dto.fps = Number(fps[1]);
-        if (text.includes('--skip-registry-install')) dto.skipRegistry = true;
-        const pp = text.match(/--process-priority=(-?\\d+)/);
-        if (pp) dto.processPriority = Number(pp[1]);
-        if (text.includes('-batchmode')) dto.custom = '-batchmode';
-        const launchMatch = text.match(/vrchat:\\/\\/launch\\?id=([^\\s]+)/);
-        if (launchMatch) {
-          const loc = decodeURIComponent(launchMatch[1]);
-          const colon = loc.indexOf(':');
-          if (colon > 0) {
-            dto.joinWorldId = loc.slice(0, colon);
-            dto.instanceId = loc.slice(colon + 1).split('~')[0];
-            if (loc.indexOf('~hidden(') >= 0) dto.instanceType = 'friendsPlus';
-            else if (loc.indexOf('~friends(') >= 0) dto.instanceType = 'friends';
-            else if (loc.indexOf('~canRequestInvite') >= 0) dto.instanceType = 'invitePlus';
-            else if (loc.indexOf('~private(') >= 0) dto.instanceType = 'invite';
-            else if (loc.indexOf('~group(') >= 0) dto.instanceType = 'group';
-            else dto.instanceType = 'public';
+        const tokens = launchJoinHelpers.tokenizeLaunchArgs(text);
+        const customParts = [];
+        for (let i = 0; i < tokens.length; i++) {
+          const tok = tokens[i];
+          if (tok === '-no-vr' || tok === '--no-vr') {
+            dto.noVr = true;
+          } else if (tok === '-screen-fullscreen') {
+            if (i + 1 < tokens.length) {
+              if (tokens[i + 1] === '1') dto.screenMode = 'fullscreen';
+              i++;
+            }
+          } else if (tok === '-windowed') {
+            dto.screenMode = 'windowed';
+          } else if (tok === '-popupwindow') {
+            dto.screenMode = 'popupwindow';
+          } else if (tok === '-screen-width') {
+            if (i + 1 < tokens.length) {
+              const n = Number(tokens[i + 1]);
+              if (Number.isInteger(n) && n > 0) dto.screenWidth = n;
+              i++;
+            }
+          } else if (tok === '-screen-height') {
+            if (i + 1 < tokens.length) {
+              const n = Number(tokens[i + 1]);
+              if (Number.isInteger(n) && n > 0) dto.screenHeight = n;
+              i++;
+            }
+          } else if (tok.startsWith('--fps=')) {
+            const n = Number(tok.slice('--fps='.length));
+            if (Number.isInteger(n) && n > 0) dto.fps = n;
+          } else if (tok === '--skip-registry-install') {
+            dto.skipRegistry = true;
+          } else if (tok.startsWith('--process-priority=')) {
+            const n = Number(tok.slice('--process-priority='.length));
+            if (Number.isInteger(n) && n >= -2 && n <= 2) dto.processPriority = n;
+          } else if (launchJoinHelpers.isLaunchURLToken(tok)) {
+            let parsed = null;
+            try {
+              parsed = launchJoinHelpers.parseLaunchJoinInput(tok);
+            } catch {
+              parsed = null;
+            }
+            if (parsed) {
+              dto.joinWorldId = parsed.joinWorldId;
+              dto.instanceId = parsed.instanceId;
+              dto.instanceType = parsed.instanceType;
+              dto.instanceRegion = parsed.instanceRegion;
+              dto.instanceOwnerId = parsed.instanceOwnerId;
+              dto.groupAccessType = parsed.groupAccessType;
+            } else if (!String(dto.joinWorldId || '').trim()) {
+              customParts.push(tok);
+            }
+          } else {
+            customParts.push(tok);
           }
         }
+        dto.custom = customParts.join(' ').trim();
         return dto;
       }
       function e2eBuildLaunchJoinURL(dto) {
-        if (!dto.joinWorldId || !String(dto.joinWorldId).trim()) return '';
-        const world = String(dto.joinWorldId).trim();
-        const inst = String(dto.instanceId || '12345').trim();
-        let loc = world + ':' + inst;
-        const type = String(dto.instanceType || 'public');
-        const owner = String(dto.instanceOwnerId || '').trim();
-        if (type === 'friendsPlus' && owner) loc += '~hidden(' + owner + ')';
-        else if (type === 'friends' && owner) loc += '~friends(' + owner + ')';
-        else if (type === 'invite' && owner) loc += '~private(' + owner + ')';
-        else if (type === 'invitePlus' && owner) loc += '~private(' + owner + ')~canRequestInvite';
-        else if (type === 'group' && owner) {
-          loc += '~group(' + owner + ')';
-          if (dto.groupAccessType === 'public') loc += '~groupAccessType(public)';
-          else if (dto.groupAccessType === 'plus') loc += '~groupAccessType(plus)';
-        }
-        if (dto.instanceRegion) loc += '~region(' + dto.instanceRegion + ')';
-        return 'vrchat://launch?id=' + loc;
+        return launchJoinHelpers.buildLaunchJoinURL(dto);
       }
       function e2eMergeLaunchArgsForGUI(dto) {
         const parts = [];
@@ -242,27 +256,21 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         if (dto.processPriority >= -2 && dto.processPriority <= 2 && dto.processPriority !== -999) {
           parts.push('--process-priority=' + String(dto.processPriority));
         }
-        if (dto.custom) parts.push(dto.custom);
+        let custom = String(dto.custom || '').trim();
+        if (custom && String(dto.joinWorldId || '').trim()) {
+          custom = launchJoinHelpers.omitLaunchURLTokensFromCustom(custom);
+        }
+        if (custom) parts.push(custom);
         const joinUrl = e2eBuildLaunchJoinURL(dto);
         if (joinUrl) parts.push(joinUrl);
         return parts.join(' ');
       }
       function e2eParseLaunchJoinInput(raw) {
-        const text = String(raw || '').trim();
-        if (!text) return Promise.reject(new Error('empty'));
-        const launchText =
-          text.indexOf('vrchat://launch?id=') >= 0
-            ? text
-            : 'vrchat://launch?id=' + text;
-        const dto = e2eParseLaunchArgsForGUI(launchText);
-        return Promise.resolve({
-          joinWorldId: dto.joinWorldId || '',
-          instanceId: dto.instanceId || '',
-          instanceType: dto.instanceType || '',
-          instanceRegion: dto.instanceRegion || '',
-          instanceOwnerId: dto.instanceOwnerId || '',
-          groupAccessType: dto.groupAccessType || '',
-        });
+        try {
+          return Promise.resolve(launchJoinHelpers.parseLaunchJoinInput(raw));
+        } catch (err) {
+          return Promise.reject(err instanceof Error ? err : new Error(String(err)));
+        }
       }
       const pathSettings = ${pathSettingsJson};
       const screenshots = ${screenshotsJson};
@@ -607,11 +615,8 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         },
         ParseLaunchJoinInput: (raw) => e2eParseLaunchJoinInput(raw),
         ValidateLaunchJoinFields: (dto) => {
-          const world = String(dto?.joinWorldId || '').trim();
-          if (!world) return Promise.resolve();
-          if (!/^wrld_[0-9a-fA-F-]{36}$/.test(world)) {
-            return Promise.reject(new Error('invalid world id'));
-          }
+          const errMsg = launchJoinHelpers.validateLaunchJoinFields(dto);
+          if (errMsg) return Promise.reject(new Error(errMsg));
           return Promise.resolve();
         },
         JoinWorld: () => Promise.resolve(),
