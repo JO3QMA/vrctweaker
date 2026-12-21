@@ -45,3 +45,23 @@ func TestNormalizeSelfProfileBioLinks_sharedContract(t *testing.T) {
 		})
 	}
 }
+
+func TestNormalizeSelfProfileBioLinks_deduplicatesIDNAndLeadingZeroPorts(t *testing.T) {
+	t.Parallel()
+	got, err := normalizeSelfProfileBioLinks([]string{
+		"https://例え.テスト/",
+		"https://xn--r8jz45g.xn--zckzah/",
+		"http://example.com:080/a",
+		"http://example.com/a",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := []string{
+		"https://xn--r8jz45g.xn--zckzah/",
+		"http://example.com/a",
+	}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}

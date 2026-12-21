@@ -31,6 +31,47 @@
       "want": "http://example.com/a"
     },
     {
+      "name": "strips leading-zero default http port 080",
+      "raw": "http://example.com:080/a",
+      "wantOk": true,
+      "want": "http://example.com/a"
+    },
+    {
+      "name": "strips leading-zero default https port 0443",
+      "raw": "https://example.com:0443/a",
+      "wantOk": true,
+      "want": "https://example.com/a"
+    },
+    {
+      "name": "normalizes leading-zero non-default port",
+      "raw": "http://example.com:08080/a",
+      "wantOk": true,
+      "want": "http://example.com:8080/a"
+    },
+    {
+      "name": "rejects out-of-range port above 65535",
+      "raw": "http://example.com:70000/a",
+      "wantOk": false
+    },
+    {
+      "name": "converts internationalized domain name to punycode",
+      "raw": "https://例え.テスト/",
+      "wantOk": true,
+      "want": "https://xn--r8jz45g.xn--zckzah/"
+    },
+    {
+      "name": "converts idn with non-transitional eszett and leading-zero default port",
+      "raw": "https://straße.example:0443/path",
+      "wantOk": true,
+      "want": "https://xn--strae-oqa.example/path"
+    },
+    {
+      "name": "strips leading-zero default port on ipv6 host",
+      "raw": "https://[::1]:0443/a",
+      "wantOk": true,
+      "want": "https://[::1]/a"
+    },
+    {
       "name": "preserves non-default port",
       "raw": "https://example.com:8443/a",
       "wantOk": true,
