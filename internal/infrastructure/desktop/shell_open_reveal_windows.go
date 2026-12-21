@@ -4,6 +4,7 @@ package desktop
 
 import (
 	"fmt"
+	"runtime"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -22,6 +23,9 @@ var (
 const coInitApartmentThreaded = 0x2
 
 func revealWindowsExec(abs string) error {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
 	pathPtr, err := windows.UTF16PtrFromString(abs)
 	if err != nil {
 		return fmt.Errorf("reveal in file manager: %w", err)

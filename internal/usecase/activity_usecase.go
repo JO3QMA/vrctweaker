@@ -57,6 +57,7 @@ func (c *ActivityLogCheckpoint) NormalizeFiles() {
 		c.ByteOffset = 0
 		c.VRChatLineTime = ""
 	}
+	c.dedupeEqualFileKeys()
 }
 
 // FileCheckpoint returns the checkpoint for a log file path.
@@ -79,9 +80,51 @@ func (c *ActivityLogCheckpoint) SetFileCheckpoint(path string, fc ActivityLogFil
 	c.NormalizeFiles()
 	if key, ok := activityLogCheckpointKeyForPath(c.Files, path); ok {
 		c.Files[key] = fc
+		c.dedupeEqualFileKeys()
 		return
 	}
 	c.Files[path] = fc
+}
+
+func mergeActivityLogFileCheckpoint(a, b ActivityLogFileCheckpoint) ActivityLogFileCheckpoint {
+	out := a
+	if b.ByteOffset > out.ByteOffset {
+		out.ByteOffset = b.ByteOffset
+	}
+	if b.VRChatLineTime > out.VRChatLineTime {
+		out.VRChatLineTime = b.VRChatLineTime
+	}
+	return out
+}
+
+func (c *ActivityLogCheckpoint) dedupeEqualFileKeys() {
+	if c == nil || len(c.Files) < 2 {
+		return
+	}
+	keys := make([]string, 0, len(c.Files))
+	for k := range c.Files {
+		keys = append(keys, k)
+	}
+	for i := 0; i < len(keys); i++ {
+		ki := keys[i]
+		fc, ok := c.Files[ki]
+		if !ok {
+			continue
+		}
+		for j := i + 1; j < len(keys); j++ {
+			kj := keys[j]
+			other, ok := c.Files[kj]
+			if !ok {
+				continue
+			}
+			if !pathutil.Equal(ki, kj) {
+				continue
+			}
+			fc = mergeActivityLogFileCheckpoint(fc, other)
+			delete(c.Files, kj)
+		}
+		c.Files[ki] = fc
+	}
 }
 
 func activityLogCheckpointKeyForPath(files map[string]ActivityLogFileCheckpoint, path string) (string, bool) {

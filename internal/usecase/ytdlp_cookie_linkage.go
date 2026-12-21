@@ -458,6 +458,10 @@ func unquoteConfigArg(s string) string {
 	return s
 }
 
+// quoteConfigArg / unescapeDoubleQuotedConfigArg follow yt-dlp config lines parsed
+// with POSIX shlex (comments=True): values that need quoting are wrapped in "…".
+// We escape only ", \, $, and ` inside quotes; # and spaces are safe inside quotes
+// without a backslash. On read, unescape handles shlex's \" \\ \$ \` \# \n sequences.
 func unescapeDoubleQuotedConfigArg(s string) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {

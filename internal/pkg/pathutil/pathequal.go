@@ -14,6 +14,10 @@ func Equal(a, b string) bool {
 }
 
 // EqualGOOS is like Equal but uses an explicit GOOS string (for unit tests).
+//
+// Note: filepath.Clean and filepath.Abs still follow the host GOOS, so passing
+// goos "windows" on a non-Windows host does not fully emulate Windows path
+// normalization; case-fold semantics are what is under test there.
 func EqualGOOS(a, b, goos string) bool {
 	return equal(a, b, goos)
 }
