@@ -34,6 +34,19 @@ func TestLinuxVRChatChecker_detectsCmdline(t *testing.T) {
 	}
 }
 
+func TestLinuxVRChatChecker_ignoresCmdlineSubstring(t *testing.T) {
+	root := t.TempDir()
+	writeProc(t, root, "3", "backup", "/tmp/VRChat.exe.bak")
+
+	got, err := linuxVRChatChecker{procRoot: root}.VRChatRunning()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got {
+		t.Fatal("cmdline substring must not count as VRChat.exe")
+	}
+}
+
 func TestLinuxVRChatChecker_ignoresUnrelatedProcesses(t *testing.T) {
 	root := t.TempDir()
 	writeProc(t, root, "1", "steam", "/usr/bin/steam")

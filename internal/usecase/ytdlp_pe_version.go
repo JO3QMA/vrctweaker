@@ -9,9 +9,14 @@ import (
 )
 
 const (
-	peResourceTypeVersion  = 16
-	maxYTDLPPEVersionBytes = 4 << 20
+	peResourceTypeVersion = 16
+	maxPEResourceDepth    = 8
+	maxPEVersionBlobBytes = 1 << 20
 )
+
+func ytdlpPEFileAccepted(size int64, isDir bool) bool {
+	return !isDir && size > 0
+}
 
 // localYTDLPFileVersionFromPE reads FileVersion / ProductVersion from a PE VERSIONINFO
 // resource without executing the binary. Used on non-Windows hosts (Linux/Proton).
@@ -20,7 +25,7 @@ func localYTDLPFileVersionFromPE(exePath string) string {
 		return ""
 	}
 	info, err := os.Stat(exePath)
-	if err != nil || info.IsDir() || info.Size() <= 0 || info.Size() > maxYTDLPPEVersionBytes {
+	if err != nil || !ytdlpPEFileAccepted(info.Size(), info.IsDir()) {
 		return ""
 	}
 	f, err := pe.Open(exePath)
@@ -76,7 +81,7 @@ func findPEResourceByType(rsrc, dir []byte, dirOff int, wantType uint32, section
 			continue
 		}
 		if isDir {
-			if found := findPEResourceLeaf(rsrc, subOff, sectionVA); len(found) > 0 {
+			if found := findPEResourceLeaf(rsrc, subOff, sectionVA, 1, map[int]struct{}{dirOff: {}}); len(found) > 0 {
 				return found
 			}
 			continue
@@ -88,10 +93,14 @@ func findPEResourceByType(rsrc, dir []byte, dirOff int, wantType uint32, section
 	return nil
 }
 
-func findPEResourceLeaf(rsrc []byte, dirOff int, sectionVA uint32) []byte {
-	if dirOff < 0 || dirOff+16 > len(rsrc) {
+func findPEResourceLeaf(rsrc []byte, dirOff int, sectionVA uint32, depth int, seen map[int]struct{}) []byte {
+	if depth > maxPEResourceDepth || dirOff < 0 || dirOff+16 > len(rsrc) {
 		return nil
 	}
+	if _, dup := seen[dirOff]; dup {
+		return nil
+	}
+	seen[dirOff] = struct{}{}
 	named := int(binary.LittleEndian.Uint16(rsrc[dirOff+12:]))
 	ids := int(binary.LittleEndian.Uint16(rsrc[dirOff+14:]))
 	entries := named + ids
@@ -105,7 +114,7 @@ func findPEResourceLeaf(rsrc []byte, dirOff int, sectionVA uint32) []byte {
 		isDir := data&0x80000000 != 0
 		subOff := int(data & 0x7fffffff)
 		if isDir {
-			if found := findPEResourceLeaf(rsrc, subOff, sectionVA); len(found) > 0 {
+			if found := findPEResourceLeaf(rsrc, subOff, sectionVA, depth+1, seen); len(found) > 0 {
 				return found
 			}
 			continue
@@ -123,7 +132,7 @@ func readPEResourceData(rsrc []byte, entryOff int, sectionVA uint32) []byte {
 	}
 	rva := binary.LittleEndian.Uint32(rsrc[entryOff:])
 	size := binary.LittleEndian.Uint32(rsrc[entryOff+4:])
-	if size == 0 || size > maxYTDLPPEVersionBytes {
+	if size == 0 || size > maxPEVersionBlobBytes {
 		return nil
 	}
 	if rva < sectionVA {

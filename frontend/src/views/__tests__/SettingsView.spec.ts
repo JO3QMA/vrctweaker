@@ -532,10 +532,34 @@ describe("SettingsView", () => {
     await flushPromises();
 
     expect(showToast.error).toHaveBeenCalledWith(
-      "スリープ抑制の設定を保存できませんでした。Linuxではsystemd-inhibitが必要です。",
+      "スリープ抑制の設定を保存できませんでした。",
     );
     expect(wrapper.find(".power-switch").classes()).toContain("is-checked");
     expect(wrapper.text()).not.toContain("systemd-inhibit is not available");
+  });
+
+  it("ignores a stale suppress sleep save failure after a newer toggle", async () => {
+    vi.mocked(App.getSuppressSleepWhileVRChat).mockResolvedValue(false);
+    const wrapper = await mountAt("/settings/general");
+
+    let rejectFirst: (reason?: unknown) => void = () => undefined;
+    vi.mocked(App.setSuppressSleepWhileVRChat)
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectFirst = reject;
+          }),
+      )
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined);
+
+    await wrapper.find(".power-switch").trigger("click");
+    await wrapper.find(".power-switch").trigger("click");
+    await wrapper.find(".power-switch").trigger("click");
+    rejectFirst(new Error("save failed"));
+    await flushPromises();
+
+    expect(wrapper.find(".power-switch").classes()).toContain("is-checked");
   });
 
   it("saves close to tray toggle on change", async () => {

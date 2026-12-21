@@ -776,7 +776,7 @@
     "errFriends": "Failed to refresh friends list",
     "errLanguageSave": "Could not save display language",
     "errSaveCloseToTray": "Could not save close-to-tray setting",
-    "errSaveSuppressSleep": "Could not save the sleep suppression setting. Linux needs systemd-inhibit.",
+    "errSaveSuppressSleep": "Could not save the sleep suppression setting.",
     "confirmTitle": "Confirm",
     "complete": "Done",
     "errOperation": "Operation failed",

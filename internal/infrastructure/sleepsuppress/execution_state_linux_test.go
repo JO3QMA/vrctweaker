@@ -53,3 +53,49 @@ func TestLinuxExecutionState_startsAndStopsInhibitProcess(t *testing.T) {
 	}
 	t.Fatal("inhibit process should stop after disable")
 }
+
+func TestLinuxExecutionState_restartsAfterInhibitExits(t *testing.T) {
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "systemd-inhibit")
+	script := "#!/bin/sh\nexit 0\n"
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	es := &linuxExecutionState{inhibitBin: bin}
+	if err := es.SetSuppress(true); err != nil {
+		t.Fatalf("SetSuppress(true): %v", err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		es.mu.Lock()
+		cleared := es.cmd == nil
+		es.mu.Unlock()
+		if cleared {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	es.mu.Lock()
+	cleared := es.cmd == nil
+	es.mu.Unlock()
+	if !cleared {
+		t.Fatal("exited inhibit process should clear stored command")
+	}
+	script = "#!/bin/sh\ntrap 'exit 0' TERM INT\nwhile true; do sleep 0.1; done\n"
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := es.SetSuppress(true); err != nil {
+		t.Fatalf("restart SetSuppress(true): %v", err)
+	}
+	es.mu.Lock()
+	restarted := es.cmd != nil
+	es.mu.Unlock()
+	if !restarted {
+		t.Fatal("SetSuppress(true) should start a new inhibit process after the previous one exited")
+	}
+	if err := es.SetSuppress(false); err != nil {
+		t.Fatalf("SetSuppress(false): %v", err)
+	}
+}

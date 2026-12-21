@@ -4,16 +4,19 @@ package sleepsuppress
 
 import (
 	"fmt"
-	"os"
 	"os/exec"
 	"sync"
 	"syscall"
+	"time"
 )
+
+const inhibitStopTimeout = 2 * time.Second
 
 type linuxExecutionState struct {
 	mu         sync.Mutex
 	inhibitBin string
 	cmd        *exec.Cmd
+	done       chan struct{}
 }
 
 // NewExecutionState inhibits idle sleep via systemd-inhibit on Linux.
@@ -22,11 +25,11 @@ func NewExecutionState() ExecutionState {
 }
 
 func (s *linuxExecutionState) SetSuppress(on bool) error {
+	if !on {
+		return s.stop()
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !on {
-		return s.stopLocked()
-	}
 	if s.cmd != nil && s.cmd.Process != nil {
 		return nil
 	}
@@ -35,33 +38,65 @@ func (s *linuxExecutionState) SetSuppress(on bool) error {
 		bin = "systemd-inhibit"
 	}
 	if _, err := exec.LookPath(bin); err != nil {
-		if _, statErr := os.Stat(bin); statErr != nil {
-			return fmt.Errorf("systemd-inhibit is not available: %w", err)
-		}
+		return fmt.Errorf("systemd-inhibit is not available: %w", err)
 	}
 	cmd := exec.Command(bin, "--what=idle:sleep", "--who=vrchat-tweaker", "--why=VRChat is running", "--mode=block", "sleep", "infinity")
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	// Pdeathsig clears the inhibit lock if this process dies without a normal stop.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGTERM}
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start systemd-inhibit: %w", err)
 	}
+	done := make(chan struct{})
 	s.cmd = cmd
+	s.done = done
 	go func() {
 		_ = cmd.Wait()
+		s.mu.Lock()
+		if s.cmd == cmd {
+			s.cmd = nil
+			s.done = nil
+		}
+		s.mu.Unlock()
+		close(done)
 	}()
 	return nil
 }
 
-func (s *linuxExecutionState) stopLocked() error {
-	if s.cmd == nil || s.cmd.Process == nil {
-		s.cmd = nil
+func (s *linuxExecutionState) stop() error {
+	s.mu.Lock()
+	cmd := s.cmd
+	done := s.done
+	s.cmd = nil
+	s.done = nil
+	s.mu.Unlock()
+	if cmd == nil || cmd.Process == nil {
 		return nil
 	}
-	pgid, err := syscall.Getpgid(s.cmd.Process.Pid)
+	pgid, err := syscall.Getpgid(cmd.Process.Pid)
 	if err == nil {
 		_ = syscall.Kill(-pgid, syscall.SIGTERM)
 	} else {
-		_ = s.cmd.Process.Signal(syscall.SIGTERM)
+		_ = cmd.Process.Signal(syscall.SIGTERM)
 	}
-	s.cmd = nil
+	if done == nil {
+		return nil
+	}
+	timer := time.NewTimer(inhibitStopTimeout)
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-timer.C:
+		if pgid, pgErr := syscall.Getpgid(cmd.Process.Pid); pgErr == nil {
+			_ = syscall.Kill(-pgid, syscall.SIGKILL)
+		} else {
+			_ = cmd.Process.Kill()
+		}
+		killTimer := time.NewTimer(inhibitStopTimeout)
+		defer killTimer.Stop()
+		select {
+		case <-done:
+		case <-killTimer.C:
+		}
+	}
 	return nil
 }

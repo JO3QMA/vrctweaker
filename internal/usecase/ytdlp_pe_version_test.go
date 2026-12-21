@@ -14,6 +14,26 @@ func TestVersionStringFromVersionInfo_readsFileVersion(t *testing.T) {
 	}
 }
 
+func TestFindPEVersionResource_cyclicDirectoryReturnsEmpty(t *testing.T) {
+	rsrc := make([]byte, 32)
+	// One ID entry for RT_VERSION that points back at this same directory.
+	binary.LittleEndian.PutUint16(rsrc[14:], 1)
+	binary.LittleEndian.PutUint32(rsrc[16:], peResourceTypeVersion)
+	binary.LittleEndian.PutUint32(rsrc[20:], 0x80000000)
+	if got := findPEVersionResource(rsrc, 0); len(got) != 0 {
+		t.Fatalf("cyclic resource directory should return empty, got %d bytes", len(got))
+	}
+}
+
+func TestYTDLPPEFileAccepted_officialSize(t *testing.T) {
+	if !ytdlpPEFileAccepted(16<<20, false) {
+		t.Fatal("official yt-dlp.exe is larger than 4 MiB and must still be read")
+	}
+	if ytdlpPEFileAccepted(0, false) || ytdlpPEFileAccepted(16<<20, true) {
+		t.Fatal("empty files and directories are not version sources")
+	}
+}
+
 func TestVersionStringFromVersionInfo_missingKey(t *testing.T) {
 	blob := utf16VersionBlob("ProductVersion", "1.2.3")
 	if got := versionStringFromVersionInfo(blob, "FileVersion"); got != "" {

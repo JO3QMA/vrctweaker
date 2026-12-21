@@ -18,7 +18,6 @@ export type NavMenuItem = {
   path: string;
   labelKey: string;
   icon: Component;
-  windowsOnly?: boolean;
 };
 
 /** Main sidebar navigation entries (footer settings excluded). */

@@ -2,12 +2,16 @@
 package paths
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 )
+
+// ErrProtonVRChatNotFound reports that no Steam Proton prefix for VRChat was detected.
+var ErrProtonVRChatNotFound = errors.New("VRChat Proton prefix not found")
 
 const vrchatSteamAppID = "438100"
 
@@ -95,9 +99,8 @@ func DefaultVRChatPictureFolder() (string, error) {
 // VRChatRoamingAppDataDir returns the Roaming AppData directory VRChat/yt-dlp see.
 // Windows uses APPDATA. Linux uses the Proton prefix Roaming folder when detected.
 func VRChatRoamingAppDataDir() (string, error) {
-	if dir := os.Getenv("APPDATA"); dir != "" {
-		return dir, nil
-	}
+	// Linux Proton VRChat reads the prefix Roaming folder. A host APPDATA value
+	// (Wine/tooling env) must not redirect Cookie linkage away from that prefix.
 	if runtime.GOOS == "linux" && os.Getenv("LOCALAPPDATA") == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
@@ -106,6 +109,10 @@ func VRChatRoamingAppDataDir() (string, error) {
 		if _, prefix, ok := detectProtonVRChat(home); ok {
 			return filepath.Join(prefix, "drive_c", "users", "steamuser", "AppData", "Roaming"), nil
 		}
+		return "", ErrProtonVRChatNotFound
+	}
+	if dir := os.Getenv("APPDATA"); dir != "" {
+		return dir, nil
 	}
 	return "", fmt.Errorf("VRChat roaming AppData directory not found")
 }

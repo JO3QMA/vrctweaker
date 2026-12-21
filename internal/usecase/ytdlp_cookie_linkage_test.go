@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -430,6 +431,25 @@ func TestParse_scannerTokenTooLong(t *testing.T) {
 	_, _, _, _, err := parseManagedCookieOptions(huge + "\n")
 	if err == nil {
 		t.Fatal("expected scanner error")
+	}
+}
+
+func TestGet_linuxMissingProtonIsUnsupported(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Linux Proton roaming lookup")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("LOCALAPPDATA", "")
+	t.Setenv("APPDATA", filepath.Join(home, "host-appdata"))
+
+	uc := NewCookieLinkageUseCase(NewSettingsUseCase(&fakeAppSettingsRepo{m: map[string]string{}}))
+	st, err := uc.GetStatus(context.Background())
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if st.Supported || st.UnsupportedReason != "unsupportedPlatform" {
+		t.Fatalf("missing Proton prefix should be unsupported, got %+v", st)
 	}
 }
 

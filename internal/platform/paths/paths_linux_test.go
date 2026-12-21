@@ -200,10 +200,47 @@ func TestDefaultVRChatPictureFolder_linuxFallsBackToHomePictures(t *testing.T) {
 	}
 }
 
+func TestVRChatRoamingAppDataDir_linuxIgnoresHostAPPDATA(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("LOCALAPPDATA", "")
+	t.Setenv("APPDATA", filepath.Join(home, "host-appdata"))
+
+	dataDir := protonDataDir(home, ".local", "share", "Steam")
+	if err := os.MkdirAll(dataDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dataDir, "config.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := VRChatRoamingAppDataDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(home, ".local", "share", "Steam", "steamapps", "compatdata", "438100", "pfx", "drive_c", "users", "steamuser", "AppData", "Roaming")
+	if got != want {
+		t.Fatalf("VRChatRoamingAppDataDir() = %q, want Proton roaming %q", got, want)
+	}
+}
+
+func TestVRChatRoamingAppDataDir_linuxMissingProtonIsSentinel(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("LOCALAPPDATA", "")
+	t.Setenv("APPDATA", "")
+
+	_, err := VRChatRoamingAppDataDir()
+	if err != ErrProtonVRChatNotFound {
+		t.Fatalf("VRChatRoamingAppDataDir() error = %v, want %v", err, ErrProtonVRChatNotFound)
+	}
+}
+
 func TestVRChatRoamingAppDataDir_linuxUsesProtonRoaming(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("LOCALAPPDATA", "")
+	t.Setenv("APPDATA", "")
 
 	dataDir := protonDataDir(home, ".local", "share", "Steam")
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {

@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useI18n } from "vue-i18n";
 import {
@@ -35,11 +35,9 @@ import {
   NAV_SETTINGS_MENU_ITEM,
 } from "../navigation/navMenuItems";
 import VtIcon from "./VtIcon.vue";
-import { App } from "../wails/app";
 
 const route = useRoute();
 const { t } = useI18n();
-const isWindows = ref(false);
 
 const sidebarActivePath = computed(() => {
   const override = route.meta.sidebarMenuPath;
@@ -49,18 +47,8 @@ const sidebarActivePath = computed(() => {
   return route.path;
 });
 
-onMounted(async () => {
-  try {
-    isWindows.value = await App.runtimeIsWindows();
-  } catch {
-    isWindows.value = false;
-  }
-});
-
 const menuItems = computed(() =>
-  NAV_MAIN_MENU_ITEMS.filter(
-    (item) => !item.windowsOnly || isWindows.value,
-  ).map((item) => ({
+  NAV_MAIN_MENU_ITEMS.map((item) => ({
     ...item,
     label: t(item.labelKey),
   })),

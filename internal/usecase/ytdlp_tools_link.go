@@ -111,6 +111,11 @@ func EffectiveOfficialLink(toolsPath, cachePath string) (bool, error) {
 }
 
 func waitUntilUnlocked(path string, timeout time.Duration) error {
+	// Linux allows renaming a running executable. Opening it for write returns
+	// ETXTBSY, which is not a Windows sharing violation and must not block replace.
+	if runtime.GOOS != "windows" {
+		return nil
+	}
 	deadline := time.Now().Add(timeout)
 	var lastErr error
 	for {

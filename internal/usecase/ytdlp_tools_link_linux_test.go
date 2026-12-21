@@ -3,8 +3,11 @@
 package usecase
 
 import (
+	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"vrchat-tweaker/internal/platform/paths"
 )
@@ -44,5 +47,25 @@ func TestVRChatYTDLPToolsPath_linuxUsesDataDir(t *testing.T) {
 	want := filepath.Join(dataDir, "Tools", "yt-dlp.exe")
 	if got != want {
 		t.Fatalf("VRChatYTDLPToolsPath() = %q, want %q", got, want)
+	}
+}
+
+func TestWaitUntilUnlocked_linuxSkipsTextBusyOpen(t *testing.T) {
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "busy-bin")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\nwhile true; do sleep 0.1; done\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(bin)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+	})
+
+	if err := waitUntilUnlocked(bin, 200*time.Millisecond); err != nil {
+		t.Fatalf("Linux replace must not fail while the binary is executing: %v", err)
 	}
 }

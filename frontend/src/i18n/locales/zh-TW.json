@@ -776,7 +776,7 @@
     "errFriends": "無法更新好友列表",
     "errLanguageSave": "無法儲存顯示語言",
     "errSaveCloseToTray": "無法儲存系統匣設定",
-    "errSaveSuppressSleep": "無法儲存睡眠抑制設定。Linux 需要 systemd-inhibit。",
+    "errSaveSuppressSleep": "無法儲存睡眠抑制設定。",
     "confirmTitle": "確認",
     "complete": "完成",
     "errOperation": "操作失敗",

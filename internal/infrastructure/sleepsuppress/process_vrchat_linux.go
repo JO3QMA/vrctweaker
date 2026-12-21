@@ -62,5 +62,5 @@ func processLooksLikeVRChat(procDir string) bool {
 			return true
 		}
 	}
-	return strings.Contains(strings.ToLower(string(cmdline)), strings.ToLower(vrchatProcessName))
+	return false
 }

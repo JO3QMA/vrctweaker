@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"unicode"
@@ -166,6 +167,11 @@ func (uc *CookieLinkageUseCase) getStatusLocked(ctx context.Context) (CookieLink
 
 	path, err := uc.resolveConfigPathLocked()
 	if err != nil {
+		if errors.Is(err, ErrCookieLinkageUnsupportedPlatform) {
+			st.Supported = false
+			st.UnsupportedReason = "unsupportedPlatform"
+			return st, nil
+		}
 		return CookieLinkageStatus{}, err
 	}
 	st.ConfigPath = path
@@ -258,12 +264,16 @@ func (uc *CookieLinkageUseCase) configDirLocked() (string, error) {
 	if uc.configDirOverride != "" {
 		return filepath.Clean(uc.configDirOverride), nil
 	}
-	appData := os.Getenv("APPDATA")
-	if appData != "" {
-		return filepath.Join(appData, "yt-dlp"), nil
+	if runtime.GOOS == "windows" {
+		if appData := os.Getenv("APPDATA"); appData != "" {
+			return filepath.Join(appData, "yt-dlp"), nil
+		}
 	}
 	roaming, err := paths.VRChatRoamingAppDataDir()
 	if err != nil {
+		if errors.Is(err, paths.ErrProtonVRChatNotFound) {
+			return "", ErrCookieLinkageUnsupportedPlatform
+		}
 		return "", err
 	}
 	return filepath.Join(roaming, "yt-dlp"), nil
