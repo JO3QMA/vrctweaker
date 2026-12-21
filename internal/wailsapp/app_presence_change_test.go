@@ -73,11 +73,14 @@ type appPresenceIdentity struct {
 }
 
 type mockAPIClientPresence struct {
-	token          string
-	getCurrent     *vrchatapi.CurrentUserProfile
-	setBothCalls   int
-	lastBothStatus vrchatapi.UserStatus
-	lastBothDesc   string
+	token             string
+	getCurrent        *vrchatapi.CurrentUserProfile
+	publicProfile     *vrchatapi.PublicProfile
+	setBothCalls      int
+	lastBothStatus    vrchatapi.UserStatus
+	lastBothDesc      string
+	updateProfileErr  error
+	updatePronounsErr error
 }
 
 func (m *mockAPIClientPresence) Login(context.Context, string, string, string) (string, error) {
@@ -113,12 +116,27 @@ func (m *mockAPIClientPresence) SetUserStatusAndDescription(_ context.Context, _
 	return nil
 }
 func (m *mockAPIClientPresence) GetPublicProfile(context.Context, string, bool) (*vrchatapi.PublicProfile, error) {
-	return nil, nil
+	return m.publicProfile, nil
 }
-func (m *mockAPIClientPresence) UpdateProfile(context.Context, string, string, []string) error {
+func (m *mockAPIClientPresence) UpdateProfile(_ context.Context, userID, bio string, bioLinks []string) error {
+	if m.updateProfileErr != nil {
+		return m.updateProfileErr
+	}
+	if m.publicProfile == nil {
+		m.publicProfile = &vrchatapi.PublicProfile{ID: userID}
+	}
+	m.publicProfile.Bio = bio
+	m.publicProfile.BioLinks = append([]string(nil), bioLinks...)
 	return nil
 }
-func (m *mockAPIClientPresence) UpdateUserPronouns(context.Context, string, string) error {
+func (m *mockAPIClientPresence) UpdateUserPronouns(_ context.Context, userID, pronouns string) error {
+	if m.updatePronounsErr != nil {
+		return m.updatePronounsErr
+	}
+	if m.publicProfile == nil {
+		m.publicProfile = &vrchatapi.PublicProfile{ID: userID}
+	}
+	m.publicProfile.Pronouns = pronouns
 	return nil
 }
 

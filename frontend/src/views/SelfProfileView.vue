@@ -37,12 +37,11 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { formatError } from "../utils/formatError";
-import { isSelfProfilePartialSaveError } from "../utils/selfProfileErrors";
 import { showToast } from "../utils/showToast";
 import VrcUserCacheDetail from "../components/VrcUserCacheDetail.vue";
 import VtAlert from "../components/VtAlert.vue";
 import { useSessionUnlock } from "../composables/useSessionUnlock";
-import { App } from "../wails/app";
+import { App, SELF_PROFILE_UPDATE_OUTCOME } from "../wails/app";
 import type { UserCacheDTO } from "../wails/app";
 
 const { t } = useI18n();
@@ -109,25 +108,28 @@ async function onSaveEdit(payload: {
   const gen = ++saveGen;
   saveLoading.value = true;
   try {
-    const updated = await App.updateSelfProfile(payload);
+    const result = await App.updateSelfProfile(payload);
     if (gen !== saveGen) return;
-    selected.value = updated;
-    editing.value = false;
-    loadGen++;
-    showToast.success(t("selfProfile.edit.saveSuccess"));
-  } catch (e) {
-    if (gen !== saveGen) return;
-    if (isSelfProfilePartialSaveError(e)) {
+    if (result.user) {
+      selected.value = result.user;
+    } else if (result.outcome === SELF_PROFILE_UPDATE_OUTCOME.partialBioSaved) {
       try {
-        selected.value = await App.getSelfProfile(false);
+        const refreshed = await App.getSelfProfile(false);
+        if (gen !== saveGen) return;
+        selected.value = refreshed;
       } catch {
         /* keep prior selection */
       }
-      editing.value = false;
-      loadGen++;
-      showToast.warning(t("selfProfile.edit.savePartialBioOnly"));
-      return;
     }
+    editing.value = false;
+    loadGen++;
+    if (result.outcome === SELF_PROFILE_UPDATE_OUTCOME.partialBioSaved) {
+      showToast.warning(t("selfProfile.edit.savePartialBioOnly"));
+    } else {
+      showToast.success(t("selfProfile.edit.saveSuccess"));
+    }
+  } catch (e) {
+    if (gen !== saveGen) return;
     showToast.error(formatError(e, t("selfProfile.edit.saveFailed")));
   } finally {
     if (gen === saveGen) {

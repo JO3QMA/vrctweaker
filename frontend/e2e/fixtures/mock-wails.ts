@@ -867,7 +867,10 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
             pronouns: req.pronouns || '',
             bioLinksJson: JSON.stringify(req.bioLinks || []),
           });
-          return Promise.resolve(selfProfile);
+          return Promise.resolve({
+            user: selfProfile,
+            outcome: 'saved',
+          });
         },
         RefreshFriends: () => Promise.resolve(),
         ReconcileVRChatSocialCache: () => Promise.resolve(),

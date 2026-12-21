@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/url"
 	"strings"
 	"time"
@@ -30,26 +31,49 @@ const (
 // ErrSelfProfileBioSavedPronounsFailed means bio and bio links were updated but pronouns PUT failed.
 var ErrSelfProfileBioSavedPronounsFailed = errors.New("self profile: bio and links saved; pronouns update failed")
 
+func canonicalizeSelfProfileBioLink(raw string) (string, error) {
+	s := strings.TrimSpace(raw)
+	if strings.ContainsAny(s, "\n\r") {
+		return "", fmt.Errorf("bio link must not contain line breaks")
+	}
+	u, err := url.Parse(s)
+	if err != nil || u.Scheme == "" || u.Host == "" || u.Hostname() == "" {
+		return "", fmt.Errorf("bio link must be a valid URL")
+	}
+	u.Scheme = strings.ToLower(u.Scheme)
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return "", fmt.Errorf("bio link must use http or https")
+	}
+	host := strings.ToLower(u.Hostname())
+	port := u.Port()
+	if (u.Scheme == "http" && port == "80") || (u.Scheme == "https" && port == "443") {
+		port = ""
+	}
+	switch {
+	case port != "":
+		u.Host = net.JoinHostPort(host, port)
+	case strings.Contains(host, ":"):
+		u.Host = "[" + host + "]"
+	default:
+		u.Host = host
+	}
+	if u.Path == "" {
+		u.Path = "/"
+	}
+	return u.String(), nil
+}
+
 func normalizeSelfProfileBioLinks(links []string) ([]string, error) {
 	out := make([]string, 0, len(links))
 	seen := make(map[string]struct{})
 	for _, raw := range links {
-		s := strings.TrimSpace(raw)
-		if s == "" {
+		if strings.TrimSpace(raw) == "" {
 			continue
 		}
-		if strings.ContainsAny(s, "\n\r") {
-			return nil, fmt.Errorf("bio link must not contain line breaks")
+		canonical, err := canonicalizeSelfProfileBioLink(raw)
+		if err != nil {
+			return nil, err
 		}
-		u, err := url.Parse(s)
-		if err != nil || u.Scheme == "" || u.Host == "" {
-			return nil, fmt.Errorf("bio link must be a valid URL")
-		}
-		u.Scheme = strings.ToLower(u.Scheme)
-		if u.Scheme != "http" && u.Scheme != "https" {
-			return nil, fmt.Errorf("bio link must use http or https")
-		}
-		canonical := u.String()
 		if _, dup := seen[canonical]; dup {
 			continue
 		}
