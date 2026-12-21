@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"vrchat-tweaker/internal/domain/vrchatconfig"
+	"vrchat-tweaker/internal/platform/atomicfile"
 )
 
 func TestVRChatConfigFileRepository_Exists_NoFile(t *testing.T) {
@@ -271,5 +272,31 @@ func TestVRChatConfigFileRepository_Exists_permissionDenied(t *testing.T) {
 	_, err := repo.Exists()
 	if err == nil {
 		t.Fatal("expected stat permission error")
+	}
+}
+
+func TestVRChatConfigFileRepository_Write_BackupAndPreservesMode(t *testing.T) {
+	tmp := t.TempDir()
+	path := filepath.Join(tmp, "config.json")
+	if err := os.WriteFile(path, []byte(`{"cache_size":10}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	repo := NewVRChatConfigFileRepository(path)
+	if err := repo.Write(&vrchatconfig.VRChatConfig{CacheSize: 20}); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	matches, err := filepath.Glob(path + atomicfile.DefaultBackupSuffix + ".*")
+	if err != nil {
+		t.Fatalf("glob backup: %v", err)
+	}
+	if len(matches) != 1 {
+		t.Fatalf("want 1 rotating backup, got %d (%v)", len(matches), matches)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("mode = %v, want 0600", info.Mode().Perm())
 	}
 }
