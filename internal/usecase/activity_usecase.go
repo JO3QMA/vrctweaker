@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"vrchat-tweaker/internal/pkg/pathutil"
 
 	"github.com/google/uuid"
 	"vrchat-tweaker/internal/domain/activity"
@@ -64,14 +65,32 @@ func (c *ActivityLogCheckpoint) FileCheckpoint(path string) (ActivityLogFileChec
 		return ActivityLogFileCheckpoint{}, false
 	}
 	c.NormalizeFiles()
-	fc, ok := c.Files[path]
-	return fc, ok
+	if fc, ok := c.Files[path]; ok {
+		return fc, true
+	}
+	if key, ok := activityLogCheckpointKeyForPath(c.Files, path); ok {
+		return c.Files[key], true
+	}
+	return ActivityLogFileCheckpoint{}, false
 }
 
 // SetFileCheckpoint updates the checkpoint for one log file.
 func (c *ActivityLogCheckpoint) SetFileCheckpoint(path string, fc ActivityLogFileCheckpoint) {
 	c.NormalizeFiles()
+	if key, ok := activityLogCheckpointKeyForPath(c.Files, path); ok {
+		c.Files[key] = fc
+		return
+	}
 	c.Files[path] = fc
+}
+
+func activityLogCheckpointKeyForPath(files map[string]ActivityLogFileCheckpoint, path string) (string, bool) {
+	for key := range files {
+		if pathutil.Equal(key, path) {
+			return key, true
+		}
+	}
+	return "", false
 }
 
 func parseDateRange(fromISO, toISO string) (from, to time.Time, err error) {

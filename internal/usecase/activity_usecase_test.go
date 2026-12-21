@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -640,6 +641,26 @@ func TestActivityUseCase_ApplyCommand_recordEncounterJoin(t *testing.T) {
 	}
 	if len(enc.encounters) != 1 || enc.encounters[0].VRCUserID != "usr_x" {
 		t.Fatalf("encounters = %+v", enc.encounters)
+	}
+}
+
+func TestActivityLogCheckpoint_FileCheckpoint_caseInsensitiveOnWindows(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("case-insensitive checkpoint keys apply on windows")
+	}
+	stored := `C:\Temp\CaseTest\Output_Log.txt`
+	cp := &ActivityLogCheckpoint{
+		Files: map[string]ActivityLogFileCheckpoint{
+			stored: {ByteOffset: 77},
+		},
+	}
+	fc, ok := cp.FileCheckpoint(`c:\temp\casetest\output_log.txt`)
+	if !ok || fc.ByteOffset != 77 {
+		t.Fatalf("FileCheckpoint = %+v ok=%v", fc, ok)
+	}
+	cp.SetFileCheckpoint(`c:\temp\casetest\output_log.txt`, ActivityLogFileCheckpoint{ByteOffset: 88})
+	if cp.Files[stored].ByteOffset != 88 {
+		t.Fatalf("expected update on stored key %q: %+v", stored, cp.Files)
 	}
 }
 

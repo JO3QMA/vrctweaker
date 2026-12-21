@@ -32,16 +32,6 @@ func TestOpenFolderInFileManager_NotFound(t *testing.T) {
 	}
 }
 
-func TestRevealWindows_argFormat(t *testing.T) {
-	t.Parallel()
-	const abs = `C:\Users\test\file.png`
-	got := revealWindows(abs)
-	want := "/select," + abs
-	if got != want {
-		t.Fatalf("revealWindows() = %q, want %q", got, want)
-	}
-}
-
 func TestOpenFileWindows_nonWindowsStub(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("stub is not used on windows")
@@ -93,6 +83,17 @@ func installFailingNautilus(t *testing.T) string {
 func TestRevealWindowsExec_fakeExplorer(t *testing.T) {
 	installFakeBinScript(t, "explorer", "#!/bin/sh\nexit 0\n")
 	err := revealWindowsExec(`C:\Users\test\photo.png`)
+	if err != nil {
+		t.Fatalf("revealWindowsExec: %v", err)
+	}
+}
+
+func TestRevealWindowsExec_pathWithComma(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("non-windows stub uses explorer; real API is compiled only on windows")
+	}
+	installFakeBinScript(t, "explorer", "#!/bin/sh\nexit 0\n")
+	err := revealWindowsExec(`C:\Users\test,folder\photo.png`)
 	if err != nil {
 		t.Fatalf("revealWindowsExec: %v", err)
 	}

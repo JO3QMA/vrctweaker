@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"vrchat-tweaker/internal/pkg/pathutil"
 	"vrchat-tweaker/internal/usecase"
 )
 
@@ -19,12 +20,7 @@ func AbsLogPath(p string) string {
 
 // MatchAbsPaths reports whether two paths refer to the same file after normalization.
 func MatchAbsPaths(a, b string) bool {
-	aa, e1 := filepath.Abs(filepath.Clean(a))
-	bb, e2 := filepath.Abs(filepath.Clean(b))
-	if e1 != nil || e2 != nil {
-		return filepath.Clean(a) == filepath.Clean(b)
-	}
-	return filepath.Clean(aa) == filepath.Clean(bb)
+	return pathutil.Equal(a, b)
 }
 
 // CheckpointVRTime formats a VRChat log line timestamp for activity log checkpoints.

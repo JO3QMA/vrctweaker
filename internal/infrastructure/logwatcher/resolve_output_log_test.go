@@ -43,6 +43,28 @@ func TestListOutputLogFiles_ExcludesParsedLinesAuxiliary(t *testing.T) {
 	}
 }
 
+func TestListOutputLogFiles_bracketInDirectoryName(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "VRChat[logs]")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	plain := filepath.Join(dir, "output_log.txt")
+	dated := filepath.Join(dir, "output_log_2026-01-01.txt")
+	if err := os.WriteFile(plain, []byte("a"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dated, []byte("b"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := ListOutputLogFiles(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("ListOutputLogFiles() = %v, want 2 files", got)
+	}
+}
+
 func TestListOutputLogFiles_EmptyDirectory(t *testing.T) {
 	_, err := ListOutputLogFiles(t.TempDir())
 	if !errors.Is(err, ErrNoOutputLogFiles) {
