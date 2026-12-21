@@ -18,6 +18,12 @@ export default tseslint.config(
       "**/src/auto-imports.d.ts",
       "**/src/components.d.ts",
       "**/*.local",
+      "vite.config.js",
+      "vite.config.d.ts",
+      "vite-plugin-legal-md.js",
+      "vite-plugin-legal-md.d.ts",
+      "vite-element-plus.js",
+      "vite-element-plus.d.ts",
     ],
   },
   {
