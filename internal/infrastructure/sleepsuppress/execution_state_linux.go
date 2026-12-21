@@ -30,9 +30,11 @@ func (s *linuxExecutionState) SetSuppress(on bool) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.cmd != nil && s.cmd.Process != nil {
+	if s.inhibitAliveLocked() {
 		return nil
 	}
+	s.cmd = nil
+	s.done = nil
 	bin := s.inhibitBin
 	if bin == "" {
 		bin = "systemd-inhibit"
@@ -51,15 +53,29 @@ func (s *linuxExecutionState) SetSuppress(on bool) error {
 	s.done = done
 	go func() {
 		_ = cmd.Wait()
+		// Close before taking the mutex so SetSuppress can see the exit
+		// without reading ProcessState, which Wait writes unsynchronized.
+		close(done)
 		s.mu.Lock()
 		if s.cmd == cmd {
 			s.cmd = nil
 			s.done = nil
 		}
 		s.mu.Unlock()
-		close(done)
 	}()
 	return nil
+}
+
+func (s *linuxExecutionState) inhibitAliveLocked() bool {
+	if s.cmd == nil || s.cmd.Process == nil || s.done == nil {
+		return false
+	}
+	select {
+	case <-s.done:
+		return false
+	default:
+		return true
+	}
 }
 
 func (s *linuxExecutionState) stop() error {

@@ -1,3 +1,5 @@
+//go:build !windows
+
 package usecase
 
 import (
@@ -74,10 +76,7 @@ func findPEResourceByType(rsrc, dir []byte, dirOff int, wantType uint32, section
 		id := name & 0x7fffffff
 		isDir := data&0x80000000 != 0
 		subOff := int(data & 0x7fffffff)
-		if id != wantType && name&0x80000000 == 0 {
-			continue
-		}
-		if name&0x80000000 != 0 {
+		if name&0x80000000 != 0 || id != wantType {
 			continue
 		}
 		if isDir {
@@ -146,6 +145,9 @@ func readPEResourceData(rsrc []byte, entryOff int, sectionVA uint32) []byte {
 	return rsrc[start:end]
 }
 
+// versionStringFromVersionInfo finds the first UTF-16 occurrence of key and treats
+// it as a VERSIONINFO String szKey. A value that happens to contain the same
+// text can match first; callers then get an empty or wrong version string.
 func versionStringFromVersionInfo(blob []byte, key string) string {
 	keyUTF16 := utf16.Encode([]rune(key))
 	needle := utf16Bytes(keyUTF16)

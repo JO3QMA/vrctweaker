@@ -274,6 +274,8 @@ func (uc *CookieLinkageUseCase) configDirLocked() (string, error) {
 		if errors.Is(err, paths.ErrProtonVRChatNotFound) {
 			return "", ErrCookieLinkageUnsupportedPlatform
 		}
+		// Windows with APPDATA unset reaches here. Keep the hard error, matching
+		// the previous "APPDATA is not set" behavior.
 		return "", err
 	}
 	return filepath.Join(roaming, "yt-dlp"), nil

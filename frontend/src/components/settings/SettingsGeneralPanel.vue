@@ -119,7 +119,8 @@ async function saveSuppressSleepWhileVRChat() {
   const desired = suppressSleepWhileVRChat.value;
   try {
     await App.setSuppressSleepWhileVRChat(desired);
-  } catch {
+  } catch (e) {
+    console.error("setSuppressSleepWhileVRChat failed:", e);
     if (gen === suppressSaveGen) {
       suppressSleepWhileVRChat.value = !desired;
     }

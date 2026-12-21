@@ -211,6 +211,8 @@ func parseLibraryFolders(vdfPath string) []string {
 		rest := strings.TrimSpace(strings.TrimPrefix(line, `"path"`))
 		rest = strings.Trim(rest, `"`)
 		rest = strings.TrimSpace(rest)
+		// VDF escapes a backslash as two backslashes: "D:\\SteamLibrary".
+		rest = strings.ReplaceAll(rest, `\\`, `\`)
 		if rest != "" {
 			paths = append(paths, rest)
 		}
