@@ -2,6 +2,8 @@
 package atomicfile
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log"
@@ -17,12 +19,13 @@ const (
 	DefaultBackupSuffix = ".vrctweaker.bak"
 	// DefaultBackupKeep is the default number of timestamped backup generations retained.
 	DefaultBackupKeep = 10
-	// DefaultFileMode is applied when creating a new file whose target does not yet exist.
+	// DefaultFileMode is passed to os.OpenFile (before process umask) when creating a new file.
 	DefaultFileMode os.FileMode = 0o644
 
 	defaultTempPattern = ".vrctweaker-*.tmp"
 	backupTimeLayout   = "20060102-150405.000000000"
 	backupMaxAttempts  = 16
+	tempMaxAttempts    = 16
 )
 
 // removeBackupFile is os.Remove; tests may stub it to simulate locked backups.
@@ -30,10 +33,11 @@ var removeBackupFile = os.Remove
 
 // Options configures atomic file replacement.
 type Options struct {
-	// TempPattern is passed to os.CreateTemp in the target's parent directory.
+	// TempPattern is used to name the temporary file in the target's parent directory.
 	// Defaults to ".vrctweaker-*.tmp" when empty.
 	TempPattern string
-	// DefaultMode is used when the target file does not yet exist.
+	// DefaultMode is passed to os.OpenFile when the target file does not yet exist
+	// (so the process umask applies, matching os.WriteFile).
 	// Defaults to DefaultFileMode (0o644) when 0.
 	// When the target already exists, its exact permission bits (including 0000) are preserved.
 	DefaultMode os.FileMode
@@ -101,6 +105,7 @@ func resolveBackupOptions(opts BackupOptions) (suffix string, keep int) {
 // Write replaces path atomically via a temporary file in the same directory.
 // When path is a symlink, the resolved target file is updated and the symlink is preserved.
 // When the target already exists, its exact permission bits (including 0000) are preserved.
+// When creating a new file, the temporary file is created with DefaultMode subject to process umask.
 func Write(path string, data []byte, opts Options) error {
 	target, err := resolveTargetPath(path)
 	if err != nil {
@@ -115,6 +120,7 @@ func writeResolved(target string, data []byte, opts Options) error {
 		mode = DefaultFileMode
 	}
 
+	existing := false
 	info, statErr := os.Stat(target)
 	switch {
 	case statErr == nil:
@@ -122,6 +128,7 @@ func writeResolved(target string, data []byte, opts Options) error {
 			return fmt.Errorf("target path is a directory: %s", target)
 		}
 		mode = info.Mode() & os.ModePerm
+		existing = true
 	case errors.Is(statErr, os.ErrNotExist):
 		if opts.RequireExisting {
 			return statErr
@@ -140,7 +147,15 @@ func writeResolved(target string, data []byte, opts Options) error {
 	}
 
 	dir := filepath.Dir(target)
-	tmp, err := os.CreateTemp(dir, pattern)
+	var (
+		tmp *os.File
+		err error
+	)
+	if existing {
+		tmp, err = os.CreateTemp(dir, pattern)
+	} else {
+		tmp, err = createTempFileWithMode(dir, pattern, mode)
+	}
 	if err != nil {
 		return fmt.Errorf("create temp file: %w", err)
 	}
@@ -156,9 +171,11 @@ func writeResolved(target string, data []byte, opts Options) error {
 		_ = tmp.Close()
 		return fmt.Errorf("write temp file: %w", err)
 	}
-	if err := tmp.Chmod(mode); err != nil {
-		_ = tmp.Close()
-		return fmt.Errorf("chmod temp file: %w", err)
+	if existing {
+		if err := tmp.Chmod(mode); err != nil {
+			_ = tmp.Close()
+			return fmt.Errorf("chmod temp file: %w", err)
+		}
 	}
 	if err := tmp.Close(); err != nil {
 		return fmt.Errorf("close temp file: %w", err)
@@ -170,9 +187,37 @@ func writeResolved(target string, data []byte, opts Options) error {
 	return nil
 }
 
+func createTempFileWithMode(dir, pattern string, mode os.FileMode) (*os.File, error) {
+	if strings.ContainsAny(pattern, `/\`) {
+		return nil, fmt.Errorf("invalid temp pattern %q", pattern)
+	}
+	prefix, suffix := pattern, ""
+	if idx := strings.LastIndexByte(pattern, '*'); idx >= 0 {
+		prefix = pattern[:idx]
+		suffix = pattern[idx+1:]
+	}
+	var rnd [8]byte
+	for attempt := 0; attempt < tempMaxAttempts; attempt++ {
+		if _, err := rand.Read(rnd[:]); err != nil {
+			return nil, err
+		}
+		name := filepath.Join(dir, prefix+hex.EncodeToString(rnd[:])+suffix)
+		f, err := os.OpenFile(name, os.O_RDWR|os.O_CREATE|os.O_EXCL, mode)
+		if err == nil {
+			return f, nil
+		}
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
+		return nil, err
+	}
+	return nil, errors.New("exhausted attempts creating temp file")
+}
+
 // Backup creates a unique timestamped copy of an existing regular file beside it,
-// preserving permission bits and modification time, and prunes older generations
-// on a best-effort basis (prune errors are logged and do not fail Backup).
+// preserving permission bits. Preserving modification time and pruning older
+// generations are best-effort: once the backup copy is written and closed, errors
+// from Chtimes or pruning are logged and do not fail Backup or WriteWithBackup.
 func Backup(path string, opts BackupOptions) (string, error) {
 	target, err := resolveTargetPath(path)
 	if err != nil {
@@ -223,7 +268,9 @@ func backupResolved(target string, opts BackupOptions) (string, error) {
 		return "", fmt.Errorf("close backup file: %w", err)
 	}
 	committed = true
-	_ = os.Chtimes(backupPath, srcInfo.ModTime(), srcInfo.ModTime())
+	if chtimesErr := os.Chtimes(backupPath, srcInfo.ModTime(), srcInfo.ModTime()); chtimesErr != nil {
+		log.Printf("atomicfile: preserve mtime for backup %s: %v", backupPath, chtimesErr)
+	}
 
 	if pruneErr := pruneBackups(target, suffix, keep); pruneErr != nil {
 		log.Printf("atomicfile: prune backups for %s: %v", target, pruneErr)
