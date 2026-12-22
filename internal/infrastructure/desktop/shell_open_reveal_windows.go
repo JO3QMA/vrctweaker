@@ -34,7 +34,9 @@ func revealWindowsExec(abs string) error {
 	if hr != 0 && hr != 1 { // S_OK or S_FALSE (already initialized)
 		return fmt.Errorf("reveal in file manager: CoInitializeEx failed")
 	}
-	defer procCoUninitialize.Call()
+	if hr == 0 {
+		defer procCoUninitialize.Call()
+	}
 
 	pidl, _, _ := procILCreateFromPathW.Call(uintptr(unsafe.Pointer(pathPtr)))
 	if pidl == 0 {
