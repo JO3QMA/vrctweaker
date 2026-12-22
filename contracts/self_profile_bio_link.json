@@ -72,6 +72,65 @@
       "want": "https://[::1]/a"
     },
     {
+      "name": "compresses expanded ipv6 address to canonical form",
+      "raw": "https://[0:0:0:0:0:0:0:1]/",
+      "wantOk": true,
+      "want": "https://[::1]/"
+    },
+    {
+      "name": "compresses ipv6 longest zero run per whatwg serializer",
+      "raw": "https://[2001:0db8:0000:0000:0000:ff00:0042:8329]/",
+      "wantOk": true,
+      "want": "https://[2001:db8::ff00:42:8329]/"
+    },
+    {
+      "name": "serializes ipv4-mapped ipv6 using hex pieces like whatwg url",
+      "raw": "https://[::ffff:192.0.2.1]/",
+      "wantOk": true,
+      "want": "https://[::ffff:c000:201]/"
+    },
+    {
+      "name": "expands shorthand ipv4 host",
+      "raw": "http://127.1/",
+      "wantOk": true,
+      "want": "http://127.0.0.1/"
+    },
+    {
+      "name": "expands integer and hex/octal ipv4 host",
+      "raw": "http://0x7f.0.0.1/",
+      "wantOk": true,
+      "want": "http://127.0.0.1/"
+    },
+    {
+      "name": "rejects out-of-range ipv4 octet",
+      "raw": "http://127.0.0.256/",
+      "wantOk": false
+    },
+    {
+      "name": "resolves parent dot segment in path",
+      "raw": "https://example.com/a/../b",
+      "wantOk": true,
+      "want": "https://example.com/b"
+    },
+    {
+      "name": "resolves trailing parent dot segment with trailing slash",
+      "raw": "https://example.com/a/b/..",
+      "wantOk": true,
+      "want": "https://example.com/a/"
+    },
+    {
+      "name": "resolves single dot segment and preserves empty segments",
+      "raw": "https://example.com/a//./b/",
+      "wantOk": true,
+      "want": "https://example.com/a//b/"
+    },
+    {
+      "name": "resolves percent-encoded dot segments",
+      "raw": "https://example.com/a/%2e%2e/b",
+      "wantOk": true,
+      "want": "https://example.com/b"
+    },
+    {
       "name": "preserves non-default port",
       "raw": "https://example.com:8443/a",
       "wantOk": true,

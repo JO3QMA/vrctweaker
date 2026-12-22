@@ -5,14 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net"
-	"net/url"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	"golang.org/x/net/idna"
 
 	"vrchat-tweaker/internal/domain/identity"
 )
@@ -33,53 +28,6 @@ const (
 
 // ErrSelfProfileBioSavedPronounsFailed means bio and bio links were updated but pronouns PUT failed.
 var ErrSelfProfileBioSavedPronounsFailed = errors.New("self profile: bio and links saved; pronouns update failed")
-
-func canonicalizeSelfProfileBioLink(raw string) (string, error) {
-	s := strings.TrimSpace(raw)
-	if strings.ContainsAny(s, "\n\r") {
-		return "", fmt.Errorf("bio link must not contain line breaks")
-	}
-	u, err := url.Parse(s)
-	if err != nil || u.Scheme == "" || u.Host == "" || u.Hostname() == "" {
-		return "", fmt.Errorf("bio link must be a valid URL")
-	}
-	u.Scheme = strings.ToLower(u.Scheme)
-	if u.Scheme != "http" && u.Scheme != "https" {
-		return "", fmt.Errorf("bio link must use http or https")
-	}
-	host := strings.ToLower(u.Hostname())
-	if !strings.Contains(host, ":") {
-		asciiHost, idnaErr := idna.Lookup.ToASCII(host)
-		if idnaErr != nil || asciiHost == "" {
-			return "", fmt.Errorf("bio link host must be a valid domain")
-		}
-		host = strings.ToLower(asciiHost)
-	}
-	port := u.Port()
-	if port != "" {
-		parsedPort, portErr := strconv.ParseUint(port, 10, 16)
-		if portErr != nil {
-			return "", fmt.Errorf("bio link port must be valid")
-		}
-		if (u.Scheme == "http" && parsedPort == 80) || (u.Scheme == "https" && parsedPort == 443) {
-			port = ""
-		} else {
-			port = strconv.FormatUint(parsedPort, 10)
-		}
-	}
-	switch {
-	case port != "":
-		u.Host = net.JoinHostPort(host, port)
-	case strings.Contains(host, ":"):
-		u.Host = "[" + host + "]"
-	default:
-		u.Host = host
-	}
-	if u.Path == "" {
-		u.Path = "/"
-	}
-	return u.String(), nil
-}
 
 func normalizeSelfProfileBioLinks(links []string) ([]string, error) {
 	out := make([]string, 0, len(links))

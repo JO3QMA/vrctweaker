@@ -65,3 +65,26 @@ func TestNormalizeSelfProfileBioLinks_deduplicatesIDNAndLeadingZeroPorts(t *test
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
+
+func TestNormalizeSelfProfileBioLinks_deduplicatesIPAndDotSegmentPaths(t *testing.T) {
+	t.Parallel()
+	got, err := normalizeSelfProfileBioLinks([]string{
+		"https://[0:0:0:0:0:0:0:1]/",
+		"https://[::1]/",
+		"http://127.1/",
+		"http://127.0.0.1/",
+		"https://example.com/a/../b",
+		"https://example.com/b",
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := []string{
+		"https://[::1]/",
+		"http://127.0.0.1/",
+		"https://example.com/b",
+	}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] || got[2] != want[2] {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}
