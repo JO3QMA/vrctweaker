@@ -37,10 +37,7 @@ import VtIcon from "./VtIcon.vue";
 import { openValidatedExternalHttpUrl } from "@/utils/openExternalHttpUrl";
 import { formatError } from "@/utils/formatError";
 import { showToast } from "@/utils/showToast";
-import {
-  bioLinkHostname,
-  detectBioLinkSite,
-} from "../utils/bioLinkHost";
+import { bioLinkHostname, detectBioLinkSite } from "../utils/bioLinkHost";
 import { parseSafeHttpUrl } from "@/utils/safeHttpUrl";
 
 const props = defineProps<{
@@ -108,11 +105,7 @@ async function onOpen() {
 }
 
 .bio-link-chip:hover {
-  border-color: color-mix(
-    in srgb,
-    var(--color-link) 45%,
-    var(--color-border)
-  );
+  border-color: color-mix(in srgb, var(--color-link) 45%, var(--color-border));
   background: color-mix(in srgb, var(--color-link) 8%, var(--color-bg-muted));
 }
 

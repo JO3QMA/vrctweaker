@@ -940,7 +940,7 @@
     "friendKey": "friendKey",
     "cacheUpdated": "キャッシュ更新",
     "openExternalUrlError": "リンクを外部ブラウザで開けませんでした。",
-    "bioLinkOpen": "{site} のリンクを開く: {url}",
+    "bioLinkOpen": "{site}のリンクを開く: {url}",
     "bioLinkSites": {
       "twitter": "X",
       "booth": "Booth",

@@ -90,6 +90,17 @@ describe("VrcUserCacheDetail", () => {
     expect(links[1]?.text()).toContain("X");
   });
 
+  it("omits empty bio link entries from the list", async () => {
+    const wrapper = mountDetail(
+      minimalUser({
+        bioLinksJson: '["https://example.com/a","  ",""]',
+      }),
+    );
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-testid="bio-link-chip"]')).toHaveLength(1);
+  });
+
   it("emits favoriteChange when favorite checkbox toggles", async () => {
     const user = minimalUser({ isFavorite: false });
     const wrapper = mountDetail(user);
@@ -320,12 +331,11 @@ describe("VrcUserCacheDetail", () => {
       }),
     );
     await flushPromises();
-    expect(wrapper.find('[data-testid="profile-bio-link-0"]').exists()).toBe(
-      true,
-    );
-    expect(
-      wrapper.find('[data-testid="profile-bio-link-1-text"]').exists(),
-    ).toBe(true);
+    const chips = wrapper.findAll('[data-testid="bio-link-chip"]');
+    expect(chips).toHaveLength(2);
+    expect(chips[0]?.attributes("href")).toBe("#");
+    expect(chips[1]?.attributes("href")).toBeUndefined();
+    expect(chips[1]?.classes()).toContain("bio-link-chip--static");
     expect(wrapper.text()).toContain("javascript:alert(1)");
   });
 
