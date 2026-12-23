@@ -1,0 +1,373 @@
+{
+  "parseInputCases": [
+    {
+      "name": "location public",
+      "raw": "wrld_11111111-2222-3333-4444-555555555555:12345",
+      "wantOk": true,
+      "want": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "12345",
+        "instanceType": "public",
+        "instanceRegion": "",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      }
+    },
+    {
+      "name": "vrchat launch url friendsPlus with jp region",
+      "raw": "vrchat://launch?id=wrld_11111111-2222-3333-4444-555555555555:54321~hidden(usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee)~region(jp)",
+      "wantOk": true,
+      "want": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "54321",
+        "instanceType": "friendsPlus",
+        "instanceRegion": "jp",
+        "instanceOwnerId": "usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "groupAccessType": ""
+      }
+    },
+    {
+      "name": "mixed-case vrchat scheme and legacy us region normalized to use",
+      "raw": "VRCHAT://LAUNCH?id=wrld_11111111-2222-3333-4444-555555555555:room_1~friends(usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee)~region(us)",
+      "wantOk": true,
+      "want": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "room_1",
+        "instanceType": "friends",
+        "instanceRegion": "use",
+        "instanceOwnerId": "usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "groupAccessType": ""
+      }
+    },
+    {
+      "name": "invitePlus requires private and canRequestInvite",
+      "raw": "wrld_11111111-2222-3333-4444-555555555555:99999~private(usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee)~canRequestInvite~region(eu)",
+      "wantOk": true,
+      "want": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "99999",
+        "instanceType": "invitePlus",
+        "instanceRegion": "eu",
+        "instanceOwnerId": "usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "groupAccessType": ""
+      }
+    },
+    {
+      "name": "invite without canRequestInvite",
+      "raw": "wrld_11111111-2222-3333-4444-555555555555:77777~private(usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee)",
+      "wantOk": true,
+      "want": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "77777",
+        "instanceType": "invite",
+        "instanceRegion": "",
+        "instanceOwnerId": "usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "groupAccessType": ""
+      }
+    },
+    {
+      "name": "canRequestInvite alone stays public",
+      "raw": "wrld_11111111-2222-3333-4444-555555555555:12345~canRequestInvite",
+      "wantOk": true,
+      "want": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "12345",
+        "instanceType": "public",
+        "instanceRegion": "",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      }
+    },
+    {
+      "name": "group default members access",
+      "raw": "wrld_11111111-2222-3333-4444-555555555555:grp01~group(grp_11111111-2222-3333-4444-555555555555)",
+      "wantOk": true,
+      "want": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "grp01",
+        "instanceType": "group",
+        "instanceRegion": "",
+        "instanceOwnerId": "grp_11111111-2222-3333-4444-555555555555",
+        "groupAccessType": "members"
+      }
+    },
+    {
+      "name": "group plus access via https vrchat.com launch URL",
+      "raw": "https://vrchat.com/home/launch?worldId=wrld_11111111-2222-3333-4444-555555555555&instanceId=88888~group(grp_11111111-2222-3333-4444-555555555555)~groupAccessType(PLUS)~region(usw)",
+      "wantOk": true,
+      "want": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "88888",
+        "instanceType": "group",
+        "instanceRegion": "usw",
+        "instanceOwnerId": "grp_11111111-2222-3333-4444-555555555555",
+        "groupAccessType": "plus"
+      }
+    },
+    {
+      "name": "empty input rejected",
+      "raw": "   ",
+      "wantOk": false
+    },
+    {
+      "name": "invalid world id dashes rejected",
+      "raw": "wrld_------------------------------------:12345",
+      "wantOk": false
+    },
+    {
+      "name": "missing instance rejected",
+      "raw": "wrld_11111111-2222-3333-4444-555555555555",
+      "wantOk": false
+    },
+    {
+      "name": "invalid owner user id rejected",
+      "raw": "wrld_11111111-2222-3333-4444-555555555555:12345~hidden(not_a_user)",
+      "wantOk": false
+    },
+    {
+      "name": "invalid group id rejected",
+      "raw": "wrld_11111111-2222-3333-4444-555555555555:12345~group(usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee)",
+      "wantOk": false
+    },
+    {
+      "name": "unrecognized https host rejected",
+      "raw": "https://example.com/home/launch?worldId=wrld_11111111-2222-3333-4444-555555555555&instanceId=12345",
+      "wantOk": false
+    },
+    {
+      "name": "https launch url missing instanceId rejected",
+      "raw": "https://vrchat.com/home/launch?worldId=wrld_11111111-2222-3333-4444-555555555555",
+      "wantOk": false
+    }
+  ],
+  "validateCases": [
+    {
+      "name": "empty joinWorldId is valid",
+      "input": {
+        "joinWorldId": "",
+        "instanceId": "",
+        "instanceType": "",
+        "instanceRegion": "",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      },
+      "wantValid": true
+    },
+    {
+      "name": "valid public with region",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "12345",
+        "instanceType": "public",
+        "instanceRegion": "jp",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      },
+      "wantValid": true
+    },
+    {
+      "name": "invalid world id with only dashes rejected",
+      "input": {
+        "joinWorldId": "wrld_------------------------------------",
+        "instanceId": "12345",
+        "instanceType": "public",
+        "instanceRegion": "",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      },
+      "wantValid": false
+    },
+    {
+      "name": "invalid instance id rejected",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "-bad",
+        "instanceType": "public",
+        "instanceRegion": "",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      },
+      "wantValid": false
+    },
+    {
+      "name": "invalid region rejected",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "12345",
+        "instanceType": "public",
+        "instanceRegion": "mars",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      },
+      "wantValid": false
+    },
+    {
+      "name": "friendsPlus missing owner rejected",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "12345",
+        "instanceType": "friendsPlus",
+        "instanceRegion": "",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      },
+      "wantValid": false
+    },
+    {
+      "name": "group with user id instead of group id rejected",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "12345",
+        "instanceType": "group",
+        "instanceRegion": "",
+        "instanceOwnerId": "usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "groupAccessType": "members"
+      },
+      "wantValid": false
+    },
+    {
+      "name": "group with invalid access type rejected",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "12345",
+        "instanceType": "group",
+        "instanceRegion": "",
+        "instanceOwnerId": "grp_11111111-2222-3333-4444-555555555555",
+        "groupAccessType": "secret"
+      },
+      "wantValid": false
+    },
+    {
+      "name": "unknown instance type rejected",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "12345",
+        "instanceType": "custom",
+        "instanceRegion": "",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      },
+      "wantValid": false
+    }
+  ],
+  "buildUrlCases": [
+    {
+      "name": "empty world produces empty url",
+      "input": {
+        "joinWorldId": "",
+        "instanceId": "",
+        "instanceType": "",
+        "instanceRegion": "",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      },
+      "wantOk": true,
+      "wantUrl": ""
+    },
+    {
+      "name": "public with jp region",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "12345",
+        "instanceType": "public",
+        "instanceRegion": "jp",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      },
+      "wantOk": true,
+      "wantUrl": "vrchat://launch?id=wrld_11111111-2222-3333-4444-555555555555:12345~region(jp)"
+    },
+    {
+      "name": "friendsPlus with owner and region",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "54321",
+        "instanceType": "friendsPlus",
+        "instanceRegion": "use",
+        "instanceOwnerId": "usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "groupAccessType": ""
+      },
+      "wantOk": true,
+      "wantUrl": "vrchat://launch?id=wrld_11111111-2222-3333-4444-555555555555:54321~hidden(usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee)~region(use)"
+    },
+    {
+      "name": "invitePlus",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "99999",
+        "instanceType": "invitePlus",
+        "instanceRegion": "",
+        "instanceOwnerId": "usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "groupAccessType": ""
+      },
+      "wantOk": true,
+      "wantUrl": "vrchat://launch?id=wrld_11111111-2222-3333-4444-555555555555:99999~private(usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee)~canRequestInvite"
+    },
+    {
+      "name": "group members omits groupAccessType tag",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "grp01",
+        "instanceType": "group",
+        "instanceRegion": "eu",
+        "instanceOwnerId": "grp_11111111-2222-3333-4444-555555555555",
+        "groupAccessType": "members"
+      },
+      "wantOk": true,
+      "wantUrl": "vrchat://launch?id=wrld_11111111-2222-3333-4444-555555555555:grp01~group(grp_11111111-2222-3333-4444-555555555555)~region(eu)"
+    },
+    {
+      "name": "group public includes groupAccessType(public)",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "grp02",
+        "instanceType": "group",
+        "instanceRegion": "",
+        "instanceOwnerId": "grp_11111111-2222-3333-4444-555555555555",
+        "groupAccessType": "public"
+      },
+      "wantOk": true,
+      "wantUrl": "vrchat://launch?id=wrld_11111111-2222-3333-4444-555555555555:grp02~group(grp_11111111-2222-3333-4444-555555555555)~groupAccessType(public)"
+    },
+    {
+      "name": "invalid friendsPlus missing owner does not emit launch url",
+      "input": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "12345",
+        "instanceType": "friendsPlus",
+        "instanceRegion": "",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      },
+      "wantOk": false
+    }
+  ],
+  "parseArgsCases": [
+    {
+      "name": "extracts join url with owner and region alongside flags",
+      "args": "-no-vr --fps=90 vrchat://launch?id=wrld_11111111-2222-3333-4444-555555555555:54321~hidden(usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee)~region(jp)",
+      "want": {
+        "joinWorldId": "wrld_11111111-2222-3333-4444-555555555555",
+        "instanceId": "54321",
+        "instanceType": "friendsPlus",
+        "instanceRegion": "jp",
+        "instanceOwnerId": "usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "groupAccessType": ""
+      },
+      "wantCustom": ""
+    },
+    {
+      "name": "malformed launch url stays in custom args and leaves join fields empty",
+      "args": "-no-vr vrchat://launch?id=bad_world:12345",
+      "want": {
+        "joinWorldId": "",
+        "instanceId": "",
+        "instanceType": "",
+        "instanceRegion": "",
+        "instanceOwnerId": "",
+        "groupAccessType": ""
+      },
+      "wantCustom": "vrchat://launch?id=bad_world:12345"
+    }
+  ]
+}
