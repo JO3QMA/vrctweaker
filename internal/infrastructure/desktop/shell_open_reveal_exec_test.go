@@ -7,6 +7,8 @@ import (
 	"os/exec"
 )
 
+// revealWindowsExec is implemented on Windows in shell_open_reveal_windows.go.
+// This test-only explorer stub lets Linux CI exercise reveal argument wiring.
 func revealWindowsExec(abs string) error {
 	arg := "/select," + abs
 	cmd := exec.Command("explorer", arg)

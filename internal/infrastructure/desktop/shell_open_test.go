@@ -81,6 +81,9 @@ func installFailingNautilus(t *testing.T) string {
 }
 
 func TestRevealWindowsExec_fakeExplorer(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("windows uses Shell API reveal; explorer fake applies on !windows tests only")
+	}
 	installFakeBinScript(t, "explorer", "#!/bin/sh\nexit 0\n")
 	err := revealWindowsExec(`C:\Users\test\photo.png`)
 	if err != nil {

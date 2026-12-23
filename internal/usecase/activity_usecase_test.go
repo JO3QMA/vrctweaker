@@ -656,6 +656,7 @@ func TestActivityLogCheckpoint_dedupeEqualFileKeysOnWindows(t *testing.T) {
 		},
 	}
 	cp.NormalizeFiles()
+	cp.dedupeEqualFileKeys()
 	if len(cp.Files) != 2 {
 		t.Fatalf("files = %+v, want 2 keys after dedupe", cp.Files)
 	}

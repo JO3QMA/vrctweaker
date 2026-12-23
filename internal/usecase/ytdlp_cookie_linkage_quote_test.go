@@ -24,7 +24,19 @@ func posixShlexSplit(s string) ([]string, error) {
 			continue
 		}
 		if inQuote != 0 {
-			if c == '\\' {
+			if c == '\\' && inQuote == '"' {
+				if i+1 < len(trim) {
+					switch trim[i+1] {
+					case '"', '\\':
+						cur.WriteByte(trim[i+1])
+						i++
+						continue
+					}
+				}
+				cur.WriteByte(c)
+				continue
+			}
+			if c == '\\' && inQuote == '\'' {
 				escaped = true
 				continue
 			}
@@ -70,6 +82,7 @@ func TestQuoteConfigArg_ytdlpPosixShlexRoundTrip(t *testing.T) {
 		`D:\path\with'apostrophe.txt`,
 		`C:\Users\foo\$pecial.txt`,
 		`C:\Users\foo\back` + "`tick.txt",
+		`C:\new\cookies.txt`,
 	}
 	for _, path := range paths {
 		t.Run(path, func(t *testing.T) {

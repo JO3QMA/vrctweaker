@@ -57,7 +57,6 @@ func (c *ActivityLogCheckpoint) NormalizeFiles() {
 		c.ByteOffset = 0
 		c.VRChatLineTime = ""
 	}
-	c.dedupeEqualFileKeys()
 }
 
 // FileCheckpoint returns the checkpoint for a log file path.
@@ -78,9 +77,12 @@ func (c *ActivityLogCheckpoint) FileCheckpoint(path string) (ActivityLogFileChec
 // SetFileCheckpoint updates the checkpoint for one log file.
 func (c *ActivityLogCheckpoint) SetFileCheckpoint(path string, fc ActivityLogFileCheckpoint) {
 	c.NormalizeFiles()
+	if _, ok := c.Files[path]; ok {
+		c.Files[path] = fc
+		return
+	}
 	if key, ok := activityLogCheckpointKeyForPath(c.Files, path); ok {
 		c.Files[key] = fc
-		c.dedupeEqualFileKeys()
 		return
 	}
 	c.Files[path] = fc
@@ -508,6 +510,7 @@ func (uc *ActivityUseCase) getActivityLogCheckpointLocked(ctx context.Context) (
 		return nil, err
 	}
 	c.NormalizeFiles()
+	c.dedupeEqualFileKeys()
 	return &c, nil
 }
 
