@@ -3,7 +3,6 @@
     <h1 class="page-title">{{ t("config.title") }}</h1>
     <p class="text-body-sm config-intro">
       {{ t("config.intro") }}
-      <code>%LocalAppData%Low\VRChat\VRChat\config.json</code>
     </p>
 
     <el-card

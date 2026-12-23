@@ -33,7 +33,7 @@ Taken-at に基づき Gallery の Screenshot 一覧を期間で絞り込むフ�
 _Avoid_: 日付検索, カレンダーフィルタ（Date grouping と混同しやすいため）
 
 **Picture folder**:
-VRChat がスクリーンショットを保存するフォルダ。`config.json` の `picture_output_folder`、未設定時は OS 既定の VRChat Picture パス。Gallery に載せる Screenshot はこのフォルダ配下に限定する。
+VRChat がスクリーンショットを保存するフォルダ。`config.json` の `picture_output_folder`、未設定時は OS 既定の VRChat Picture パス。Linux / Proton では検出できた prefix の `users/steamuser/Pictures/VRChat` を優先する。Gallery に載せる Screenshot はこのフォルダ配下に限定する。
 _Avoid_: スキャン先, 保存先パス（Launcher 設定全般と混同しやすいため）
 
 **Gallery scope**:
@@ -499,7 +499,7 @@ Tools 上の `yt-dlp.exe` を Official yt-dlp cache の実体を指すリンク�
 _Avoid_: yt-dlp 更新（ユーザー config や Cookie linkage と混同しやすいため）, バージョン管理（UI 見出しは可）, 維持モード（maintain を指すときは専用語を使う）, Tools への直置きコピー
 
 **yt-dlp Tools replace maintain**:
-ユーザーが有効化した、Official yt-dlp cache を Tools から参照し続ける desired 状態（オプトイン・既定オフ）。Tweaker 常駐中に VRChat 起動を検知して yt-dlp Tools replace と監視を行い、無効化時は監視だけ止めて Tools 上のファイルは触らない。v1 は Windows のみ（動画タブ）。製品方針の正本は ADR 0008（Accepted）。
+ユーザーが有効化した、Official yt-dlp cache を Tools から参照し続ける desired 状態（オプトイン・既定オフ）。Tweaker 常駐中に VRChat 起動を検知して yt-dlp Tools replace と監視を行い、無効化時は監視だけ止めて Tools 上のファイルは触らない。Windows が正式対象。Linux / Proton は実験的対応で、同じ `yt-dlp.exe` を Proton prefix の Tools へリンクする（動画タブ）。製品方針の正本は ADR 0008（Accepted）。
 _Avoid_: yt-dlp Tools replace（一回の配置操作）, Cookie linkage, 自動更新（明示更新と混同しやすいため）
 
 **Tools replace effective state**:
@@ -511,7 +511,7 @@ yt-dlp Tools replace maintain を初めて有効化する前に、同梱版を�
 _Avoid_: Cookie linkage risk acknowledgment（別機能）, 利用規約同意, 毎回確認
 
 **Official yt-dlp cache**:
-Tweaker が保持する公式 `yt-dlp.exe` のローカル控え。初回適用と明示の更新確認で取得し、以降の VRChat セッションではこの控えから Tools へ配置する。
+Tweaker が保持する公式 `yt-dlp.exe` のローカル控え。初回適用と明示の更新確認で取得し、以降の VRChat セッションではこの控えから Tools へ配置する。Windows は `%LOCALAPPDATA%\vrchat-tweaker\ytdlp\`、Linux は Tweaker のアプリデータ配下（LocalLow 直置きはしない）。
 _Avoid_: 最新版（キャッシュと GitHub latest を同一視する印象）, Tools 上の exe（effective 側）
 
 **yt-dlp Cookie linkage**:
@@ -523,7 +523,7 @@ Cookie linkage の UI 上で、Tools replace effective state が偽のときに�
 _Avoid_: 必須ゲート, maintain 必須（ハード依存を連想させるため）, Cookie linkage risk acknowledgment（BAN 警告とは別）, Tools replace（hint 内の旧呼び）
 
 **yt-dlp user config**:
-yt-dlp が読むユーザー向け設定ファイル。Cookie 参照オプションの置き場。Windows での書き込み正本は `%APPDATA%\yt-dlp\config`（拡張子なし）。`config` が無く `%APPDATA%\yt-dlp\config.txt` だけがあるときは、そのファイルを Effective／upsert の対象とする（新規作成時は常に `config`）。VRChat の `config.json`（Config 画面の対象）とは別物。無ければ親ディレクトリごと作成してよい。Managed cookie options 削除後に他行が無く空ならファイル自体を削除してよい。
+yt-dlp が読むユーザー向け設定ファイル。Cookie 参照オプションの置き場。Windows での書き込み正本は `%APPDATA%\yt-dlp\config`（拡張子なし）。Linux / Proton では Proton prefix の `AppData/Roaming/yt-dlp` を使う（Linux 側の `~/.config/yt-dlp` ではない）。`config` が無く `config.txt` だけがあるときは、そのファイルを Effective／upsert の対象とする（新規作成時は常に `config`）。VRChat の `config.json`（Config 画面の対象）とは別物。無ければ親ディレクトリごと作成してよい。Managed cookie options 削除後に他行が無く空ならファイル自体を削除してよい。
 _Avoid_: VRChat config, config.json, yt-dlp 設定（対象ファイルが曖昧なため）, 常に config.txt（Issue 原文の俗称）
 
 **Managed cookie options**:

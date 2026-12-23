@@ -7,7 +7,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -20,8 +19,8 @@ const defaultYTDLPUnlockTimeout = 60 * time.Second
 var (
 	// ErrYTDLPRiskAckRequired is returned when enabling maintain without risk acknowledgment.
 	ErrYTDLPRiskAckRequired = errors.New("tools replace risk acknowledgment required")
-	// ErrYTDLPUnsupportedPlatform is returned on non-Windows.
-	ErrYTDLPUnsupportedPlatform = errors.New("yt-dlp Tools replace maintain is Windows only")
+	// ErrYTDLPUnsupportedPlatform is returned when Tools replace maintain cannot run on this OS.
+	ErrYTDLPUnsupportedPlatform = errors.New("yt-dlp Tools replace maintain is not supported on this OS")
 	// ErrYTDLPCacheMissing is returned when Official cache is absent before linking.
 	ErrYTDLPCacheMissing = errors.New("official yt-dlp cache missing")
 )
@@ -119,7 +118,7 @@ func (uc *YTDLPMaintainUseCase) AcknowledgeRisk(ctx context.Context) error {
 // On enable, ensures Official cache exists and attempts one Tools symlink (best-effort).
 // On disable, only clears desired — Tools file is left untouched.
 func (uc *YTDLPMaintainUseCase) SetMaintainDesired(ctx context.Context, on bool) error {
-	if runtime.GOOS != "windows" {
+	if !YTDLPToolsReplaceSupported() {
 		return ErrYTDLPUnsupportedPlatform
 	}
 	if uc.settings == nil {
@@ -319,7 +318,7 @@ func (uc *YTDLPMaintainUseCase) EnsureAndLink(ctx context.Context) (YTDLPMaintai
 
 // ReapplyIfNeeded links Tools when maintain is desired and the link is not effective.
 func (uc *YTDLPMaintainUseCase) ReapplyIfNeeded(ctx context.Context) error {
-	if runtime.GOOS != "windows" {
+	if !YTDLPToolsReplaceSupported() {
 		return nil
 	}
 	tools, cache, err := uc.reapplyPathsIfEnabled(ctx)
@@ -391,7 +390,7 @@ func (uc *YTDLPMaintainUseCase) getStatusLocked(ctx context.Context) (YTDLPMaint
 	st.ToolsPath = tools
 	st.CachePath = cache
 
-	if runtime.GOOS != "windows" {
+	if !YTDLPToolsReplaceSupported() {
 		st.Supported = false
 		st.UnsupportedReason = "unsupportedPlatform"
 		return st, nil

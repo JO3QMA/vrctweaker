@@ -2,6 +2,6 @@
 
 package usecase
 
-func localYTDLPFileVersionString(_ string) string {
-	return ""
+func localYTDLPFileVersionString(exePath string) string {
+	return localYTDLPFileVersionFromPE(exePath)
 }

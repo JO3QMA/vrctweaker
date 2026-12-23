@@ -138,9 +138,7 @@ export const NavigationGlyph: Story = {
     setup: () => {
       const mainItems = NAV_MAIN_MENU_ITEMS.map((item) => ({
         ...item,
-        detail: item.windowsOnly
-          ? `${item.path} · ${item.labelKey} (Windows only)`
-          : `${item.path} · ${item.labelKey}`,
+        detail: `${item.path} · ${item.labelKey}`,
       }));
       const settingsItem = {
         ...NAV_SETTINGS_MENU_ITEM,

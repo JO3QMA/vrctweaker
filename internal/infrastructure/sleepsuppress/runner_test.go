@@ -3,6 +3,7 @@ package sleepsuppress
 import (
 	"context"
 	"errors"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -232,6 +233,9 @@ func TestRun_setSuppressTrueError_doesNotMarkSuppressing(t *testing.T) {
 }
 
 func TestNewExecutionState_stub(t *testing.T) {
+	if runtime.GOOS == "windows" || runtime.GOOS == "linux" {
+		t.Skip("real execution state is used on Windows and Linux")
+	}
 	es := NewExecutionState()
 	if err := es.SetSuppress(true); err != nil {
 		t.Fatalf("SetSuppress(true): %v", err)
@@ -242,6 +246,9 @@ func TestNewExecutionState_stub(t *testing.T) {
 }
 
 func TestNewVRChatProcessChecker_stub(t *testing.T) {
+	if runtime.GOOS == "windows" || runtime.GOOS == "linux" {
+		t.Skip("real process checker is used on Windows and Linux")
+	}
 	pc := NewVRChatProcessChecker()
 	running, err := pc.VRChatRunning()
 	if err != nil {
@@ -249,6 +256,16 @@ func TestNewVRChatProcessChecker_stub(t *testing.T) {
 	}
 	if running {
 		t.Fatal("stub checker should report VRChat as not running")
+	}
+}
+
+func TestNewVRChatProcessChecker_linuxScanDoesNotError(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("linux process scan")
+	}
+	pc := NewVRChatProcessChecker()
+	if _, err := pc.VRChatRunning(); err != nil {
+		t.Fatalf("VRChatRunning: %v", err)
 	}
 }
 

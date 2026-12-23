@@ -7,9 +7,10 @@ describe("navMenuItems", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it("marks video as Windows-only", () => {
-    const video = NAV_MAIN_MENU_ITEMS.find((item) => item.path === "/video");
-    expect(video?.windowsOnly).toBe(true);
+  it("includes video and avatar moderations in the main nav", () => {
+    const paths = NAV_MAIN_MENU_ITEMS.map((item) => item.path);
+    expect(paths).toContain("/video");
+    expect(paths).toContain("/avatar-moderations");
   });
 
   it("keeps settings in a separate footer item", () => {

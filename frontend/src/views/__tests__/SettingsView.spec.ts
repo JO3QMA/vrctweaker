@@ -522,6 +522,48 @@ describe("SettingsView", () => {
     expect(App.setSuppressSleepWhileVRChat).toHaveBeenCalledWith(false);
   });
 
+  it("reverts suppress sleep toggle and shows a safe error when save fails", async () => {
+    const wrapper = await mountAt("/settings/general");
+    vi.mocked(App.setSuppressSleepWhileVRChat).mockRejectedValueOnce(
+      new Error("systemd-inhibit is not available: exec: not found"),
+    );
+
+    await wrapper.find(".power-switch").trigger("click");
+    await flushPromises();
+
+    expect(showToast.error).toHaveBeenCalledWith(
+      "スリープ抑制の設定を保存できませんでした。",
+    );
+    expect(wrapper.find(".power-switch").classes()).toContain("is-checked");
+    expect(wrapper.text()).not.toContain("systemd-inhibit is not available");
+  });
+
+  it("ignores a stale suppress sleep save failure after a newer toggle", async () => {
+    vi.mocked(App.getSuppressSleepWhileVRChat).mockResolvedValue(false);
+    const wrapper = await mountAt("/settings/general");
+
+    let rejectFirst: (reason?: unknown) => void = () => undefined;
+    vi.mocked(showToast.error).mockClear();
+    vi.mocked(App.setSuppressSleepWhileVRChat)
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectFirst = reject;
+          }),
+      )
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined);
+
+    await wrapper.find(".power-switch").trigger("click");
+    await wrapper.find(".power-switch").trigger("click");
+    await wrapper.find(".power-switch").trigger("click");
+    rejectFirst(new Error("save failed"));
+    await flushPromises();
+
+    expect(wrapper.find(".power-switch").classes()).toContain("is-checked");
+    expect(showToast.error).not.toHaveBeenCalled();
+  });
+
   it("saves close to tray toggle on change", async () => {
     const wrapper = await mountAt("/settings/general");
     vi.mocked(App.setCloseToTray).mockClear();

@@ -272,8 +272,7 @@ function stateLabel(state: string, raw?: string): string {
     <p class="text-body-sm avatar-moderations-intro">
       {{ t("avatarModerations.intro") }}
       <code>{{
-        status?.directory ||
-        "%LocalAppData%Low\\VRChat\\VRChat\\LocalPlayerModerations\\"
+        status?.directory || t("avatarModerations.directoryUnknown")
       }}</code>
     </p>
 

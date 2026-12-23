@@ -25,7 +25,7 @@
 5. **Official yt-dlp cache**: 初回適用と明示の「更新を確認」で GitHub 公式 `yt-dlp.exe` を取得。以降のセッションはキャッシュから配置する（起動のたびに latest を取りに行かない）
 6. **正本の分離**: desired＝maintain オン／オフ（アプリ設定）。**Tools replace effective state**＝Tools が Official yt-dlp cache を指しているか。UI は両方を示す
 7. **使用中競合**: 再リンク時はファイル解放待ちリトライ。上限超過時は保留表示し、次の監視イベント／次セッションで再試行。プロセス強制終了はしない。symlink 作成に Developer Mode または昇格が必要な場合はユーザー向けに案内する
-8. **UI**: 専用の「動画」タブ（維持トグル・バージョン・更新・警告）。Settings / Config（`config.json`）には載せない。**Windows のみ**表示
+8. **UI**: 専用の「動画」タブ（維持トグル・バージョン・更新・警告）。Settings / Config（`config.json`）には載せない。Windows で表示し、Linux / Proton では実験的対応として表示する
 9. **Tools replace risk acknowledgment**: 初回オン時のみ必須。以降は常時警告文
 10. **出荷順**: 本機能（#9）を先に出す。**yt-dlp Cookie linkage**（#8 / ADR 0007）は別 PR。PR #40 はワンショット案として close し、DL／GitHub API／UI コードは再利用候補とする
 
@@ -36,7 +36,8 @@
 - stub／キャッシュプロキシ方式（VRCVideoCacher 型）
 - RO による巻き戻し防止
 - Tools への公式バイナリ直置きコピー
-- 非 Windows
+- macOS
+- Linux ネイティブの `yt-dlp` バイナリへの置き換え（Proton 上の `yt-dlp.exe` が対象）
 
 ## Consequences
 

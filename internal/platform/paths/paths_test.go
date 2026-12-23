@@ -1,6 +1,7 @@
 package paths
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -42,5 +43,19 @@ func TestDefaultVRChatOutputLogDir_matchesConfigParent(t *testing.T) {
 	}
 	if got := DefaultVRChatOutputLogDir(); got != dir {
 		t.Fatalf("DefaultVRChatOutputLogDir() = %q, want %q", got, dir)
+	}
+}
+
+func TestParseLibraryFolders_unescapesVDFBackslashes(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	vdfPath := filepath.Join(dir, "libraryfolders.vdf")
+	content := "\"libraryfolders\"\n{\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"D:\\\\SteamLibrary\"\n\t}\n}\n"
+	if err := os.WriteFile(vdfPath, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got := parseLibraryFolders(vdfPath)
+	if len(got) != 1 || got[0] != `D:\SteamLibrary` {
+		t.Fatalf("parseLibraryFolders() = %#v, want D:\\SteamLibrary", got)
 	}
 }

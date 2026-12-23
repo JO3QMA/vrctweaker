@@ -1,4 +1,4 @@
-//go:build windows
+//go:build windows || linux
 
 package usecase
 
@@ -8,15 +8,24 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
-	"syscall"
 	"time"
 
-	"golang.org/x/sys/windows"
+	"vrchat-tweaker/internal/platform/paths"
 )
 
-// OfficialYTDLPCachePath returns …/Local/vrchat-tweaker/ytdlp/yt-dlp.exe (outside LocalLow).
+// OfficialYTDLPCachePath returns the Official yt-dlp cache (outside VRChat LocalLow).
+// Windows: %LOCALAPPDATA%/vrchat-tweaker/ytdlp/yt-dlp.exe
+// Linux: Tweaker app data dir/ytdlp/yt-dlp.exe
 func OfficialYTDLPCachePath() (string, error) {
+	if runtime.GOOS == "linux" {
+		appData, err := paths.AppDataDir()
+		if err != nil {
+			return "", err
+		}
+		return filepath.Join(appData, "ytdlp", ytdlpExeName), nil
+	}
 	localAppData := os.Getenv("LOCALAPPDATA")
 	if localAppData == "" {
 		return "", fmt.Errorf("LOCALAPPDATA is not set")
@@ -28,9 +37,16 @@ func officialYTDLPCachePathFromLocal(localAppData string) string {
 	return filepath.Join(localAppData, "vrchat-tweaker", "ytdlp", ytdlpExeName)
 }
 
-// VRChatYTDLPToolsPath returns …/LocalLow/VRChat/VRChat/Tools/yt-dlp.exe on Windows
-// (same Local→LocalLow rule as paths.VRChatConfigPath).
+// VRChatYTDLPToolsPath returns …/VRChat/VRChat/Tools/yt-dlp.exe
+// (same data-dir rule as paths.VRChatConfigPath, including Linux Proton prefixes).
 func VRChatYTDLPToolsPath() (string, error) {
+	if runtime.GOOS == "linux" {
+		dataDir, err := paths.VRChatDataDir()
+		if err != nil {
+			return "", err
+		}
+		return filepath.Join(dataDir, "Tools", ytdlpExeName), nil
+	}
 	localAppData := os.Getenv("LOCALAPPDATA")
 	if localAppData == "" {
 		return "", fmt.Errorf("LOCALAPPDATA is not set")
@@ -94,18 +110,12 @@ func EffectiveOfficialLink(toolsPath, cachePath string) (bool, error) {
 	return !need, nil
 }
 
-func isTransientLockErr(err error) bool {
-	if err == nil || os.IsNotExist(err) || os.IsPermission(err) {
-		return false
-	}
-	var errno syscall.Errno
-	if errors.As(err, &errno) {
-		return errno == windows.ERROR_SHARING_VIOLATION || errno == windows.ERROR_LOCK_VIOLATION
-	}
-	return false
-}
-
 func waitUntilUnlocked(path string, timeout time.Duration) error {
+	// Linux allows renaming a running executable. Opening it for write returns
+	// ETXTBSY, which is not a Windows sharing violation and must not block replace.
+	if runtime.GOOS != "windows" {
+		return nil
+	}
 	deadline := time.Now().Add(timeout)
 	var lastErr error
 	for {
@@ -180,7 +190,10 @@ func linkToolsToCacheOnce(toolsPath, absCache string, unlockTimeout time.Duratio
 		return err
 	}
 	if err := os.Symlink(absCache, toolsPath); err != nil {
-		return fmt.Errorf("symlink tools yt-dlp: enable Windows Developer Mode or run as administrator: %w", err)
+		if runtime.GOOS == "windows" {
+			return fmt.Errorf("symlink tools yt-dlp: enable Windows Developer Mode or run as administrator: %w", err)
+		}
+		return fmt.Errorf("symlink tools yt-dlp: %w", err)
 	}
 	symlinkFailed = false
 	return nil
