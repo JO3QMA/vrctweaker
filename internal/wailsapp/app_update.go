@@ -69,7 +69,8 @@ func (a *App) ApplyAppUpdate(latestVersion string) error {
 	if a.appUpdate == nil {
 		return errAppUpdateNotInitialized
 	}
-	if err := a.appUpdate.ApplyUpdate(a.ctx, latestVersion); err != nil {
+	err := a.appUpdate.ApplyUpdate(a.ctx, latestVersion)
+	if err != nil { //nolint:staticcheck // SA4023: !windows ApplyUpdate always errors; Windows may return nil
 		return err
 	}
 	a.quitApplication()

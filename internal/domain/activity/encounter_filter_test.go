@@ -20,8 +20,11 @@ func TestEncounterFilterFromStayOverlapDates_inclusiveEndOfDay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if from == nil || to == nil {
-		t.Fatal("expected bounds")
+	if from == nil {
+		t.Fatal("expected from bound")
+	}
+	if to == nil {
+		t.Fatal("expected to bound")
 	}
 	if !from.Equal(StartOfLocalCalendarDay(time.Date(2024, 6, 1, 15, 0, 0, 0, time.Local))) {
 		t.Fatalf("from = %v", from)

@@ -14,7 +14,8 @@ func TestRuleToItem_invalidActionPayloadUsesEmptyMap(t *testing.T) {
 	if item == nil {
 		t.Fatal("nil item")
 	}
-	steps, err := ParseActions(item.ActionsJSON)
+	itemCopy := *item
+	steps, err := ParseActions(itemCopy.ActionsJSON)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,11 +40,12 @@ func TestRuleToItem_invalidConditionJSONFailClosed(t *testing.T) {
 	if item == nil {
 		t.Fatal("nil item")
 	}
-	if item.IsEnabled {
+	itemCopy := *item
+	if itemCopy.IsEnabled {
 		t.Fatal("broken condition must disable item")
 	}
-	item.IsEnabled = true
-	ok, err := EvalItem(item, &EvalContext{TriggerType: TriggerFriendJoined, VRChatRunningOK: true})
+	itemCopy.IsEnabled = true
+	ok, err := EvalItem(&itemCopy, &EvalContext{TriggerType: TriggerFriendJoined, VRChatRunningOK: true})
 	if err != nil {
 		t.Fatal(err)
 	}
