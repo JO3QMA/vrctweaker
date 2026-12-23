@@ -4,6 +4,7 @@ package sleepsuppress
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"syscall"
 	"testing"
@@ -97,5 +98,27 @@ func TestLinuxExecutionState_restartsAfterInhibitExits(t *testing.T) {
 	}
 	if err := es.SetSuppress(false); err != nil {
 		t.Fatalf("SetSuppress(false): %v", err)
+	}
+}
+
+func TestLinuxExecutionState_stopSkipsSignalAfterWait(t *testing.T) {
+	cmd := exec.Command("/bin/sleep", "30")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+	})
+	done := make(chan struct{})
+	close(done)
+	es := &linuxExecutionState{cmd: cmd, done: done}
+
+	if err := es.SetSuppress(false); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Kill(cmd.Process.Pid, 0); err != nil {
+		t.Fatal("stop must not signal a process whose waiter already finished")
 	}
 }

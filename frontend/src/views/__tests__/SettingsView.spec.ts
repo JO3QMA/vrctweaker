@@ -543,6 +543,7 @@ describe("SettingsView", () => {
     const wrapper = await mountAt("/settings/general");
 
     let rejectFirst: (reason?: unknown) => void = () => undefined;
+    vi.mocked(showToast.error).mockClear();
     vi.mocked(App.setSuppressSleepWhileVRChat)
       .mockImplementationOnce(
         () =>
@@ -560,6 +561,7 @@ describe("SettingsView", () => {
     await flushPromises();
 
     expect(wrapper.find(".power-switch").classes()).toContain("is-checked");
+    expect(showToast.error).not.toHaveBeenCalled();
   });
 
   it("saves close to tray toggle on change", async () => {

@@ -85,34 +85,51 @@ func (s *linuxExecutionState) stop() error {
 	s.cmd = nil
 	s.done = nil
 	s.mu.Unlock()
-	if cmd == nil || cmd.Process == nil {
+	if cmd == nil || cmd.Process == nil || done == nil || inhibitExited(done) {
 		return nil
 	}
-	pgid, err := syscall.Getpgid(cmd.Process.Pid)
-	if err == nil {
-		_ = syscall.Kill(-pgid, syscall.SIGTERM)
-	} else {
-		_ = cmd.Process.Signal(syscall.SIGTERM)
-	}
-	if done == nil {
-		return nil
-	}
+	signalInhibit(cmd, syscall.SIGTERM)
 	timer := time.NewTimer(inhibitStopTimeout)
 	defer timer.Stop()
 	select {
 	case <-done:
+		return nil
 	case <-timer.C:
-		if pgid, pgErr := syscall.Getpgid(cmd.Process.Pid); pgErr == nil {
-			_ = syscall.Kill(-pgid, syscall.SIGKILL)
-		} else {
-			_ = cmd.Process.Kill()
-		}
-		killTimer := time.NewTimer(inhibitStopTimeout)
-		defer killTimer.Stop()
-		select {
-		case <-done:
-		case <-killTimer.C:
-		}
+	}
+	if inhibitExited(done) {
+		return nil
+	}
+	signalInhibit(cmd, syscall.SIGKILL)
+	killTimer := time.NewTimer(inhibitStopTimeout)
+	defer killTimer.Stop()
+	select {
+	case <-done:
+	case <-killTimer.C:
 	}
 	return nil
+}
+
+func inhibitExited(done <-chan struct{}) bool {
+	select {
+	case <-done:
+		return true
+	default:
+		return false
+	}
+}
+
+func signalInhibit(cmd *exec.Cmd, sig syscall.Signal) {
+	if cmd == nil || cmd.Process == nil {
+		return
+	}
+	pgid, err := syscall.Getpgid(cmd.Process.Pid)
+	if err == nil && pgid > 1 {
+		_ = syscall.Kill(-pgid, sig)
+		return
+	}
+	if sig == syscall.SIGKILL {
+		_ = cmd.Process.Kill()
+		return
+	}
+	_ = cmd.Process.Signal(sig)
 }
