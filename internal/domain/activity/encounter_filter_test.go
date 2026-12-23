@@ -19,6 +19,7 @@ func requireTimePtr(t *testing.T, p *time.Time, label string) time.Time {
 	t.Helper()
 	if p == nil {
 		t.Fatalf("%s: nil time pointer", label)
+		panic("unreachable")
 	}
 	return *p
 }
