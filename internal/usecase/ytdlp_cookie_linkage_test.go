@@ -402,8 +402,9 @@ func TestUpsert_cookiesPathWithSpaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(got)
-	if !strings.Contains(s, `"`+cookies+`"`) {
-		t.Fatalf("expected quoted path in config: %q", s)
+	wantOpt, wantPath, ok := splitConfigOption(strings.TrimSpace(strings.Split(s, "\n")[0]))
+	if !ok || wantOpt != "--cookies" || wantPath != cookies {
+		t.Fatalf("config line parse: opt=%q path=%q, want --cookies %q in %q", wantOpt, wantPath, cookies, s)
 	}
 	st, err := uc.GetStatus(context.Background())
 	if err != nil {

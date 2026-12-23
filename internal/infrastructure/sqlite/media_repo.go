@@ -53,8 +53,10 @@ func (r *ScreenshotRepository) List(ctx context.Context, filter *media.Screensho
 			args = append(args, pat)
 		}
 		if filter.FilePathPrefix != "" {
-			query += ` AND (s.file_path LIKE ? OR s.file_path = ?)`
-			prefix := filter.FilePathPrefix + "%"
+			// ESCAPE disables SQLite's LIKE prefix optimization; correctness over wildcard
+			// metacharacters in folder names takes priority (#456).
+			query += ` AND (s.file_path LIKE ? ESCAPE '\' OR s.file_path = ?)`
+			prefix := escapeLikePatternLiteral(filter.FilePathPrefix) + "%"
 			args = append(args, prefix, filter.FilePathPrefix)
 		}
 	}

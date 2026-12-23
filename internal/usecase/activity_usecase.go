@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"vrchat-tweaker/internal/pkg/pathutil"
 
 	"github.com/google/uuid"
 	"vrchat-tweaker/internal/domain/activity"
@@ -64,14 +65,77 @@ func (c *ActivityLogCheckpoint) FileCheckpoint(path string) (ActivityLogFileChec
 		return ActivityLogFileCheckpoint{}, false
 	}
 	c.NormalizeFiles()
-	fc, ok := c.Files[path]
-	return fc, ok
+	if fc, ok := c.Files[path]; ok {
+		return fc, true
+	}
+	if key, ok := activityLogCheckpointKeyForPath(c.Files, path); ok {
+		return c.Files[key], true
+	}
+	return ActivityLogFileCheckpoint{}, false
 }
 
 // SetFileCheckpoint updates the checkpoint for one log file.
 func (c *ActivityLogCheckpoint) SetFileCheckpoint(path string, fc ActivityLogFileCheckpoint) {
 	c.NormalizeFiles()
+	if _, ok := c.Files[path]; ok {
+		c.Files[path] = fc
+		return
+	}
+	if key, ok := activityLogCheckpointKeyForPath(c.Files, path); ok {
+		c.Files[key] = fc
+		return
+	}
 	c.Files[path] = fc
+}
+
+func mergeActivityLogFileCheckpoint(a, b ActivityLogFileCheckpoint) ActivityLogFileCheckpoint {
+	out := a
+	if b.ByteOffset > out.ByteOffset {
+		out.ByteOffset = b.ByteOffset
+	}
+	if b.VRChatLineTime > out.VRChatLineTime {
+		out.VRChatLineTime = b.VRChatLineTime
+	}
+	return out
+}
+
+func (c *ActivityLogCheckpoint) dedupeEqualFileKeys() {
+	if c == nil || len(c.Files) < 2 {
+		return
+	}
+	keys := make([]string, 0, len(c.Files))
+	for k := range c.Files {
+		keys = append(keys, k)
+	}
+	for i := 0; i < len(keys); i++ {
+		ki := keys[i]
+		fc, ok := c.Files[ki]
+		if !ok {
+			continue
+		}
+		for j := i + 1; j < len(keys); j++ {
+			kj := keys[j]
+			other, ok := c.Files[kj]
+			if !ok {
+				continue
+			}
+			if !pathutil.Equal(ki, kj) {
+				continue
+			}
+			fc = mergeActivityLogFileCheckpoint(fc, other)
+			delete(c.Files, kj)
+		}
+		c.Files[ki] = fc
+	}
+}
+
+func activityLogCheckpointKeyForPath(files map[string]ActivityLogFileCheckpoint, path string) (string, bool) {
+	for key := range files {
+		if pathutil.Equal(key, path) {
+			return key, true
+		}
+	}
+	return "", false
 }
 
 func parseDateRange(fromISO, toISO string) (from, to time.Time, err error) {
@@ -446,6 +510,7 @@ func (uc *ActivityUseCase) getActivityLogCheckpointLocked(ctx context.Context) (
 		return nil, err
 	}
 	c.NormalizeFiles()
+	c.dedupeEqualFileKeys()
 	return &c, nil
 }
 

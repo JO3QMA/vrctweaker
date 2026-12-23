@@ -5,10 +5,10 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"vrchat-tweaker/internal/domain/vrchatconfig"
+	"vrchat-tweaker/internal/pkg/pathutil"
 )
 
 // Sentinel message strings for Asset cache clear (must stay in sync with frontend/src/utils/assetCacheErrors.ts).
@@ -245,19 +245,5 @@ func isVolumeRoot(path string) bool {
 }
 
 func samePath(a, b string) bool {
-	a = filepath.Clean(a)
-	b = filepath.Clean(b)
-	aa, errA := filepath.Abs(a)
-	bb, errB := filepath.Abs(b)
-	if errA == nil {
-		a = aa
-	}
-	if errB == nil {
-		b = bb
-	}
-	// Windows paths are case-insensitive; elsewhere match matchAbsPaths (case-sensitive).
-	if runtime.GOOS == "windows" {
-		return strings.EqualFold(a, b)
-	}
-	return a == b
+	return pathutil.Equal(a, b)
 }

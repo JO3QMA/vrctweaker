@@ -466,19 +466,66 @@ func splitConfigOption(line string) (opt, rest string, ok bool) {
 
 func unquoteConfigArg(s string) string {
 	s = strings.TrimSpace(s)
-	if len(s) >= 2 {
-		if (s[0] == '"' && s[len(s)-1] == '"') || (s[0] == '\'' && s[len(s)-1] == '\'') {
-			return s[1 : len(s)-1]
-		}
+	if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
+		return unescapeDoubleQuotedConfigArg(s[1 : len(s)-1])
+	}
+	if len(s) >= 2 && s[0] == '\'' && s[len(s)-1] == '\'' {
+		return s[1 : len(s)-1]
 	}
 	return s
 }
 
-func quoteConfigArg(s string) string {
-	if strings.IndexFunc(s, unicode.IsSpace) >= 0 {
-		return `"` + s + `"`
+// quoteConfigArg / unescapeDoubleQuotedConfigArg follow yt-dlp config lines parsed
+// with POSIX shlex (comments=True): values that need quoting are wrapped in "…".
+// Inside double quotes, shlex (posix=True) only unescapes \" and \\; other
+// backslash sequences (e.g. \n, \$, \#) keep the backslash in the token value.
+func unescapeDoubleQuotedConfigArg(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		if s[i] != '\\' || i+1 >= len(s) {
+			b.WriteByte(s[i])
+			continue
+		}
+		switch s[i+1] {
+		case '\\', '"':
+			b.WriteByte(s[i+1])
+			i++
+		default:
+			b.WriteByte(s[i])
+		}
 	}
-	return s
+	return b.String()
+}
+
+func quoteConfigArg(s string) string {
+	if !needsConfigArgQuoting(s) {
+		return s
+	}
+	var b strings.Builder
+	b.WriteByte('"')
+	for _, r := range s {
+		switch r {
+		// shlex (posix=True) only unescapes " and \ inside double quotes.
+		case '"', '\\':
+			b.WriteByte('\\')
+		}
+		b.WriteRune(r)
+	}
+	b.WriteByte('"')
+	return b.String()
+}
+
+func needsConfigArgQuoting(s string) bool {
+	if strings.IndexFunc(s, unicode.IsSpace) >= 0 {
+		return true
+	}
+	for _, r := range s {
+		switch r {
+		case '\\', '#', '"', '\'', '$', '`':
+			return true
+		}
+	}
+	return false
 }
 
 // WrapCookieLinkageAPIError maps sentinel Cookie linkage errors to stable i18n keys; other errors pass through.

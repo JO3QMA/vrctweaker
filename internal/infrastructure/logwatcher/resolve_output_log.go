@@ -20,13 +20,26 @@ func isVRChatPrimaryOutputLogFile(path string) bool {
 
 // ListOutputLogFiles returns all output_log*.txt paths under dir sorted by name (ascending).
 func ListOutputLogFiles(dir string) ([]string, error) {
-	matches, err := filepath.Glob(filepath.Join(dir, "output_log*.txt"))
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
-	sort.Strings(matches)
+	var names []string
+	for _, ent := range entries {
+		if ent.IsDir() {
+			continue
+		}
+		name := ent.Name()
+		matched, matchErr := filepath.Match("output_log*.txt", name)
+		if matchErr != nil || !matched {
+			continue
+		}
+		names = append(names, name)
+	}
+	sort.Strings(names)
 	var out []string
-	for _, p := range matches {
+	for _, name := range names {
+		p := filepath.Join(dir, name)
 		if !isVRChatPrimaryOutputLogFile(p) {
 			continue
 		}

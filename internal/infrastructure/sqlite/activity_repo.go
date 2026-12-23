@@ -233,13 +233,6 @@ func NewUserEncounterRepository(db *sql.DB) *UserEncounterRepository {
 	return &UserEncounterRepository{db: db}
 }
 
-func escapeLikePatternLiteral(s string) string {
-	s = strings.ReplaceAll(s, `\`, `\\`)
-	s = strings.ReplaceAll(s, `%`, `\%`)
-	s = strings.ReplaceAll(s, `_`, `\_`)
-	return s
-}
-
 func encounterFilterColumn(alias, column string) string {
 	if alias == "" {
 		return column

@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -640,6 +641,48 @@ func TestActivityUseCase_ApplyCommand_recordEncounterJoin(t *testing.T) {
 	}
 	if len(enc.encounters) != 1 || enc.encounters[0].VRCUserID != "usr_x" {
 		t.Fatalf("encounters = %+v", enc.encounters)
+	}
+}
+
+func TestActivityLogCheckpoint_dedupeEqualFileKeysOnWindows(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("case-insensitive dedupe applies on windows")
+	}
+	cp := &ActivityLogCheckpoint{
+		Files: map[string]ActivityLogFileCheckpoint{
+			`C:\Logs\output_log.txt`:   {ByteOffset: 10},
+			`C:\LOGS\output_log.txt`:   {ByteOffset: 99},
+			`C:\Logs\output_log_2.txt`: {ByteOffset: 1},
+		},
+	}
+	cp.NormalizeFiles()
+	cp.dedupeEqualFileKeys()
+	if len(cp.Files) != 2 {
+		t.Fatalf("files = %+v, want 2 keys after dedupe", cp.Files)
+	}
+	fc, ok := cp.FileCheckpoint(`c:\logs\output_log.txt`)
+	if !ok || fc.ByteOffset != 99 {
+		t.Fatalf("merged checkpoint = %+v ok=%v", fc, ok)
+	}
+}
+
+func TestActivityLogCheckpoint_FileCheckpoint_caseInsensitiveOnWindows(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("case-insensitive checkpoint keys apply on windows")
+	}
+	stored := `C:\Temp\CaseTest\Output_Log.txt`
+	cp := &ActivityLogCheckpoint{
+		Files: map[string]ActivityLogFileCheckpoint{
+			stored: {ByteOffset: 77},
+		},
+	}
+	fc, ok := cp.FileCheckpoint(`c:\temp\casetest\output_log.txt`)
+	if !ok || fc.ByteOffset != 77 {
+		t.Fatalf("FileCheckpoint = %+v ok=%v", fc, ok)
+	}
+	cp.SetFileCheckpoint(`c:\temp\casetest\output_log.txt`, ActivityLogFileCheckpoint{ByteOffset: 88})
+	if cp.Files[stored].ByteOffset != 88 {
+		t.Fatalf("expected update on stored key %q: %+v", stored, cp.Files)
 	}
 }
 
