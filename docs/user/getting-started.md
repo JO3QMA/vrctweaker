@@ -1,6 +1,6 @@
 # VRChat Tweaker — はじめに
 
-**VRChat Tweaker** は、VRChat 周辺のログ・スクリーンショット・フレンド情報などをまとめて扱う **Windows 向け** デスクトップアプリです。
+**VRChat Tweaker** は、VRChat 周辺のログ・スクリーンショット・フレンド情報などをまとめて扱うデスクトップアプリです。正式対応は Windows で、Linux / Proton は実験的対応です。
 
 > **非公式ツール:** 本アプリは VRChat 公式の製品・サービスではなく、VRChat 株式会社とは無関係です。VRChat の利用規約・Community Guidelines を遵守したうえでご利用ください。
 
@@ -8,12 +8,17 @@
 
 | 項目 | 要件 |
 |------|------|
-| OS | **Windows 10 / 11（64 ビット）** |
-| VRChat | Steam 版または VRChat クライアント（通常の PC 版） |
+| OS | **Windows 10 / 11（64 ビット）** が正式対応。Linux / Proton は実験的対応 |
+| VRChat | Steam 版または VRChat クライアント（通常の PC 版）。Linux では Steam / Proton 経由 |
 | ネットワーク | VRChat API 利用のためインターネット接続 |
 | アカウント | VRChat アカウント（ログイン機能を使う場合） |
 
-Linux / macOS は **未サポート** です（将来の検討対象）。
+macOS は **未サポート** です。Linux 向けの公式配布 zip はありません。自分でビルドして使う場合の制限は次のとおりです。
+
+- システムトレイ常駐、Automation の電源プラン変更、VRChat ウィンドウサイズ変更、アプリ自己更新の自動適用は Windows のみです
+- VRChat のデータは Steam の Proton prefix（`compatdata/438100`）から検出します。見つからないときは Settings のパス設定で指定してください
+- スリープ抑制は `systemd-inhibit` がある環境でのみ動きます
+- Cookie 連携の「ブラウザを直接指定」は、Proton 内の Windows 版 yt-dlp から Linux 側ブラウザを読めないことがあります。cookies ファイル方式を推奨します
 
 ## 入手方法
 
@@ -43,17 +48,17 @@ zip には実行ファイル（例: `vrchat-tweaker.exe`）と同梱ファイル
 ## VRChat ログインについて
 
 - ログインは VRChat の公式 API 経由です。パスワードはアプリ内フォームから送信され、**セッション用トークン** として保存されます。
-- トークンは **Windows の資格情報ストア（Credential Manager）** を優先して利用します。環境によってはアプリデータフォルダ内の保護ファイルに退避する場合があります。
+- トークンは **OS の資格情報ストア** を優先して利用します（Windows では Credential Manager、Linux では利用可能なキーリング）。環境によってはアプリデータフォルダ内の保護ファイルに退避する場合があります。
 - **ログアウト** または資格情報の削除で、保存されたトークンは破棄されます。
 - 本アプリは VRChat 公式クライアントの代替ではありません。ゲーム内操作は VRChat 本体で行ってください。
 
-## データの保存場所（Windows）
+## データの保存場所
 
-| 種類 | おおよその場所 |
-|------|----------------|
-| アプリ本体の DB・設定 | `%AppData%\Roaming\vrchat-tweaker\`（例: `vrchat-tweaker.db`） |
-| VRChat 側 config / ログ | `%USERPROFILE%\AppData\LocalLow\VRChat\VRChat\`（`config.json`、`output_log*.txt` 等） |
-| スクリーンショット本体 | VRChat が保存した画像ファイル（Gallery はインデックス・メタデータをアプリ DB に保持） |
+| 種類 | Windows | Linux / Proton（実験的） |
+|------|---------|--------------------------|
+| アプリ本体の DB・設定 | `%AppData%\Roaming\vrchat-tweaker\`（例: `vrchat-tweaker.db`） | `~/.config/vrchat-tweaker/` |
+| VRChat 側 config / ログ | `%USERPROFILE%\AppData\LocalLow\VRChat\VRChat\`（`config.json`、`output_log*.txt` 等） | Proton prefix 内の `.../AppData/LocalLow/VRChat/VRChat/`。未検出時は Settings で指定 |
+| スクリーンショット本体 | VRChat が保存した画像ファイル（Gallery はインデックス・メタデータをアプリ DB に保持） | 同上。既定は Proton prefix の `Pictures/VRChat` を優先 |
 
 パスは環境や設定で異なります。Settings 画面の **パス設定** で上書きできます。
 

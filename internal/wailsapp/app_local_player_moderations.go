@@ -11,7 +11,7 @@ func (a *App) GetLocalPlayerModerationStatus() (usecase.LocalPlayerModerationSta
 	if err := a.requireReady(); err != nil {
 		return usecase.LocalPlayerModerationStatus{}, err
 	}
-	// Unsupported platforms leave localPlayerModerations nil; status uses Supported=false (zero value).
+	// Init failure leaves localPlayerModerations nil; status uses Supported=false (zero value).
 	if a.localPlayerModerations == nil {
 		return usecase.LocalPlayerModerationStatus{}, nil
 	}

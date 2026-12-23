@@ -1,14 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createWebHashHistory } from "vue-router";
 import Sidebar from "../Sidebar.vue";
-import { App } from "../../wails/app";
-
-vi.mock("../../wails/app", () => ({
-  App: {
-    runtimeIsWindows: vi.fn(),
-  },
-}));
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -27,10 +20,6 @@ const router = createRouter({
 });
 
 describe("Sidebar", () => {
-  beforeEach(() => {
-    vi.mocked(App.runtimeIsWindows).mockResolvedValue(false);
-  });
-
   it("renders menu items", async () => {
     await router.push("/");
     await router.isReady();
@@ -54,8 +43,7 @@ describe("Sidebar", () => {
     expect(wrapper.text()).toContain("ダッシュボード");
   });
 
-  it("shows video nav on Windows", async () => {
-    vi.mocked(App.runtimeIsWindows).mockResolvedValue(true);
+  it("shows video and avatar moderations nav", async () => {
     const wrapper = mount(Sidebar, {
       global: {
         plugins: [router],
@@ -63,6 +51,7 @@ describe("Sidebar", () => {
     });
     await flushPromises();
     expect(wrapper.text()).toContain("動画");
+    expect(wrapper.text()).toContain("アバター表示設定");
   });
 
   it("highlights config other on /config", async () => {

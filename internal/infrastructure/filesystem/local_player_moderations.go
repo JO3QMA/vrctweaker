@@ -1,20 +1,18 @@
 package filesystem
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
-	"time"
 
 	"vrchat-tweaker/internal/domain/localplayermoderations"
+	"vrchat-tweaker/internal/platform/atomicfile"
 )
 
 const (
-	localPlayerModerationsBackupSuffix = ".vrctweaker.bak"
-	localPlayerModerationsBackupKeep   = 10
+	localPlayerModerationsBackupSuffix = atomicfile.DefaultBackupSuffix
+	localPlayerModerationsBackupKeep   = atomicfile.DefaultBackupKeep
 )
 
 // LocalPlayerModerationsRepository reads and writes VRChat LocalPlayerModerations vrcset files.
@@ -67,7 +65,7 @@ func (r *LocalPlayerModerationsRepository) Read(accountUserID string) (*localpla
 	return localplayermoderations.ParseFile(data)
 }
 
-// Write replaces a vrcset file atomically after optional backup.
+// Write replaces a vrcset file atomically after optional rotating backup.
 func (r *LocalPlayerModerationsRepository) Write(accountUserID string, file *localplayermoderations.File) error {
 	path, err := r.pathForAccount(accountUserID)
 	if err != nil {
@@ -80,7 +78,18 @@ func (r *LocalPlayerModerationsRepository) Write(accountUserID string, file *loc
 	if err != nil {
 		return err
 	}
-	return writeLocalPlayerModerationsFile(path, data)
+	return atomicfile.WriteWithBackup(
+		path,
+		data,
+		atomicfile.Options{
+			TempPattern: ".lpm-*.tmp",
+			DefaultMode: 0o600,
+		},
+		atomicfile.BackupOptions{
+			Suffix: localPlayerModerationsBackupSuffix,
+			Keep:   localPlayerModerationsBackupKeep,
+		},
+	)
 }
 
 func (r *LocalPlayerModerationsRepository) pathForAccount(accountUserID string) (string, error) {
@@ -94,119 +103,4 @@ func (r *LocalPlayerModerationsRepository) pathForAccount(accountUserID string) 
 		return "", localplayermoderations.ErrInvalidUserID
 	}
 	return p, nil
-}
-
-func writeLocalPlayerModerationsFile(path string, data []byte) error {
-	var existingMode os.FileMode
-	if info, err := os.Stat(path); err == nil {
-		existingMode = info.Mode()
-		if err := backupLocalPlayerModerations(path); err != nil {
-			return err
-		}
-	}
-	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, ".lpm-*.tmp")
-	if err != nil {
-		return fmt.Errorf("create temp moderations file: %w", err)
-	}
-	tmpName := tmp.Name()
-	defer func() { _ = os.Remove(tmpName) }()
-
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		return fmt.Errorf("write temp moderations file: %w", err)
-	}
-	if existingMode != 0 {
-		if err := tmp.Chmod(existingMode); err != nil {
-			_ = tmp.Close()
-			return fmt.Errorf("chmod temp moderations file: %w", err)
-		}
-	}
-	if err := tmp.Close(); err != nil {
-		return fmt.Errorf("close temp moderations file: %w", err)
-	}
-	if err := os.Rename(tmpName, path); err != nil {
-		return fmt.Errorf("replace moderations file: %w", err)
-	}
-	return nil
-}
-
-func backupLocalPlayerModerations(path string) error {
-	src, err := os.Open(path)
-	if err != nil {
-		return fmt.Errorf("open moderations file for backup: %w", err)
-	}
-	defer func() { _ = src.Close() }()
-	srcInfo, err := src.Stat()
-	if err != nil {
-		return fmt.Errorf("stat moderations file for backup: %w", err)
-	}
-	mode := srcInfo.Mode() & os.ModePerm
-	backup, err := uniqueModerationsBackupPath(path)
-	if err != nil {
-		return err
-	}
-	dst, err := os.OpenFile(backup, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
-	if err != nil {
-		return fmt.Errorf("create moderations backup: %w", err)
-	}
-	if _, err := dst.ReadFrom(src); err != nil {
-		_ = dst.Close()
-		return fmt.Errorf("write moderations backup: %w", err)
-	}
-	if err := dst.Close(); err != nil {
-		return fmt.Errorf("close moderations backup: %w", err)
-	}
-	_ = os.Chtimes(backup, srcInfo.ModTime(), srcInfo.ModTime())
-	return pruneModerationsBackups(path, localPlayerModerationsBackupKeep)
-}
-
-func uniqueModerationsBackupPath(path string) (string, error) {
-	prefix := path + localPlayerModerationsBackupSuffix + "."
-	now := time.Now()
-	for attempt := 0; attempt < 5; attempt++ {
-		ts := now.Add(time.Duration(attempt) * time.Nanosecond)
-		candidate := prefix + ts.Format("20060102-150405.000000000")
-		_, statErr := os.Stat(candidate)
-		if errors.Is(statErr, os.ErrNotExist) {
-			return candidate, nil
-		}
-		if statErr != nil {
-			return "", fmt.Errorf("stat moderations backup: %w", statErr)
-		}
-	}
-	return "", fmt.Errorf("create unique moderations backup name")
-}
-
-func pruneModerationsBackups(path string, keep int) error {
-	if keep <= 0 {
-		return nil
-	}
-	dir := filepath.Dir(path)
-	base := filepath.Base(path)
-	prefix := base + localPlayerModerationsBackupSuffix + "."
-	dirEntries, err := os.ReadDir(dir)
-	if err != nil {
-		return fmt.Errorf("list moderations backups: %w", err)
-	}
-	var matches []string
-	for _, ent := range dirEntries {
-		if ent.IsDir() {
-			continue
-		}
-		name := ent.Name()
-		if strings.HasPrefix(name, prefix) {
-			matches = append(matches, filepath.Join(dir, name))
-		}
-	}
-	if len(matches) <= keep {
-		return nil
-	}
-	sort.Strings(matches)
-	for _, old := range matches[:len(matches)-keep] {
-		if remErr := os.Remove(old); remErr != nil && !errors.Is(remErr, os.ErrNotExist) {
-			return fmt.Errorf("remove old moderations backup: %w", remErr)
-		}
-	}
-	return nil
 }

@@ -18,7 +18,6 @@ export type NavMenuItem = {
   path: string;
   labelKey: string;
   icon: Component;
-  windowsOnly?: boolean;
 };
 
 /** Main sidebar navigation entries (footer settings excluded). */
@@ -35,13 +34,11 @@ export const NAV_MAIN_MENU_ITEMS: readonly NavMenuItem[] = [
     path: "/video",
     labelKey: "nav.video",
     icon: VideoCamera,
-    windowsOnly: true,
   },
   {
     path: "/avatar-moderations",
     labelKey: "nav.avatarModerations",
     icon: Hide,
-    windowsOnly: true,
   },
   { path: "/config", labelKey: "nav.configOther", icon: EditPen },
 ];

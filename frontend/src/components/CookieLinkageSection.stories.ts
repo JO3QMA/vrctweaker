@@ -46,6 +46,7 @@ function withCookieWails(
     SetYTDLPCookieLinkageCookiesFile: () => Promise.resolve(),
     DisableYTDLPCookieLinkage: () => Promise.resolve(),
     OpenFileDialog: () => Promise.resolve(""),
+    RuntimeIsWindows: () => Promise.resolve(true),
     ...overrides,
   });
 }
@@ -64,6 +65,14 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   decorators: [withCookieWails()],
+};
+
+export const LinuxProtonHint: Story = {
+  decorators: [
+    withCookieWails(cookieOff, maintainOfficial, {
+      RuntimeIsWindows: () => Promise.resolve(false),
+    }),
+  ],
 };
 
 export const OfficialHint: Story = {

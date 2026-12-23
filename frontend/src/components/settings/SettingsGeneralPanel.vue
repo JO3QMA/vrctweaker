@@ -112,8 +112,21 @@ async function onLanguageChange(v: string) {
   setLanguage(v);
 }
 
+let suppressSaveGen = 0;
+
 async function saveSuppressSleepWhileVRChat() {
-  await App.setSuppressSleepWhileVRChat(suppressSleepWhileVRChat.value);
+  const gen = ++suppressSaveGen;
+  const desired = suppressSleepWhileVRChat.value;
+  try {
+    await App.setSuppressSleepWhileVRChat(desired);
+  } catch (e) {
+    console.error("setSuppressSleepWhileVRChat failed:", e);
+    if (gen !== suppressSaveGen) {
+      return;
+    }
+    suppressSleepWhileVRChat.value = !desired;
+    showToast.error(t("settings.errSaveSuppressSleep"));
+  }
 }
 
 async function saveCloseToTray() {

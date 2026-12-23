@@ -187,10 +187,24 @@ type SelfProfileUpdateDTO struct {
 	Pronouns string   `json:"pronouns"`
 }
 
-// UpdateSelfProfile updates bio, bio links, and pronouns via the VRChat API and returns the refreshed cache row.
-func (a *App) UpdateSelfProfile(req SelfProfileUpdateDTO) (UserCacheDTO, error) {
+// SelfProfileUpdateOutcome values exposed on SelfProfileUpdateResultDTO.
+const (
+	SelfProfileUpdateOutcomeSaved           = "saved"
+	SelfProfileUpdateOutcomePartialBioSaved = "partial_bio_saved"
+)
+
+// SelfProfileUpdateResultDTO is the structured result of UpdateSelfProfile.
+// Partial saves return Outcome=SelfProfileUpdateOutcomePartialBioSaved with err==nil so Wails
+// delivers the updated User cache row directly instead of relying on error message substring checks.
+type SelfProfileUpdateResultDTO struct {
+	User    *UserCacheDTO `json:"user,omitempty"`
+	Outcome string        `json:"outcome"`
+}
+
+// UpdateSelfProfile updates bio, bio links, and pronouns via the VRChat API and returns the structured outcome.
+func (a *App) UpdateSelfProfile(req SelfProfileUpdateDTO) (SelfProfileUpdateResultDTO, error) {
 	if err := a.requireReady(); err != nil {
-		return UserCacheDTO{}, err
+		return SelfProfileUpdateResultDTO{}, err
 	}
 	u, err := a.identity.UpdateSelfEditableProfile(a.ctx, usecase.SelfProfileUpdate{
 		Bio:      req.Bio,
@@ -198,12 +212,23 @@ func (a *App) UpdateSelfProfile(req SelfProfileUpdateDTO) (UserCacheDTO, error) 
 		Pronouns: req.Pronouns,
 	})
 	if err != nil {
-		if u != nil && errors.Is(err, usecase.ErrSelfProfileBioSavedPronounsFailed) {
-			return toUserCacheDTO(u), err
+		if errors.Is(err, usecase.ErrSelfProfileBioSavedPronounsFailed) {
+			res := SelfProfileUpdateResultDTO{
+				Outcome: SelfProfileUpdateOutcomePartialBioSaved,
+			}
+			if u != nil {
+				dto := toUserCacheDTO(u)
+				res.User = &dto
+			}
+			return res, nil
 		}
-		return UserCacheDTO{}, err
+		return SelfProfileUpdateResultDTO{}, err
 	}
-	return toUserCacheDTO(u), nil
+	dto := toUserCacheDTO(u)
+	return SelfProfileUpdateResultDTO{
+		User:    &dto,
+		Outcome: SelfProfileUpdateOutcomeSaved,
+	}, nil
 }
 
 // SetFavorite updates a friend's favorite flag.

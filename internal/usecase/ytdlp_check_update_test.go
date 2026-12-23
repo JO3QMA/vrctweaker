@@ -6,14 +6,13 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 	"time"
 )
 
 func TestRefreshLatestRelease_usesCacheWithinTTL(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("yt-dlp maintain status is Windows-gated")
+	if !YTDLPToolsReplaceSupported() {
+		t.Skip("yt-dlp maintain status is Windows/Linux only")
 	}
 	t.Parallel()
 	var apiCalls int
@@ -65,8 +64,8 @@ func TestRefreshLatestRelease_usesCacheWithinTTL(t *testing.T) {
 }
 
 func TestCheckAndUpdateOfficialCache_unchangedSkipsDownload(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("yt-dlp maintain status is Windows-gated")
+	if !YTDLPToolsReplaceSupported() {
+		t.Skip("yt-dlp maintain status is Windows/Linux only")
 	}
 	t.Parallel()
 	var downloads int
@@ -101,8 +100,8 @@ func TestCheckAndUpdateOfficialCache_unchangedSkipsDownload(t *testing.T) {
 }
 
 func TestCheckAndUpdateOfficialCache_downloadsWhenNewer(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("yt-dlp maintain status is Windows-gated")
+	if !YTDLPToolsReplaceSupported() {
+		t.Skip("yt-dlp maintain status is Windows/Linux only")
 	}
 	t.Parallel()
 	ts := startYTDlpReleaseTestServer("2026.03.03", "MZnew", "", true, nil)
@@ -139,8 +138,8 @@ func TestCheckAndUpdateOfficialCache_downloadsWhenNewer(t *testing.T) {
 }
 
 func TestCheckAndUpdateOfficialCache_firstDownload(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("yt-dlp maintain status is Windows-gated")
+	if !YTDLPToolsReplaceSupported() {
+		t.Skip("yt-dlp maintain status is Windows/Linux only")
 	}
 	t.Parallel()
 	ts := startYTDlpReleaseTestServer("2026.04.04", "MZfirst", "", true, nil)
@@ -181,8 +180,8 @@ func TestIsYTDLPCacheOlderThan(t *testing.T) {
 }
 
 func TestApplyOfficialCacheUpdate_rereadsMaintainAfterDownload(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("Tools symlink maintain path is Windows-only")
+	if !YTDLPToolsReplaceSupported() {
+		t.Skip("Tools symlink maintain path is Windows/Linux only")
 	}
 	gate := newYTDlpBlockingExeGate()
 	ts := startYTDlpReleaseTestServerBlocking("2026.06.06", "MZblock", gate)
@@ -192,6 +191,9 @@ func TestApplyOfficialCacheUpdate_rereadsMaintainAfterDownload(t *testing.T) {
 	cache := filepath.Join(dir, "yt-dlp.exe")
 	tools := filepath.Join(dir, "Tools", "yt-dlp.exe")
 	if err := os.MkdirAll(filepath.Dir(tools), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cache, []byte("seed-cache"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -207,6 +209,9 @@ func TestApplyOfficialCacheUpdate_rereadsMaintainAfterDownload(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := uc.SetMaintainDesired(ctx, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(tools); err != nil && !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
 	st, err := uc.GetStatus(ctx)
@@ -257,8 +262,8 @@ func TestApplyOfficialCacheUpdate_rereadsMaintainAfterDownload(t *testing.T) {
 }
 
 func TestApplyOfficialCacheUpdate_linksWhenMaintainEnabledDuringDownload(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("Tools symlink maintain path is Windows-only")
+	if !YTDLPToolsReplaceSupported() {
+		t.Skip("Tools symlink maintain path is Windows/Linux only")
 	}
 	gate := newYTDlpBlockingExeGate()
 	ts := startYTDlpReleaseTestServerBlocking("2026.06.07", "MZblock2", gate)
@@ -268,6 +273,9 @@ func TestApplyOfficialCacheUpdate_linksWhenMaintainEnabledDuringDownload(t *test
 	cache := filepath.Join(dir, "yt-dlp.exe")
 	tools := filepath.Join(dir, "Tools", "yt-dlp.exe")
 	if err := os.MkdirAll(filepath.Dir(tools), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cache, []byte("seed-cache"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -307,9 +315,10 @@ func TestApplyOfficialCacheUpdate_linksWhenMaintainEnabledDuringDownload(t *test
 	if ackErr := uc.AcknowledgeRisk(ctx); ackErr != nil {
 		t.Fatal(ackErr)
 	}
-	if setErr := uc.SetMaintainDesired(ctx, true); setErr != nil {
-		t.Fatal(setErr)
-	}
+	enableErr := make(chan error, 1)
+	go func() {
+		enableErr <- uc.SetMaintainDesired(ctx, true)
+	}()
 	close(gate.Proceed)
 
 	select {
@@ -317,9 +326,22 @@ func TestApplyOfficialCacheUpdate_linksWhenMaintainEnabledDuringDownload(t *test
 	case <-time.After(5 * time.Second):
 		t.Fatal("timed out waiting for applyOfficialCacheUpdate")
 	}
+	select {
+	case setErr := <-enableErr:
+		if setErr != nil {
+			t.Fatal(setErr)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for SetMaintainDesired")
+	}
 	if applyErr != nil {
 		t.Fatalf("applyOfficialCacheUpdate: %v", applyErr)
 	}
+	st, err = uc.GetStatus(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated = st
 	if !updated.MaintainDesired || !updated.EffectiveOfficial {
 		t.Fatalf("expected maintain on and linked, got %+v", updated)
 	}

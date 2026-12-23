@@ -1,5 +1,3 @@
-//go:build windows
-
 package usecase
 
 import (
@@ -265,8 +263,8 @@ func (uc *LocalPlayerModerationsUseCase) SaveEntries(ctx context.Context, accoun
 		if _, ok := seen[id]; ok {
 			return fmt.Errorf("duplicate user id")
 		}
-		if err := localplayermoderations.ValidateUserID(id); err != nil {
-			return err
+		if validateErr := localplayermoderations.ValidateUserID(id); validateErr != nil {
+			return validateErr
 		}
 		val, err := localplayermoderations.ValueForState(r.State)
 		if err != nil {

@@ -3,8 +3,8 @@ package wailsapp
 import (
 	"errors"
 	"os"
-	"path/filepath"
 
+	"vrchat-tweaker/internal/platform/paths"
 	"vrchat-tweaker/internal/usecase"
 )
 
@@ -99,7 +99,8 @@ func (a *App) DeleteVRChatConfig() error {
 }
 
 // DefaultVRChatPictureFolder returns the folder VRChat uses when picture_output_folder
-// is unset: filepath.Join(home, "Pictures", "VRChat") (e.g. ~/Pictures/VRChat on Unix,
+// is unset. Linux/Proton uses the prefix Pictures/VRChat when detected; otherwise
+// filepath.Join(home, "Pictures", "VRChat") (e.g. ~/Pictures/VRChat on Unix,
 // %USERPROFILE%\Pictures\VRChat on Windows).
 //
 // Limitation: this does not resolve the shell “My Pictures” location (e.g. Windows folder
@@ -110,9 +111,5 @@ func (a *App) DefaultVRChatPictureFolder() (string, error) {
 	if err := a.requireReady(); err != nil {
 		return "", err
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(home, "Pictures", "VRChat"), nil
+	return paths.DefaultVRChatPictureFolder()
 }

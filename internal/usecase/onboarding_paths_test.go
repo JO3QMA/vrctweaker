@@ -4,6 +4,8 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 
 	"vrchat-tweaker/internal/platform/paths"
@@ -57,6 +59,22 @@ func TestResolveOnboardingFolderDefaults_fillsOutputLogFromDefaultDir(t *testing
 	}
 	if got.PathSettings.OutputLogPath != want {
 		t.Errorf("OutputLogPath: got %q want %q", got.PathSettings.OutputLogPath, want)
+	}
+}
+
+func TestResolveOnboardingFolderDefaults_linuxDoesNotSuggestWindowsLaunchPath(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Linux onboarding defaults")
+	}
+	uc := NewSettingsUseCase(&fakeAppSettingsRepo{m: map[string]string{}})
+	got, err := uc.ResolveOnboardingFolderDefaults(context.Background(), func() (string, error) {
+		return "", nil
+	})
+	if err != nil {
+		t.Fatalf("ResolveOnboardingFolderDefaults: %v", err)
+	}
+	if strings.Contains(got.PathSettings.VRChatPathWindows, `C:\`) {
+		t.Fatalf("Linux onboarding must not suggest a Windows launch path, got %q", got.PathSettings.VRChatPathWindows)
 	}
 }
 

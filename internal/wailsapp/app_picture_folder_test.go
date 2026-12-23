@@ -13,6 +13,9 @@ func TestApp_DefaultVRChatPictureFolder(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Setenv("USERPROFILE", home)
 	}
+	if runtime.GOOS == "linux" {
+		t.Setenv("LOCALAPPDATA", "")
+	}
 
 	a := NewApp()
 	a.setInitReadyForTest(context.Background())

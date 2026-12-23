@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"unicode"
+
+	"vrchat-tweaker/internal/platform/paths"
 )
 
 // Cookie source kinds for Cookie linkage effective state.
@@ -25,8 +27,8 @@ const (
 var (
 	// ErrCookieLinkageRiskAckRequired is returned when writing without risk acknowledgment.
 	ErrCookieLinkageRiskAckRequired = errors.New("cookie linkage risk acknowledgment required")
-	// ErrCookieLinkageUnsupportedPlatform is returned on non-Windows (unless configDirOverride is set).
-	ErrCookieLinkageUnsupportedPlatform = errors.New("yt-dlp Cookie linkage is Windows only")
+	// ErrCookieLinkageUnsupportedPlatform is returned when Cookie linkage cannot run on this OS.
+	ErrCookieLinkageUnsupportedPlatform = errors.New("yt-dlp Cookie linkage is not supported on this OS")
 	// ErrCookieLinkageCookiesFileMissing is returned when the cookies file path does not exist.
 	ErrCookieLinkageCookiesFileMissing = errors.New("cookies file does not exist")
 	// ErrCookieLinkageInvalidBrowser is returned for browsers outside the v1 allow-list.
@@ -147,7 +149,7 @@ func (uc *CookieLinkageUseCase) platformOK() bool {
 	if uc.configDirOverride != "" {
 		return true
 	}
-	return runtime.GOOS == "windows"
+	return YTDLPToolsReplaceSupported()
 }
 
 func (uc *CookieLinkageUseCase) getStatusLocked(ctx context.Context) (CookieLinkageStatus, error) {
@@ -165,6 +167,11 @@ func (uc *CookieLinkageUseCase) getStatusLocked(ctx context.Context) (CookieLink
 
 	path, err := uc.resolveConfigPathLocked()
 	if err != nil {
+		if errors.Is(err, ErrCookieLinkageUnsupportedPlatform) {
+			st.Supported = false
+			st.UnsupportedReason = "unsupportedPlatform"
+			return st, nil
+		}
 		return CookieLinkageStatus{}, err
 	}
 	st.ConfigPath = path
@@ -257,11 +264,21 @@ func (uc *CookieLinkageUseCase) configDirLocked() (string, error) {
 	if uc.configDirOverride != "" {
 		return filepath.Clean(uc.configDirOverride), nil
 	}
-	appData := os.Getenv("APPDATA")
-	if appData == "" {
-		return "", errors.New("APPDATA is not set")
+	if runtime.GOOS == "windows" {
+		if appData := os.Getenv("APPDATA"); appData != "" {
+			return filepath.Join(appData, "yt-dlp"), nil
+		}
 	}
-	return filepath.Join(appData, "yt-dlp"), nil
+	roaming, err := paths.VRChatRoamingAppDataDir()
+	if err != nil {
+		if errors.Is(err, paths.ErrProtonVRChatNotFound) {
+			return "", ErrCookieLinkageUnsupportedPlatform
+		}
+		// Windows with APPDATA unset reaches here. Keep the hard error, matching
+		// the previous "APPDATA is not set" behavior.
+		return "", err
+	}
+	return filepath.Join(roaming, "yt-dlp"), nil
 }
 
 func (uc *CookieLinkageUseCase) writeManagedLocked(managedLine string) error {

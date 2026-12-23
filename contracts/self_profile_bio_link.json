@@ -1,0 +1,187 @@
+{
+  "cases": [
+    {
+      "name": "lowercase scheme and host",
+      "raw": "HTTP://Example.COM/Path?A=1#Frag",
+      "wantOk": true,
+      "want": "http://example.com/Path?A=1#Frag"
+    },
+    {
+      "name": "bare origin gets canonical root slash",
+      "raw": "https://example.com",
+      "wantOk": true,
+      "want": "https://example.com/"
+    },
+    {
+      "name": "trimmed surrounding whitespace",
+      "raw": "  https://example.com/profile  ",
+      "wantOk": true,
+      "want": "https://example.com/profile"
+    },
+    {
+      "name": "strips default https port 443",
+      "raw": "https://example.com:443/a",
+      "wantOk": true,
+      "want": "https://example.com/a"
+    },
+    {
+      "name": "strips default http port 80",
+      "raw": "http://example.com:80/a",
+      "wantOk": true,
+      "want": "http://example.com/a"
+    },
+    {
+      "name": "strips leading-zero default http port 080",
+      "raw": "http://example.com:080/a",
+      "wantOk": true,
+      "want": "http://example.com/a"
+    },
+    {
+      "name": "strips leading-zero default https port 0443",
+      "raw": "https://example.com:0443/a",
+      "wantOk": true,
+      "want": "https://example.com/a"
+    },
+    {
+      "name": "normalizes leading-zero non-default port",
+      "raw": "http://example.com:08080/a",
+      "wantOk": true,
+      "want": "http://example.com:8080/a"
+    },
+    {
+      "name": "rejects out-of-range port above 65535",
+      "raw": "http://example.com:70000/a",
+      "wantOk": false
+    },
+    {
+      "name": "converts internationalized domain name to punycode",
+      "raw": "https://例え.テスト/",
+      "wantOk": true,
+      "want": "https://xn--r8jz45g.xn--zckzah/"
+    },
+    {
+      "name": "converts idn with non-transitional eszett and leading-zero default port",
+      "raw": "https://straße.example:0443/path",
+      "wantOk": true,
+      "want": "https://xn--strae-oqa.example/path"
+    },
+    {
+      "name": "strips leading-zero default port on ipv6 host",
+      "raw": "https://[::1]:0443/a",
+      "wantOk": true,
+      "want": "https://[::1]/a"
+    },
+    {
+      "name": "compresses expanded ipv6 address to canonical form",
+      "raw": "https://[0:0:0:0:0:0:0:1]/",
+      "wantOk": true,
+      "want": "https://[::1]/"
+    },
+    {
+      "name": "compresses ipv6 longest zero run per whatwg serializer",
+      "raw": "https://[2001:0db8:0000:0000:0000:ff00:0042:8329]/",
+      "wantOk": true,
+      "want": "https://[2001:db8::ff00:42:8329]/"
+    },
+    {
+      "name": "serializes ipv4-mapped ipv6 using hex pieces like whatwg url",
+      "raw": "https://[::ffff:192.0.2.1]/",
+      "wantOk": true,
+      "want": "https://[::ffff:c000:201]/"
+    },
+    {
+      "name": "expands shorthand ipv4 host",
+      "raw": "http://127.1/",
+      "wantOk": true,
+      "want": "http://127.0.0.1/"
+    },
+    {
+      "name": "expands integer and hex/octal ipv4 host",
+      "raw": "http://0x7f.0.0.1/",
+      "wantOk": true,
+      "want": "http://127.0.0.1/"
+    },
+    {
+      "name": "rejects out-of-range ipv4 octet",
+      "raw": "http://127.0.0.256/",
+      "wantOk": false
+    },
+    {
+      "name": "resolves parent dot segment in path",
+      "raw": "https://example.com/a/../b",
+      "wantOk": true,
+      "want": "https://example.com/b"
+    },
+    {
+      "name": "resolves trailing parent dot segment with trailing slash",
+      "raw": "https://example.com/a/b/..",
+      "wantOk": true,
+      "want": "https://example.com/a/"
+    },
+    {
+      "name": "resolves single dot segment and preserves empty segments",
+      "raw": "https://example.com/a//./b/",
+      "wantOk": true,
+      "want": "https://example.com/a//b/"
+    },
+    {
+      "name": "resolves percent-encoded dot segments",
+      "raw": "https://example.com/a/%2e%2e/b",
+      "wantOk": true,
+      "want": "https://example.com/b"
+    },
+    {
+      "name": "preserves non-default port",
+      "raw": "https://example.com:8443/a",
+      "wantOk": true,
+      "want": "https://example.com:8443/a"
+    },
+    {
+      "name": "preserves ipv6 host and port",
+      "raw": "https://[::1]:8080/a",
+      "wantOk": true,
+      "want": "https://[::1]:8080/a"
+    },
+    {
+      "name": "origin with query gets root slash",
+      "raw": "https://example.com?q=1",
+      "wantOk": true,
+      "want": "https://example.com/?q=1"
+    },
+    {
+      "name": "rejects newline inside url",
+      "raw": "https://example.com/\nfoo",
+      "wantOk": false
+    },
+    {
+      "name": "rejects carriage return inside url",
+      "raw": "https://example.com/\rfoo",
+      "wantOk": false
+    },
+    {
+      "name": "rejects empty hostname with port only",
+      "raw": "http://:80",
+      "wantOk": false
+    },
+    {
+      "name": "rejects ftp scheme",
+      "raw": "ftp://example.com",
+      "wantOk": false
+    },
+    {
+      "name": "rejects javascript scheme",
+      "raw": "javascript:alert(1)",
+      "wantOk": false
+    },
+    {
+      "name": "rejects relative path",
+      "raw": "/relative/path",
+      "wantOk": false
+    },
+    {
+      "name": "rejects empty host",
+      "raw": "https://",
+      "wantOk": false
+    }
+  ]
+}

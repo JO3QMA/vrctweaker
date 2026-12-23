@@ -16,9 +16,13 @@ import {
   WORLD_METADATA_STATUS,
   type WorldMetadataStatus,
 } from "./worldMetadataStatus";
+import {
+  SELF_PROFILE_UPDATE_OUTCOME,
+  type SelfProfileUpdateOutcome,
+} from "./selfProfileUpdateOutcome";
 
-export type { WorldMetadataStatus };
-export { WORLD_METADATA_STATUS };
+export type { WorldMetadataStatus, SelfProfileUpdateOutcome };
+export { WORLD_METADATA_STATUS, SELF_PROFILE_UPDATE_OUTCOME };
 
 /** Data fields only (wailsjs model classes may include convertValues). */
 type WailsDTO<T> = Omit<T, "convertValues">;
@@ -55,6 +59,13 @@ export type FriendAvatarUsageDTO = WailsDTO<wailsapp.FriendAvatarUsageDTO>;
 export type VideoPlaybackDTO = WailsDTO<wailsapp.VideoPlaybackDTO>;
 export type UserCacheDTO = WailsDTO<wailsapp.UserCacheDTO>;
 export type SelfProfileUpdateDTO = WailsDTO<wailsapp.SelfProfileUpdateDTO>;
+export type SelfProfileUpdateResultDTO = Omit<
+  WailsDTO<wailsapp.SelfProfileUpdateResultDTO>,
+  "outcome" | "user"
+> & {
+  outcome: SelfProfileUpdateOutcome;
+  user?: UserCacheDTO;
+};
 export type UserProfileNavigationDTO =
   WailsDTO<wailsapp.UserProfileNavigationDTO>;
 export type WorldVisitDTO = WailsDTO<wailsapp.WorldVisitDTO>;
@@ -892,8 +903,9 @@ export const App = {
     (a, forceRefresh?: boolean) => a.GetSelfProfile(forceRefresh ?? false),
     EMPTY_USER_CACHE,
   ),
-  updateSelfProfile: bindGoRequiresBindings((a, req: SelfProfileUpdateDTO) =>
-    a.UpdateSelfProfile(req),
+  updateSelfProfile: bindGoRequiresBindings(
+    async (a, req: SelfProfileUpdateDTO): Promise<SelfProfileUpdateResultDTO> =>
+      (await a.UpdateSelfProfile(req)) as SelfProfileUpdateResultDTO,
   ),
   setFavorite: bindGo(
     (a, vrcUserId: string, favorite: boolean) =>
