@@ -37,14 +37,7 @@ func ActivateWindowByTitle(title string) error {
 	if err != nil {
 		return err
 	}
-	allowErr := allowForegroundForWindow(hwnd)
-	if err := forceForeground(hwnd); err != nil {
-		if allowErr != nil {
-			return fmt.Errorf("%w; %w", allowErr, err)
-		}
-		return err
-	}
-	return allowErr
+	return forceForeground(hwnd)
 }
 
 func findMainWindow(title string) (windows.HWND, error) {
@@ -52,10 +45,10 @@ func findMainWindow(title string) (windows.HWND, error) {
 	if err != nil {
 		return 0, err
 	}
-	hwnd, _, _ := procFindWindowW.Call(0, uintptr(unsafe.Pointer(titlePtr)))
+	hwnd, _, callErr := procFindWindowW.Call(0, uintptr(unsafe.Pointer(titlePtr)))
 	if hwnd == 0 {
-		if errno := windows.GetLastError(); errno != windows.ERROR_SUCCESS {
-			return 0, errno
+		if callErr != nil && callErr != windows.ERROR_SUCCESS {
+			return 0, callErr
 		}
 		return 0, fmt.Errorf("window not found")
 	}
@@ -112,14 +105,14 @@ func forceForeground(hwnd windows.HWND) error {
 	}
 
 	fgThread, _, _ := procGetWindowThreadProcessId.Call(foreground, 0)
-	targetThread, _, _ := procGetWindowThreadProcessId.Call(uintptr(hwnd), 0)
+	currentThread := uintptr(windows.GetCurrentThreadId())
 	attached := false
-	if fgThread != 0 && targetThread != 0 && fgThread != targetThread {
-		ret, _, _ := procAttachThreadInput.Call(fgThread, targetThread, 1)
+	if fgThread != 0 && currentThread != 0 && fgThread != currentThread {
+		ret, _, _ := procAttachThreadInput.Call(fgThread, currentThread, 1)
 		attached = ret != 0
 	}
 	if attached {
-		defer procAttachThreadInput.Call(fgThread, targetThread, 0)
+		defer procAttachThreadInput.Call(fgThread, currentThread, 0)
 	}
 
 	if ret, _, _ := procSetForegroundWindow.Call(uintptr(hwnd)); ret == 0 {

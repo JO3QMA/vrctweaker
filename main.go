@@ -93,8 +93,9 @@ func main() {
 		},
 		BackgroundColour: &options.RGBA{R: 27, G: 38, B: 54, A: 1},
 		OnStartup: func(ctx context.Context) {
-			lc.Startup(ctx)
+			// Wire before startup sequence (tray OnShow) so instanceGuard is visible.
 			app.WireSingleInstanceActivate(instanceGuard)
+			lc.Startup(ctx)
 		},
 		OnShutdown: func(ctx context.Context) {
 			lc.Shutdown(ctx)
