@@ -15,23 +15,27 @@ func TestEncounterFilterFromStayOverlapDates_emptySkips(t *testing.T) {
 	}
 }
 
+func requireTimePtr(t *testing.T, p *time.Time, label string) time.Time {
+	t.Helper()
+	if p == nil {
+		t.Fatalf("%s: nil time pointer", label)
+	}
+	return *p
+}
+
 func TestEncounterFilterFromStayOverlapDates_inclusiveEndOfDay(t *testing.T) {
 	from, to, err := EncounterFilterFromStayOverlapDates("2024-06-01", "2024-06-03")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if from == nil {
-		t.Fatal("expected from bound")
-	}
-	if to == nil {
-		t.Fatal("expected to bound")
-	}
-	if !from.Equal(StartOfLocalCalendarDay(time.Date(2024, 6, 1, 15, 0, 0, 0, time.Local))) {
-		t.Fatalf("from = %v", from)
+	fromAt := requireTimePtr(t, from, "from")
+	toAt := requireTimePtr(t, to, "to")
+	if !fromAt.Equal(StartOfLocalCalendarDay(time.Date(2024, 6, 1, 15, 0, 0, 0, time.Local))) {
+		t.Fatalf("from = %v", fromAt)
 	}
 	wantEnd := EndOfLocalCalendarDay(time.Date(2024, 6, 3, 8, 0, 0, 0, time.Local))
-	if !to.Equal(wantEnd) {
-		t.Fatalf("to = %v, want %v", to, wantEnd)
+	if !toAt.Equal(wantEnd) {
+		t.Fatalf("to = %v, want %v", toAt, wantEnd)
 	}
 }
 

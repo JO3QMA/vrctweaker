@@ -61,22 +61,6 @@ func (a *App) DismissAppUpdate(version string) error {
 	return a.appUpdate.DismissUpdate(a.ctx, version)
 }
 
-// ApplyAppUpdate downloads and applies the release for latestVersion, then quits for restart.
-func (a *App) ApplyAppUpdate(latestVersion string) error {
-	if err := a.requireReady(); err != nil {
-		return err
-	}
-	if a.appUpdate == nil {
-		return errAppUpdateNotInitialized
-	}
-	err := a.appUpdate.ApplyUpdate(a.ctx, latestVersion)
-	if err != nil { //nolint:staticcheck // SA4023: !windows ApplyUpdate always errors; Windows may return nil
-		return err
-	}
-	a.quitApplication()
-	return nil
-}
-
 // ClaimStartupAppUpdatePrompt returns a startup prompt saved before the UI subscribed, then clears it.
 func (a *App) ClaimStartupAppUpdatePrompt() (usecase.AppUpdateStatus, error) {
 	if err := a.requireReady(); err != nil {
