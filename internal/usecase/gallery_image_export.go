@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"golang.org/x/image/draw"
+	"vrchat-tweaker/internal/platform/atomicfile"
 )
 
 const (
@@ -546,34 +547,8 @@ func uniqueExportPath(dir, base, ext string) (string, error) {
 }
 
 func writeExportFileAtomic(path string, data []byte) error {
-	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, ".gallery-export-*.tmp")
-	if err != nil {
-		return fmt.Errorf("create temp export: %w", err)
-	}
-	tmpName := tmp.Name()
-	defer func() { _ = os.Remove(tmpName) }()
-
-	var existingMode os.FileMode
-	if info, err := os.Stat(path); err == nil {
-		existingMode = info.Mode()
-	} else {
-		existingMode = 0o644
-	}
-
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		return fmt.Errorf("write temp export: %w", err)
-	}
-	if err := tmp.Chmod(existingMode & os.ModePerm); err != nil {
-		_ = tmp.Close()
-		return fmt.Errorf("chmod temp export: %w", err)
-	}
-	if err := tmp.Close(); err != nil {
-		return fmt.Errorf("close temp export: %w", err)
-	}
-	if err := galleryExportRename(tmpName, path); err != nil {
-		return fmt.Errorf("replace export file: %w", err)
-	}
-	return nil
+	return atomicfile.Write(path, data, atomicfile.Options{
+		TempPattern: ".gallery-export-*.tmp",
+		Rename:      galleryExportRename,
+	})
 }

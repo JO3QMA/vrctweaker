@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"vrchat-tweaker/internal/platform/atomicfile"
 )
 
 func TestVRChatConfigFileRepository_WriteConfigDocument_BackupAndPreservesMode(t *testing.T) {
@@ -20,13 +22,26 @@ func TestVRChatConfigFileRepository_WriteConfigDocument_BackupAndPreservesMode(t
 	if err := repo.WriteConfigDocument(doc); err != nil {
 		t.Fatal(err)
 	}
-	backup := path + ".bak"
-	bdata, err := os.ReadFile(backup)
+	matches, err := filepath.Glob(path + atomicfile.DefaultBackupSuffix + ".*")
+	if err != nil {
+		t.Fatalf("glob backup: %v", err)
+	}
+	if len(matches) != 1 {
+		t.Fatalf("want 1 rotating backup, got %d (%v)", len(matches), matches)
+	}
+	bdata, err := os.ReadFile(matches[0])
 	if err != nil {
 		t.Fatalf("backup: %v", err)
 	}
 	if string(bdata) != `{"a":1}` {
 		t.Errorf("backup content: %s", bdata)
+	}
+	binfo, err := os.Stat(matches[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if binfo.Mode().Perm() != 0o600 {
+		t.Errorf("backup mode: %v", binfo.Mode().Perm())
 	}
 	info, err := os.Stat(path)
 	if err != nil {

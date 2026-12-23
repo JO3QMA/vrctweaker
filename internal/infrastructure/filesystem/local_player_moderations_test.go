@@ -3,6 +3,7 @@ package filesystem
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -43,5 +44,34 @@ func TestLocalPlayerModerationsRepository_roundTrip(t *testing.T) {
 	}
 	if !strings.Contains(string(data), localplayermoderations.ValueShowAvatar) {
 		t.Fatalf("data %q", data)
+	}
+}
+
+func TestLocalPlayerModerationsRepository_newFileUsesOwnerOnlyMode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix 0600 mode bits are not applicable on Windows")
+	}
+	dir := t.TempDir()
+	repo := NewLocalPlayerModerationsRepository(dir)
+	f := &localplayermoderations.File{
+		Lines: []localplayermoderations.Line{
+			{
+				Entry: &localplayermoderations.Entry{
+					UserID: testAccount,
+					Value:  localplayermoderations.ValueHideAvatar,
+				},
+			},
+		},
+	}
+	if err := repo.Write(testAccount, f); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	path := filepath.Join(dir, testAccount+localplayermoderations.ShowHideFileSuffix)
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("new vrcset mode = %v, want 0600", info.Mode().Perm())
 	}
 }

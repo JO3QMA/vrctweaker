@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"vrchat-tweaker/internal/domain/vrchatconfig"
+	"vrchat-tweaker/internal/platform/atomicfile"
 )
 
 // VRChatConfigFileRepository reads/writes VRChat config.json from the filesystem.
@@ -50,14 +51,19 @@ func (r *VRChatConfigFileRepository) Write(cfg *vrchatconfig.VRChatConfig) error
 		cfg = &vrchatconfig.VRChatConfig{}
 	}
 	dir := filepath.Dir(r.path)
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("failed to create directory: %w", err)
 	}
 	data, err := json.MarshalIndent(cfg, "", "\t")
 	if err != nil {
 		return fmt.Errorf("failed to marshal config: %w", err)
 	}
-	if err := os.WriteFile(r.path, data, 0644); err != nil {
+	if err := atomicfile.WriteWithBackup(
+		r.path,
+		data,
+		atomicfile.Options{TempPattern: ".vrchat-config-*.tmp"},
+		atomicfile.BackupOptions{},
+	); err != nil {
 		return fmt.Errorf("failed to write config.json: %w", err)
 	}
 	return nil

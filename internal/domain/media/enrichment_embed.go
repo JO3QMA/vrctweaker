@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"vrchat-tweaker/internal/platform/atomicfile"
 )
 
 // EmbedEnrichmentMetadata writes instance/participant enrichment into an image file atomically.
@@ -182,29 +184,10 @@ func appendPNGDataChunk(data []byte, typ string, payload []byte) []byte {
 }
 
 func atomicReplaceFile(path string, data []byte) error {
-	info, err := os.Stat(path)
-	if err != nil {
-		return err
-	}
-	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, ".screenshot-enrich-*.tmp")
-	if err != nil {
-		return err
-	}
-	tmpName := tmp.Name()
-	defer func() { _ = os.Remove(tmpName) }()
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Chmod(info.Mode()); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmpName, path)
+	return atomicfile.Write(path, data, atomicfile.Options{
+		TempPattern:     ".screenshot-enrich-*.tmp",
+		RequireExisting: true,
+	})
 }
 
 // ReadEnrichmentFieldsFromFile extracts enrichment fields from an on-disk screenshot.
