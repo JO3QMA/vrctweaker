@@ -17,7 +17,7 @@ func TestNormalizeSelfProfileBioLinks_lowercaseScheme(t *testing.T) {
 	if err != nil {
 		t.Fatalf("normalizeSelfProfileBioLinks: %v", err)
 	}
-	if len(got) != 1 || got[0] != "http://Example.COM/x" {
+	if len(got) != 1 || got[0] != "http://example.com/x" {
 		t.Fatalf("links = %v", got)
 	}
 }

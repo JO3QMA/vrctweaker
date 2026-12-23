@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net/url"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -34,22 +33,13 @@ func normalizeSelfProfileBioLinks(links []string) ([]string, error) {
 	out := make([]string, 0, len(links))
 	seen := make(map[string]struct{})
 	for _, raw := range links {
-		s := strings.TrimSpace(raw)
-		if s == "" {
+		if strings.TrimSpace(raw) == "" {
 			continue
 		}
-		if strings.ContainsAny(s, "\n\r") {
-			return nil, fmt.Errorf("bio link must not contain line breaks")
+		canonical, err := canonicalizeSelfProfileBioLink(raw)
+		if err != nil {
+			return nil, err
 		}
-		u, err := url.Parse(s)
-		if err != nil || u.Scheme == "" || u.Host == "" {
-			return nil, fmt.Errorf("bio link must be a valid URL")
-		}
-		u.Scheme = strings.ToLower(u.Scheme)
-		if u.Scheme != "http" && u.Scheme != "https" {
-			return nil, fmt.Errorf("bio link must use http or https")
-		}
-		canonical := u.String()
 		if _, dup := seen[canonical]; dup {
 			continue
 		}
