@@ -11,6 +11,13 @@ describe("parseBioLinkUrl", () => {
     expect(parsed?.href).toBe("https://example.com/path");
   });
 
+  it("parses host:port URLs without a scheme", () => {
+    const parsed = parseBioLinkUrl("example.com:8080/profile");
+    expect(parsed?.hostname).toBe("example.com");
+    expect(parsed?.port).toBe("8080");
+    expect(parsed?.pathname).toBe("/profile");
+  });
+
   it("returns null for empty or invalid values", () => {
     expect(parseBioLinkUrl("")).toBeNull();
     expect(parseBioLinkUrl("not a url")).toBeNull();
@@ -25,7 +32,16 @@ describe("parseBioLinkUrl", () => {
 describe("detectBioLinkSite", () => {
   it("detects common social and VRChat hosts", () => {
     expect(detectBioLinkSite("https://twitter.com/user")).toBe("twitter");
+    expect(detectBioLinkSite("https://mobile.twitter.com/user")).toBe(
+      "twitter",
+    );
     expect(detectBioLinkSite("https://x.com/user")).toBe("twitter");
+    expect(detectBioLinkSite("https://gist.github.com/user/repo")).toBe(
+      "github",
+    );
+    expect(detectBioLinkSite("https://m.youtube.com/watch?v=1")).toBe(
+      "youtube",
+    );
     expect(detectBioLinkSite("https://booth.pm/items/123")).toBe("booth");
     expect(detectBioLinkSite("https://github.com/org/repo")).toBe("github");
     expect(detectBioLinkSite("https://youtu.be/abc")).toBe("youtube");

@@ -112,7 +112,7 @@
           <p v-if="selected.bio" class="profile-bio multiline">
             {{ selected.bio }}
           </p>
-          <ul v-if="bioLinks.length" class="profile-bio-links">
+          <ul v-if="bioLinks.length" class="profile-bio-links" role="list">
             <li v-for="(u, i) in bioLinks" :key="`${i}-${u}`">
               <VrcBioLinkChip :url="u" />
             </li>
@@ -270,7 +270,10 @@
               >
                 <span class="mono wrap">{{ selected.friendKey }}</span>
               </el-descriptions-item>
-              <el-descriptions-item :label="t('userDetail.cacheUpdated')">
+              <el-descriptions-item
+                v-if="formattedCacheUpdated"
+                :label="t('userDetail.cacheUpdated')"
+              >
                 {{ formattedCacheUpdated }}
               </el-descriptions-item>
             </el-descriptions>
@@ -427,10 +430,7 @@ const formattedLastMobile = computed(() =>
   props.selected ? formatCacheField(props.selected.lastMobile) : null,
 );
 const formattedCacheUpdated = computed(() =>
-  props.selected
-    ? (formatCacheField(props.selected.lastUpdated) ??
-      props.selected.lastUpdated)
-    : "",
+  props.selected ? formatCacheField(props.selected.lastUpdated) : null,
 );
 
 function onFavoriteUpdate(val: boolean | string | number | undefined) {
@@ -741,6 +741,7 @@ onUnmounted(() => {
 
 .profile-bio-links li {
   max-width: 100%;
+  min-width: 0;
 }
 
 .profile-details-wrap {

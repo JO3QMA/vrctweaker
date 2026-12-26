@@ -81,6 +81,7 @@ describe("VrcUserCacheDetail", () => {
     expect(wrapper.find(".profile-handle").text()).toBe("@detail_user");
     expect(wrapper.find(".profile-bio").text()).toBe("Hello\nWorld");
     expect(wrapper.find(".profile-status-desc").text()).toBe("Building worlds");
+    expect(wrapper.find(".profile-bio-links").attributes("role")).toBe("list");
     const links = wrapper.findAll('[data-testid="bio-link-chip"]');
     expect(links).toHaveLength(2);
     expect(links[0]?.attributes("href")).toBe("#");

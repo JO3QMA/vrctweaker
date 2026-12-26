@@ -16,25 +16,19 @@ export type BioLinkSite =
   | "link";
 
 const HOST_SUFFIX_MATCHERS: Array<{ site: BioLinkSite; hosts: string[] }> = [
-  { site: "twitter", hosts: ["twitter.com", "x.com", "mobile.twitter.com"] },
+  { site: "twitter", hosts: ["twitter.com", "x.com"] },
   { site: "booth", hosts: ["booth.pm"] },
   {
     site: "misskey",
-    hosts: [
-      "misskey.io",
-      "misskey.design",
-      "misskey-hub.net",
-      "mksn.social",
-      "mk.shrimpia.network",
-    ],
+    hosts: ["mksn.social", "mk.shrimpia.network"],
   },
-  { site: "github", hosts: ["github.com", "gist.github.com"] },
-  { site: "youtube", hosts: ["youtube.com", "youtu.be", "m.youtube.com"] },
+  { site: "github", hosts: ["github.com"] },
+  { site: "youtube", hosts: ["youtube.com", "youtu.be"] },
   { site: "discord", hosts: ["discord.com", "discord.gg", "discordapp.com"] },
-  { site: "twitch", hosts: ["twitch.tv", "www.twitch.tv"] },
-  { site: "pixiv", hosts: ["pixiv.net", "www.pixiv.net"] },
-  { site: "instagram", hosts: ["instagram.com", "www.instagram.com"] },
-  { site: "tiktok", hosts: ["tiktok.com", "www.tiktok.com"] },
+  { site: "twitch", hosts: ["twitch.tv"] },
+  { site: "pixiv", hosts: ["pixiv.net"] },
+  { site: "instagram", hosts: ["instagram.com"] },
+  { site: "tiktok", hosts: ["tiktok.com"] },
   { site: "bluesky", hosts: ["bsky.app", "bsky.social"] },
 ];
 

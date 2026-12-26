@@ -48,6 +48,15 @@ describe("normalizeHttpOrHttpsUrl", () => {
     expect(normalizeHttpOrHttpsUrl("ftp://x")).toBeNull();
     expect(normalizeHttpOrHttpsUrl("javascript:alert(1)")).toBeNull();
   });
+
+  it("adds https for host:port URLs without a scheme", () => {
+    expect(normalizeHttpOrHttpsUrl("example.com:8080/profile")).toBe(
+      "https://example.com:8080/profile",
+    );
+    expect(normalizeHttpOrHttpsUrl("localhost:3000")).toBe(
+      "https://localhost:3000",
+    );
+  });
 });
 
 describe("parseSafeHttpUrlAllowSchemeless", () => {

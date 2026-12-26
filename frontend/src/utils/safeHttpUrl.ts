@@ -17,7 +17,17 @@ export function normalizeHttpOrHttpsUrl(raw: string): string | null {
   if (!trimmed) {
     return null;
   }
-  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !/^https?:\/\//i.test(trimmed)) {
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)) {
+    if (!/^https?:\/\//i.test(trimmed)) {
+      return null;
+    }
+    return trimmed;
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+    const afterColon = trimmed.slice(trimmed.indexOf(":") + 1);
+    if (/^\d+(\/|$|[?#])/.test(afterColon)) {
+      return `https://${trimmed}`;
+    }
     return null;
   }
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;

@@ -19,7 +19,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import BioLinkSiteIcon from "./BioLinkSiteIcon.vue";
+import BioLinkSiteIcon from "../icons/BioLinkSiteIcon.vue";
 import SafeExternalUrlLink from "./SafeExternalUrlLink.vue";
 import VtIcon from "./VtIcon.vue";
 import { bioLinkHostname, detectBioLinkSite } from "../utils/bioLinkHost";

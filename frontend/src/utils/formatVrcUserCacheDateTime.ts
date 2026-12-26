@@ -1,4 +1,7 @@
-/** ISO / cache datetime strings for user profile fields (lastLogin, lastActivity, etc.). */
+/**
+ * ISO / cache datetime strings for user profile fields (lastLogin, lastActivity, etc.).
+ * @returns Locale-formatted display string, or null when empty, unparseable, or Intl fails.
+ */
 export function formatVrcUserCacheDateTime(
   raw: string | undefined | null,
   calendarLocale = "ja-JP",
@@ -16,6 +19,6 @@ export function formatVrcUserCacheDateTime(
       minute: "2-digit",
     }).format(d);
   } catch {
-    return trimmed;
+    return null;
   }
 }

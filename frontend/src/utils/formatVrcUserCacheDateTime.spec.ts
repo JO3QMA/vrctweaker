@@ -35,13 +35,13 @@ describe("formatVrcUserCacheDateTime", () => {
     expect(result!.length).toBeGreaterThan(8);
   });
 
-  it("returns the original string when Intl.DateTimeFormat throws", () => {
+  it("returns null when Intl.DateTimeFormat throws", () => {
     vi.spyOn(Intl, "DateTimeFormat").mockImplementation(() => {
       throw new Error("locale failure");
     });
 
     expect(
       formatVrcUserCacheDateTime("2025-01-01T00:00:00.000Z", "xx-INVALID"),
-    ).toBe("2025-01-01T00:00:00.000Z");
+    ).toBeNull();
   });
 });
