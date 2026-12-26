@@ -51,7 +51,7 @@ describe("VrcBioLinkChip", () => {
   it("shows static chip for javascript URLs", () => {
     const wrapper = mountChip("javascript:alert(1)");
     expect(wrapper.find("a").exists()).toBe(false);
-    expect(wrapper.get('[data-testid="bio-link-chip-text"]').exists()).toBe(
+    expect(wrapper.find('[data-testid="bio-link-chip-text"]').exists()).toBe(
       true,
     );
   });
