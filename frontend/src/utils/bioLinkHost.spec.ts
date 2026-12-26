@@ -15,6 +15,11 @@ describe("parseBioLinkUrl", () => {
     expect(parseBioLinkUrl("")).toBeNull();
     expect(parseBioLinkUrl("not a url")).toBeNull();
   });
+
+  it("rejects non-http(s) schemes", () => {
+    expect(parseBioLinkUrl("ftp://example.com/a")).toBeNull();
+    expect(parseBioLinkUrl("mailto:foo@example.com")).toBeNull();
+  });
 });
 
 describe("detectBioLinkSite", () => {
@@ -40,7 +45,15 @@ describe("detectBioLinkSite", () => {
     expect(detectBioLinkSite("https://social.example.misskey.online/@u")).toBe(
       "misskey",
     );
-    expect(detectBioLinkSite("https://example.mk/@user")).toBe("misskey");
+    expect(detectBioLinkSite("https://misskey-hub.net/@user")).toBe("misskey");
+  });
+
+  it("does not treat unrelated .mk domains as Misskey", () => {
+    expect(detectBioLinkSite("https://google.mk/@user")).toBe("link");
+  });
+
+  it("does not label generic vrchat.com pages as VRChat profile", () => {
+    expect(detectBioLinkSite("https://vrchat.com/home")).toBe("link");
   });
 
   it("falls back to generic link for unknown hosts", () => {

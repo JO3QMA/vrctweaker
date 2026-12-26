@@ -1,3 +1,5 @@
+import { normalizeHttpOrHttpsUrl } from "./safeHttpUrl";
+
 export type BioLinkSite =
   | "twitter"
   | "booth"
@@ -30,7 +32,6 @@ const HOST_SUFFIX_MATCHERS: Array<{ site: BioLinkSite; hosts: string[] }> = [
   { site: "youtube", hosts: ["youtube.com", "youtu.be", "m.youtube.com"] },
   { site: "discord", hosts: ["discord.com", "discord.gg", "discordapp.com"] },
   { site: "twitch", hosts: ["twitch.tv", "www.twitch.tv"] },
-  { site: "vrchat", hosts: ["vrchat.com", "www.vrchat.com"] },
   { site: "pixiv", hosts: ["pixiv.net", "www.pixiv.net"] },
   { site: "instagram", hosts: ["instagram.com", "www.instagram.com"] },
   { site: "tiktok", hosts: ["tiktok.com", "www.tiktok.com"] },
@@ -51,21 +52,24 @@ function hostMatchesAny(host: string, patterns: string[]): boolean {
 
 /** Parse a bio link URL; returns null when the value cannot be parsed. */
 export function parseBioLinkUrl(raw: string): URL | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
+  const normalized = normalizeHttpOrHttpsUrl(raw);
+  if (!normalized) {
+    return null;
+  }
   try {
-    const withProtocol = /^https?:\/\//i.test(trimmed)
-      ? trimmed
-      : `https://${trimmed}`;
-    return new URL(withProtocol);
+    return new URL(normalized);
   } catch {
     return null;
   }
 }
 
+/**
+ * Many self-hosted Misskey instances use "misskey" in the hostname
+ * (e.g. social.example.misskey.online). Intentionally broad; false positives
+ * only affect the chip label/icon, not security.
+ */
 function looksLikeMisskeyInstance(host: string): boolean {
-  if (host.includes("misskey")) return true;
-  return host.endsWith(".mk");
+  return host.includes("misskey");
 }
 
 /** Detect a known social / VRChat site from a bio link URL. */
@@ -77,7 +81,6 @@ export function detectBioLinkSite(url: string): BioLinkSite {
   const pathname = parsed.pathname;
 
   for (const { site, hosts } of HOST_SUFFIX_MATCHERS) {
-    if (site === "misskey") continue;
     if (hostMatchesAny(host, hosts)) return site;
   }
 

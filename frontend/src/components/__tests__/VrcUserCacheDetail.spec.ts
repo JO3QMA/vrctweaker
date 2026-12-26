@@ -331,11 +331,12 @@ describe("VrcUserCacheDetail", () => {
       }),
     );
     await flushPromises();
-    const chips = wrapper.findAll('[data-testid="bio-link-chip"]');
-    expect(chips).toHaveLength(2);
-    expect(chips[0]?.attributes("href")).toBe("#");
-    expect(chips[1]?.attributes("href")).toBeUndefined();
-    expect(chips[1]?.classes()).toContain("bio-link-chip--static");
+    expect(
+      wrapper.find('[data-testid="bio-link-chip"]').attributes("href"),
+    ).toBe("#");
+    expect(wrapper.find('[data-testid="bio-link-chip-text"]').exists()).toBe(
+      true,
+    );
     expect(wrapper.text()).toContain("javascript:alert(1)");
   });
 

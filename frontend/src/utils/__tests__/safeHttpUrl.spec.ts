@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isSafeHttpUrl, parseSafeHttpUrl } from "../safeHttpUrl";
+import {
+  isSafeHttpUrl,
+  normalizeHttpOrHttpsUrl,
+  parseSafeHttpUrl,
+  parseSafeHttpUrlAllowSchemeless,
+} from "../safeHttpUrl";
 
 describe("parseSafeHttpUrl", () => {
   it("accepts https and http URLs", () => {
@@ -29,6 +34,28 @@ describe("parseSafeHttpUrl", () => {
     expect(parseSafeHttpUrl("").ok).toBe(false);
     expect(parseSafeHttpUrl("/only-path").ok).toBe(false);
     expect(parseSafeHttpUrl("http://:80").ok).toBe(false);
+  });
+});
+
+describe("normalizeHttpOrHttpsUrl", () => {
+  it("adds https when scheme is omitted", () => {
+    expect(normalizeHttpOrHttpsUrl("example.com/x")).toBe(
+      "https://example.com/x",
+    );
+  });
+
+  it("rejects other schemes", () => {
+    expect(normalizeHttpOrHttpsUrl("ftp://x")).toBeNull();
+    expect(normalizeHttpOrHttpsUrl("javascript:alert(1)")).toBeNull();
+  });
+});
+
+describe("parseSafeHttpUrlAllowSchemeless", () => {
+  it("accepts schemeless hosts", () => {
+    expect(parseSafeHttpUrlAllowSchemeless("twitter.com/user")).toEqual({
+      ok: true,
+      href: "https://twitter.com/user",
+    });
   });
 });
 

@@ -4,6 +4,7 @@
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 24 24"
       fill="currentColor"
+      fill-rule="evenodd"
     >
       <path :d="pathD" />
     </svg>
@@ -27,8 +28,8 @@ const pathD = computed(() => BIO_LINK_SITE_ICON_PATHS[props.site]);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--icon-size-16);
-  height: var(--icon-size-16);
+  width: 1em;
+  height: 1em;
   flex-shrink: 0;
 }
 

@@ -113,7 +113,7 @@
             {{ selected.bio }}
           </p>
           <ul v-if="bioLinks.length" class="profile-bio-links">
-            <li v-for="u in bioLinks" :key="u">
+            <li v-for="(u, i) in bioLinks" :key="`${i}-${u}`">
               <VrcBioLinkChip :url="u" />
             </li>
           </ul>

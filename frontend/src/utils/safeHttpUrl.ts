@@ -11,6 +11,26 @@ export type SafeHttpHref = string & { readonly [safeHttpHrefBrand]: true };
 export type SafeHttpUrl =
   { ok: true; href: SafeHttpHref } | { ok: false; raw: string };
 
+/** Adds https when scheme is omitted; rejects other schemes (ftp, mailto, javascript, …). */
+export function normalizeHttpOrHttpsUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !/^https?:\/\//i.test(trimmed)) {
+    return null;
+  }
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+export function parseSafeHttpUrlAllowSchemeless(raw: string): SafeHttpUrl {
+  const normalized = normalizeHttpOrHttpsUrl(raw);
+  if (!normalized) {
+    return { ok: false, raw: raw.trim() };
+  }
+  return parseSafeHttpUrl(normalized);
+}
+
 export function parseSafeHttpUrl(raw: string): SafeHttpUrl {
   const trimmed = raw.trim();
   if (!trimmed) {
