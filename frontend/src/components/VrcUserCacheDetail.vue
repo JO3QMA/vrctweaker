@@ -112,12 +112,9 @@
           <p v-if="selected.bio" class="profile-bio multiline">
             {{ selected.bio }}
           </p>
-          <ul v-if="bioLinks.length" class="profile-bio-links">
-            <li v-for="(u, i) in bioLinks" :key="i">
-              <SafeExternalUrlLink
-                :url="u"
-                :test-id="`profile-bio-link-${i}`"
-              />
+          <ul v-if="bioLinks.length" class="profile-bio-links" role="list">
+            <li v-for="(u, i) in bioLinks" :key="`${i}-${u}`">
+              <VrcBioLinkChip :url="u" />
             </li>
           </ul>
         </template>
@@ -180,22 +177,22 @@
                 }}
               </el-descriptions-item>
               <el-descriptions-item
-                v-if="selected.lastLogin"
+                v-if="formattedLastLogin"
                 :label="t('userDetail.lastLogin')"
               >
-                {{ selected.lastLogin }}
+                {{ formattedLastLogin }}
               </el-descriptions-item>
               <el-descriptions-item
-                v-if="selected.lastActivity"
+                v-if="formattedLastActivity"
                 :label="t('userDetail.lastActivity')"
               >
-                {{ selected.lastActivity }}
+                {{ formattedLastActivity }}
               </el-descriptions-item>
               <el-descriptions-item
-                v-if="selected.lastMobile"
+                v-if="formattedLastMobile"
                 :label="t('userDetail.lastMobile')"
               >
-                {{ selected.lastMobile }}
+                {{ formattedLastMobile }}
               </el-descriptions-item>
               <el-descriptions-item
                 v-if="jsonStringArray(selected.tagsJson).length"
@@ -273,8 +270,11 @@
               >
                 <span class="mono wrap">{{ selected.friendKey }}</span>
               </el-descriptions-item>
-              <el-descriptions-item :label="t('userDetail.cacheUpdated')">
-                {{ selected.lastUpdated }}
+              <el-descriptions-item
+                v-if="formattedCacheUpdated"
+                :label="t('userDetail.cacheUpdated')"
+              >
+                {{ formattedCacheUpdated }}
               </el-descriptions-item>
             </el-descriptions>
           </el-tab-pane>
@@ -310,6 +310,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import EncounterHistoryList from "./EncounterHistoryList.vue";
 import FriendAvatarList from "./FriendAvatarList.vue";
+import VrcBioLinkChip from "./VrcBioLinkChip.vue";
 import VrcStatusTag from "./VrcStatusTag.vue";
 import VrcUserTagChip from "./VrcUserTagChip.vue";
 import VtButton from "./VtButton.vue";
@@ -317,6 +318,8 @@ import VtIcon from "./VtIcon.vue";
 import SafeExternalUrlLink from "./SafeExternalUrlLink.vue";
 import SelfProfileEditForm from "./SelfProfileEditForm.vue";
 import type { UserCacheDTO } from "../wails/app";
+import { appLocaleToBcp47 } from "../i18n";
+import { formatVrcUserCacheDateTime } from "../utils/formatVrcUserCacheDateTime";
 import {
   copyDisplayName,
   friendDetailStickyHeaderVisible,
@@ -326,7 +329,7 @@ import {
   jsonStringArray,
 } from "../utils/vrcUserCacheDisplay";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -391,10 +394,6 @@ const emit = defineEmits<{
   saveEdit: [payload: { bio: string; bioLinks: string[]; pronouns: string }];
 }>();
 
-const bioLinks = computed(() =>
-  props.selected ? jsonStringArray(props.selected.bioLinksJson) : [],
-);
-
 const bannerSrc = computed(() =>
   props.selected ? friendProfileBannerUrl(props.selected) : undefined,
 );
@@ -405,6 +404,33 @@ const avatarSrc = computed(() =>
 
 const locationLabel = computed(() =>
   props.selected ? friendLocationLabel(props.selected.location) : "",
+);
+
+const calendarLocale = computed(() => appLocaleToBcp47(String(locale.value)));
+
+const bioLinks = computed(() =>
+  props.selected
+    ? jsonStringArray(props.selected.bioLinksJson).filter(
+        (u) => u.trim() !== "",
+      )
+    : [],
+);
+
+function formatCacheField(raw: string | undefined): string | null {
+  return formatVrcUserCacheDateTime(raw, calendarLocale.value);
+}
+
+const formattedLastLogin = computed(() =>
+  props.selected ? formatCacheField(props.selected.lastLogin) : null,
+);
+const formattedLastActivity = computed(() =>
+  props.selected ? formatCacheField(props.selected.lastActivity) : null,
+);
+const formattedLastMobile = computed(() =>
+  props.selected ? formatCacheField(props.selected.lastMobile) : null,
+);
+const formattedCacheUpdated = computed(() =>
+  props.selected ? formatCacheField(props.selected.lastUpdated) : null,
 );
 
 function onFavoriteUpdate(val: boolean | string | number | undefined) {
@@ -705,13 +731,17 @@ onUnmounted(() => {
 
 .profile-bio-links {
   margin: var(--space-action-group) 0 0;
-  padding-left: var(--space-block);
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-inline-tight);
   font-size: var(--font-size-14);
 }
 
-.profile-bio-links a {
-  color: var(--el-color-primary);
-  word-break: break-all;
+.profile-bio-links li {
+  max-width: 100%;
+  min-width: 0;
 }
 
 .profile-details-wrap {

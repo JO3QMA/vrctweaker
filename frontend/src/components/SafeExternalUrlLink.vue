@@ -8,6 +8,7 @@
     :aria-label="ariaLabel"
     :data-testid="testId"
     :data-external-url="safeHref"
+    :data-site="dataSite"
     @click.prevent="onOpen"
   >
     <slot>{{ display }}</slot>
@@ -16,6 +17,7 @@
     v-else
     :class="textClass"
     :data-testid="testId ? `${testId}-text` : undefined"
+    :data-site="dataSite"
   >
     <slot>{{ display }}</slot>
   </span>
@@ -24,10 +26,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { openValidatedExternalHttpUrl } from "@/utils/openExternalHttpUrl";
-import { formatError } from "@/utils/formatError";
-import { showToast } from "@/utils/showToast";
-import { parseSafeHttpUrl } from "@/utils/safeHttpUrl";
+import { openExternalHttpUrlWithToast } from "@/utils/openExternalHttpUrlWithToast";
+import {
+  parseSafeHttpUrl,
+  parseSafeHttpUrlAllowSchemeless,
+} from "@/utils/safeHttpUrl";
 
 const { t } = useI18n();
 
@@ -41,6 +44,9 @@ const props = withDefaults(
     linkClass?: string;
     textClass?: string;
     testId?: string;
+    /** When true, `example.com` is treated as `https://example.com`. */
+    allowSchemeless?: boolean;
+    dataSite?: string;
   }>(),
   {
     label: undefined,
@@ -49,11 +55,17 @@ const props = withDefaults(
     linkClass: "",
     textClass: "wrap",
     testId: undefined,
+    allowSchemeless: false,
+    dataSite: undefined,
   },
 );
 
 const display = computed(() => props.label ?? props.url);
-const parsed = computed(() => parseSafeHttpUrl(props.url));
+const parsed = computed(() =>
+  props.allowSchemeless
+    ? parseSafeHttpUrlAllowSchemeless(props.url)
+    : parseSafeHttpUrl(props.url),
+);
 const safe = computed(() => parsed.value.ok);
 const safeHref = computed(() =>
   parsed.value.ok ? parsed.value.href : undefined,
@@ -64,14 +76,10 @@ async function onOpen() {
   if (!href) {
     return;
   }
-  try {
-    const opened = await openValidatedExternalHttpUrl(href);
-    if (!opened) {
-      showToast.warning(t("userDetail.openExternalUrlError"));
-    }
-  } catch (e: unknown) {
-    showToast.error(formatError(e, t("userDetail.openExternalUrlError")));
-  }
+  await openExternalHttpUrlWithToast(
+    href,
+    t("userDetail.openExternalUrlError"),
+  );
 }
 </script>
 

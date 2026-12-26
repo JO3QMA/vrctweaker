@@ -940,6 +940,22 @@
     "friendKey": "friendKey",
     "cacheUpdated": "缓存更新",
     "openExternalUrlError": "无法在浏览器中打开链接。",
+    "bioLinkOpen": "打开 {site} 链接：{url}",
+    "bioLinkSites": {
+      "twitter": "X",
+      "booth": "Booth",
+      "misskey": "Misskey",
+      "github": "GitHub",
+      "youtube": "YouTube",
+      "discord": "Discord",
+      "twitch": "Twitch",
+      "vrchat": "VRChat",
+      "pixiv": "pixiv",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "bluesky": "Bluesky",
+      "link": "链接"
+    },
     "userTags": {
       "deprecated": "已废弃",
       "unknown": "未知标签",

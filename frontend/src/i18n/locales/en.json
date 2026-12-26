@@ -940,6 +940,22 @@
     "friendKey": "friendKey",
     "cacheUpdated": "Cache updated",
     "openExternalUrlError": "Could not open the link in your browser.",
+    "bioLinkOpen": "Open {site} link: {url}",
+    "bioLinkSites": {
+      "twitter": "X",
+      "booth": "Booth",
+      "misskey": "Misskey",
+      "github": "GitHub",
+      "youtube": "YouTube",
+      "discord": "Discord",
+      "twitch": "Twitch",
+      "vrchat": "VRChat",
+      "pixiv": "pixiv",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "bluesky": "Bluesky",
+      "link": "Link"
+    },
     "userTags": {
       "deprecated": "Deprecated",
       "unknown": "Unknown tag",
