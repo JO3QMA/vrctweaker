@@ -67,7 +67,7 @@ type App struct {
 	activityIngestAdapters map[string]*logwatcher.ActivityIngestAdapter
 
 	tray          tray.Manager
-	instanceGuard *singleinstance.Guard
+	instanceGuard atomic.Pointer[singleinstance.Guard]
 	quitPending   atomic.Bool
 
 	appUpdatePendingMu      sync.Mutex

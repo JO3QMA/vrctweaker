@@ -98,8 +98,8 @@ func (a *App) showMainWindow() {
 	}
 	runtime.WindowShow(a.ctx)
 	runtime.WindowUnminimise(a.ctx)
-	if a.instanceGuard != nil {
-		if err := a.instanceGuard.ActivateWindow(); err != nil && a.ctx != nil {
+	if guard := a.instanceGuard.Load(); guard != nil {
+		if err := guard.ActivateWindow(); err != nil {
 			runtime.LogWarning(a.ctx, "single instance foreground: "+err.Error())
 		}
 	}
@@ -107,7 +107,7 @@ func (a *App) showMainWindow() {
 
 // WireSingleInstanceActivate connects second-launch activation to the main window.
 func (a *App) WireSingleInstanceActivate(g *singleinstance.Guard) {
-	a.instanceGuard = g
+	a.instanceGuard.Store(g)
 	g.SetOnActivate(func() { a.showMainWindow() })
 }
 
