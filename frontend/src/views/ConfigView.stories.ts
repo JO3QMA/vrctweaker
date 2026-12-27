@@ -1,5 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
+import { expect, within } from "storybook/test";
 import ConfigView from "./ConfigView.vue";
+import {
+  UNITY_TEMP_NORMAL_AVAILABLE,
+  withUnityTempJunctionWails,
+} from "../stories/fixtures/unityTempJunctionWails";
 
 const meta = {
   title: "Views/ConfigView",
@@ -14,3 +19,23 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const UnityTempNormal: Story = {
+  decorators: [withUnityTempJunctionWails(UNITY_TEMP_NORMAL_AVAILABLE)],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId("unity-temp-junction"),
+    ).toBeVisible();
+  },
+};
+
+export const UnityTempBroken: Story = {
+  decorators: [
+    withUnityTempJunctionWails({
+      ...UNITY_TEMP_NORMAL_AVAILABLE,
+      kind: "broken",
+      targetPath: "D:\\missing",
+    }),
+  ],
+};

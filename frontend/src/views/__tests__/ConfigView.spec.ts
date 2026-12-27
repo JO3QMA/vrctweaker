@@ -743,6 +743,25 @@ describe("ConfigView asset cache clear", () => {
     validateSpy.mockRestore();
   });
 
+  it("shows unity temp junction block when status is supported", async () => {
+    vi.spyOn(App, "vrchatConfigExists").mockResolvedValue(false);
+    vi.spyOn(App, "saveVRChatConfig").mockResolvedValue(undefined);
+    vi.spyOn(App, "getUnityTempJunctionStatus").mockResolvedValue({
+      supported: true,
+      kind: "normal",
+      tempPath: "C:\\Users\\x\\AppData\\LocalLow\\Unity\\Temp",
+      targetPath: "",
+      candidatePath: "D:\\VRChatTweaker\\UnityTemp",
+      available: true,
+      unavailableReason: "",
+      vrchatRunning: false,
+    });
+    const wrapper = await mountEditor();
+    expect(wrapper.find("[data-testid='unity-temp-junction']").exists()).toBe(
+      true,
+    );
+  });
+
   it("shows asset cache clear blocked when vrchat running", async () => {
     vi.spyOn(App, "vrchatConfigExists").mockResolvedValue(false);
     vi.spyOn(App, "saveVRChatConfig").mockResolvedValue(undefined);

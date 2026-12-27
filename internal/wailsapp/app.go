@@ -29,6 +29,7 @@ type App struct {
 	presenceChange         *usecase.PresenceChangeUseCase
 	dbMaintenance          *usecase.DBMaintenanceUseCase
 	assetCache             *usecase.VRChatAssetCacheUseCase
+	unityTemp              *usecase.UnityTempJunctionUseCase
 	localPlayerModerations *usecase.LocalPlayerModerationsUseCase
 	diskUsage              *usecase.DirectoryDiskUsageUseCase
 	ytdlp                  *usecase.YTDLPMaintainUseCase

@@ -1,0 +1,333 @@
+<template>
+  <section
+    v-if="status?.supported"
+    class="unity-temp-junction"
+    data-testid="unity-temp-junction"
+  >
+    <el-divider />
+    <h3 class="text-body unity-temp-junction-title">
+      {{ t("config.unityTempHeader") }}
+    </h3>
+    <p class="text-body-sm config-help">
+      {{ t("config.unityTempHelp") }}
+    </p>
+
+    <VtAlert
+      variant="warning"
+      class="unity-temp-junction-alert"
+      data-testid="unity-temp-warning"
+    >
+      <ul class="unity-temp-junction-warnings">
+        <li>{{ t("config.unityTempWarnShared") }}</li>
+        <li>{{ t("config.unityTempWarnOfficial") }}</li>
+      </ul>
+    </VtAlert>
+
+    <VtAlert
+      v-if="status.vrchatRunning"
+      variant="warning"
+      :title="t('config.unityTempErrRunning')"
+      class="unity-temp-junction-alert"
+      data-testid="unity-temp-vrchat-running"
+    />
+
+    <VtAlert
+      v-if="actionError"
+      variant="danger"
+      :title="actionError"
+      class="unity-temp-junction-alert"
+      data-testid="unity-temp-error"
+    />
+
+    <div class="unity-temp-junction-status">
+      <VtTag
+        :variant="statusTagVariant"
+        size="small"
+        data-testid="unity-temp-status-tag"
+      >
+        {{ statusTagLabel }}
+      </VtTag>
+      <p
+        class="text-body-sm unity-temp-junction-path"
+        data-testid="unity-temp-status-path"
+      >
+        {{ statusPath }}
+      </p>
+    </div>
+
+    <p
+      v-if="showUnavailableReason"
+      class="text-body-sm unity-temp-junction-reason"
+      data-testid="unity-temp-unavailable-reason"
+    >
+      {{ t("config.unityTempUnavailable") }}
+    </p>
+
+    <div class="unity-temp-junction-actions">
+      <VtButton
+        v-if="status.kind === 'normal'"
+        variant="secondary"
+        :disabled="createDisabled"
+        :loading="actionLoading"
+        data-testid="unity-temp-create-btn"
+        @click="doCreate"
+      >
+        {{ t("config.unityTempCreate") }}
+      </VtButton>
+      <VtButton
+        v-else
+        variant="secondary"
+        :disabled="removeDisabled"
+        :loading="actionLoading"
+        data-testid="unity-temp-remove-btn"
+        @click="doRemove"
+      >
+        {{ t("config.unityTempRemove") }}
+      </VtButton>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, h, onBeforeUnmount, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { ElMessageBox } from "element-plus";
+import VtAlert from "../VtAlert.vue";
+import VtButton from "../VtButton.vue";
+import VtTag from "../VtTag.vue";
+import { VT_BUTTON_SECONDARY_CANCEL_CLASS } from "../vtButtonClasses";
+import { App } from "../../wails/app";
+import type { UnityTempJunctionStatusDTO } from "../../wails/app";
+import { UnityTempJunctionErr } from "../../utils/unityTempJunctionErrors";
+import { showToast } from "../../utils/showToast";
+
+const { t } = useI18n();
+
+const status = ref<UnityTempJunctionStatusDTO | null>(null);
+const actionError = ref("");
+const actionLoading = ref(false);
+let loadGeneration = 0;
+let actionGeneration = 0;
+
+const statusTagVariant = computed(() => {
+  if (status.value?.kind === "junction") return "success";
+  if (status.value?.kind === "broken") return "warning";
+  return "neutral";
+});
+
+const statusTagLabel = computed(() => {
+  if (status.value?.kind === "junction")
+    return t("config.unityTempKindJunction");
+  if (status.value?.kind === "broken") return t("config.unityTempKindBroken");
+  return t("config.unityTempKindNormal");
+});
+
+const statusPath = computed(() => {
+  if (!status.value) return "";
+  if (status.value.kind === "normal") return status.value.tempPath;
+  return status.value.targetPath || status.value.tempPath;
+});
+
+const showUnavailableReason = computed(
+  () =>
+    status.value?.kind === "normal" &&
+    status.value.available === false &&
+    (status.value.unavailableReason === "cache_unset" ||
+      status.value.unavailableReason === "same_drive"),
+);
+
+const createDisabled = computed(
+  () =>
+    !status.value?.available ||
+    !!status.value?.vrchatRunning ||
+    actionLoading.value,
+);
+
+const removeDisabled = computed(
+  () => !!status.value?.vrchatRunning || actionLoading.value,
+);
+
+function classifyError(e: unknown): string {
+  const msg =
+    e instanceof Error
+      ? e.message
+      : typeof e === "string"
+        ? e
+        : e && typeof e === "object" && "message" in e
+          ? String((e as { message: unknown }).message)
+          : "";
+  switch (msg) {
+    case UnityTempJunctionErr.VRCHAT_RUNNING:
+      return t("config.unityTempErrRunning");
+    case UnityTempJunctionErr.CACHE_UNSET:
+    case UnityTempJunctionErr.SAME_DRIVE:
+      return t("config.unityTempUnavailable");
+    case UnityTempJunctionErr.NOT_JUNCTION:
+      return t("config.unityTempErrNotJunction");
+    case UnityTempJunctionErr.UNSUPPORTED:
+      return t("config.unityTempErrUnsupported");
+    case UnityTempJunctionErr.UNSAFE_PATH:
+    case UnityTempJunctionErr.FAILED:
+    case UnityTempJunctionErr.RESTORE_FAILED:
+      return t("config.unityTempErrGeneric");
+    default:
+      return t("config.unityTempErrGeneric");
+  }
+}
+
+async function refreshStatus() {
+  const gen = loadGeneration;
+  try {
+    const next = await App.getUnityTempJunctionStatus();
+    if (gen !== loadGeneration) return;
+    status.value = next;
+  } catch (e) {
+    if (gen !== loadGeneration) return;
+    actionError.value = classifyError(e);
+  }
+}
+
+function confirmMessage(text: string) {
+  return h(
+    "p",
+    {
+      class: "unity-temp-junction-confirm",
+      style: { whiteSpace: "pre-line", margin: "0" },
+    },
+    text,
+  );
+}
+
+async function doCreate() {
+  actionError.value = "";
+  const current = status.value;
+  if (!current?.available || current.vrchatRunning) return;
+  try {
+    await ElMessageBox.confirm(
+      confirmMessage(
+        t("config.unityTempCreateConfirm", {
+          from: current.tempPath,
+          to: current.candidatePath,
+        }),
+      ),
+      t("common.confirm"),
+      {
+        confirmButtonText: t("config.unityTempCreateConfirmOk"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+        cancelButtonClass: VT_BUTTON_SECONDARY_CANCEL_CLASS,
+      },
+    );
+  } catch {
+    return;
+  }
+  const gen = ++actionGeneration;
+  actionLoading.value = true;
+  try {
+    await App.createUnityTempJunction();
+    if (gen !== actionGeneration) return;
+    showToast.success(t("config.unityTempCreateDone"));
+    await refreshStatus();
+  } catch (e) {
+    if (gen !== actionGeneration) return;
+    actionError.value = classifyError(e);
+    await refreshStatus();
+  } finally {
+    if (gen === actionGeneration) {
+      actionLoading.value = false;
+    }
+  }
+}
+
+async function doRemove() {
+  actionError.value = "";
+  const current = status.value;
+  if (!current || current.vrchatRunning) return;
+  try {
+    await ElMessageBox.confirm(
+      confirmMessage(
+        t("config.unityTempRemoveConfirm", { path: current.tempPath }),
+      ),
+      t("common.confirm"),
+      {
+        confirmButtonText: t("config.unityTempRemove"),
+        cancelButtonText: t("common.cancel"),
+        type: "warning",
+        cancelButtonClass: VT_BUTTON_SECONDARY_CANCEL_CLASS,
+      },
+    );
+  } catch {
+    return;
+  }
+  const gen = ++actionGeneration;
+  actionLoading.value = true;
+  try {
+    await App.removeUnityTempJunction();
+    if (gen !== actionGeneration) return;
+    showToast.success(t("config.unityTempRemoveDone"));
+    await refreshStatus();
+  } catch (e) {
+    if (gen !== actionGeneration) return;
+    actionError.value = classifyError(e);
+    await refreshStatus();
+  } finally {
+    if (gen === actionGeneration) {
+      actionLoading.value = false;
+    }
+  }
+}
+
+onMounted(() => {
+  void refreshStatus();
+});
+
+onBeforeUnmount(() => {
+  loadGeneration += 1;
+  actionGeneration += 1;
+});
+
+defineExpose({ refreshStatus });
+</script>
+
+<style scoped>
+.unity-temp-junction {
+  margin-top: var(--space-block);
+}
+
+.unity-temp-junction-title {
+  margin: 0 0 var(--space-inline-tight);
+}
+
+.unity-temp-junction-alert {
+  margin: var(--space-form-field) 0;
+}
+
+.unity-temp-junction-warnings {
+  margin: 0;
+  padding-left: var(--space-block);
+}
+
+.unity-temp-junction-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-action-group);
+  margin: var(--space-form-field) 0;
+}
+
+.unity-temp-junction-path {
+  margin: 0;
+  word-break: break-all;
+  color: var(--color-text-secondary);
+}
+
+.unity-temp-junction-reason {
+  margin: 0 0 var(--space-form-field);
+  color: var(--color-text-secondary);
+}
+
+.unity-temp-junction-actions {
+  display: flex;
+  gap: var(--space-action-group);
+}
+</style>

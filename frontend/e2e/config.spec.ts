@@ -19,6 +19,8 @@ test.describe("Config", () => {
     await expect(page.getByTestId("picture-output-folder-input")).toBeVisible();
     await expect(page.getByTestId("disk-usage-panel-cache")).toBeVisible();
     await expect(page.getByTestId("disk-usage-panel-picture")).toBeVisible();
+    await expect(page.getByTestId("unity-temp-junction")).toBeVisible();
+    await expect(page.getByTestId("unity-temp-create-btn")).toBeDisabled();
   });
 
   test("particle limiter section on config view", async ({ page }) => {
