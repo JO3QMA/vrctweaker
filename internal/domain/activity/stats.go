@@ -64,6 +64,9 @@ func AggregatePlaySessions(sessions []*PlaySession, from, to time.Time, lastObse
 		curDay := StartOfLocalCalendarDay(start)
 		for !curDay.After(toDate) {
 			dayEnd := StartOfNextLocalCalendarDay(curDay)
+			if !dayEnd.After(curDay) {
+				break
+			}
 			segStart := start
 			if curDay.After(segStart) {
 				segStart = curDay
