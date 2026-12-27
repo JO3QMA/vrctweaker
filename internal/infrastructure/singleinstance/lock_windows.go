@@ -9,6 +9,10 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+func closeWindowsHandle(handle uintptr) error {
+	return windows.CloseHandle(windows.Handle(handle))
+}
+
 type winGuard struct {
 	mutexName   string
 	eventName   string
@@ -32,13 +36,14 @@ func (w *winGuard) acquire() (bool, error) {
 		return false, fmt.Errorf("singleinstance mutex name: %w", err)
 	}
 	mutex, err := windows.CreateMutex(nil, true, mutexName)
-	if err != nil {
-		return false, fmt.Errorf("singleinstance CreateMutex: %w", err)
+	acquired, keepMutex, mutexErr := applyMutexCreateResult(uintptr(mutex), err, windows.ERROR_ALREADY_EXISTS, closeWindowsHandle)
+	if mutexErr != nil {
+		return false, mutexErr
 	}
-	if windows.GetLastError() == windows.ERROR_ALREADY_EXISTS {
-		_ = windows.CloseHandle(mutex)
+	if !acquired {
 		return false, nil
 	}
+	mutex = windows.Handle(keepMutex)
 
 	eventName, err := windows.UTF16PtrFromString(w.eventName)
 	if err != nil {
@@ -47,11 +52,16 @@ func (w *winGuard) acquire() (bool, error) {
 		return false, fmt.Errorf("singleinstance event name: %w", err)
 	}
 	event, err := windows.CreateEvent(nil, 0, 0, eventName)
-	if err != nil {
+	keepEvent, eventErr := interpretCreateEventResult(uintptr(event), err, windows.ERROR_ALREADY_EXISTS)
+	if eventErr != nil {
+		if event != 0 {
+			_ = windows.CloseHandle(event)
+		}
 		_ = windows.ReleaseMutex(mutex)
 		_ = windows.CloseHandle(mutex)
-		return false, fmt.Errorf("singleinstance CreateEvent: %w", err)
+		return false, eventErr
 	}
+	event = windows.Handle(keepEvent)
 
 	w.mutex = mutex
 	w.event = event
