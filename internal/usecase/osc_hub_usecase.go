@@ -21,6 +21,9 @@ var ErrOscHubPortInUse = errors.New("oscHubPortInUse")
 // ErrOscHubInvalidHost is returned when a host string is invalid.
 var ErrOscHubInvalidHost = errors.New("oscHubInvalidHost")
 
+// ErrOscHubListenHostNotLoopback is returned when the listen host is not a loopback address.
+var ErrOscHubListenHostNotLoopback = errors.New("oscHubListenHostNotLoopback")
+
 // ErrOscHubInvalidPort is returned when a port is out of range.
 var ErrOscHubInvalidPort = errors.New("oscHubInvalidPort")
 
@@ -268,7 +271,7 @@ func validateOscHubSettingsRaw(s OscHubSettings) error {
 }
 
 func validateOscHubSettings(s OscHubSettings) error {
-	if err := validateOscHubHost(s.ListenHost); err != nil {
+	if err := validateOscHubListenHost(s.ListenHost); err != nil {
 		return err
 	}
 	if err := validateOscHubPort(s.ListenPort); err != nil {
@@ -295,6 +298,17 @@ func validateOscHubSettings(s OscHubSettings) error {
 func validateOscHubHost(host string) error {
 	if _, err := parseOscHubHostIP(host); err != nil {
 		return err
+	}
+	return nil
+}
+
+func validateOscHubListenHost(host string) error {
+	ip, err := parseOscHubHostIP(host)
+	if err != nil {
+		return err
+	}
+	if !ip.IsLoopback() {
+		return ErrOscHubListenHostNotLoopback
 	}
 	return nil
 }

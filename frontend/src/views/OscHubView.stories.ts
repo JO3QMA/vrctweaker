@@ -78,22 +78,6 @@ export const Idle: Story = {
   ],
 };
 
-export const RunningOnLan: Story = {
-  decorators: [
-    withOscHubWails(() =>
-      Promise.resolve({
-        running: true,
-        listenHost: "0.0.0.0",
-        listenPort: 9001,
-        listenAddress: "0.0.0.0:9001",
-        packetsReceived: 3,
-        packetsForwarded: 3,
-        targets: [],
-      }),
-    ),
-  ],
-};
-
 export const Running: Story = {
   decorators: [
     withOscHubWails(() =>
@@ -146,7 +130,7 @@ export const TargetForwardError: Story = {
   ],
 };
 
-export const LanBindWarning: Story = {
+export const StoredNonLoopbackListenHost: Story = {
   decorators: [
     withOscHubWails(
       () =>

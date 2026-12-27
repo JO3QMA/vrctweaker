@@ -44,6 +44,9 @@ func TestOscHubHostBindings_matchUsecase(t *testing.T) {
 	if !app.OscHubHostIsValid("127.0.0.1") || app.OscHubHostIsValid("bad.example") {
 		t.Fatal("OscHubHostIsValid")
 	}
+	if !app.OscHubHostIsValid("192.168.1.20") {
+		t.Fatal("forward target hosts may be LAN addresses")
+	}
 	if !app.OscHubHostIsLoopback("::ffff:127.0.0.1") {
 		t.Fatal("expected mapped loopback")
 	}

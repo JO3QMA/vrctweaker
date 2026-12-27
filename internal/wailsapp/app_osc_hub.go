@@ -47,7 +47,8 @@ func (a *App) StopOscHub() error {
 	return nil
 }
 
-// OscHubHostIsValid reports whether host is an acceptable OSC hub bind address.
+// OscHubHostIsValid reports whether host is an IP literal or "localhost".
+// Forward targets may use this check; listen hosts must also be loopback.
 func (a *App) OscHubHostIsValid(host string) bool {
 	return usecase.OscHubHostIsValid(host)
 }

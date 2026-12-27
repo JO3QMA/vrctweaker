@@ -5,6 +5,9 @@ describe("classifyOscHubError", () => {
   it("maps stable backend sentinels", () => {
     expect(classifyOscHubError("oscHubPortInUse")).toBe("portInUse");
     expect(classifyOscHubError("wrapped: oscHubLoopTarget")).toBe("loopTarget");
+    expect(classifyOscHubError("oscHubListenHostNotLoopback")).toBe(
+      "listenHostNotLoopback",
+    );
     expect(classifyOscHubError(null)).toBe("generic");
   });
 

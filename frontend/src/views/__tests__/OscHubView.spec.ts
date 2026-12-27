@@ -132,7 +132,7 @@ describe("OscHubView", () => {
     expect(badge.classes()).toContain("vt-tag--neutral");
   });
 
-  it("shows LAN bind warning for non-loopback listen host", async () => {
+  it("does not show a LAN bind warning for a stored non-loopback listen host", async () => {
     mockGetOscHubSettings.mockResolvedValue({
       listenHost: "0.0.0.0",
       listenPort: 9001,
@@ -142,10 +142,15 @@ describe("OscHubView", () => {
     const wrapper = mountView();
     await flushPromises();
 
-    const warning = wrapper.get(
-      '[data-testid="osc-hub-listen-host-lan-warning"]',
-    );
-    expect(warning.text()).toMatch(/loopback|127\.0\.0\.1/i);
+    expect(
+      wrapper.find('[data-testid="osc-hub-listen-host-lan-warning"]').exists(),
+    ).toBe(false);
+    expect(
+      (
+        wrapper.get('[data-testid="osc-hub-listen-host"]')
+          .element as HTMLInputElement
+      ).value,
+    ).toBe("0.0.0.0");
   });
 
   it("disables save while the hub is running", async () => {

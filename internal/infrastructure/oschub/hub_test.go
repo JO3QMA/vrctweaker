@@ -8,6 +8,25 @@ import (
 	"time"
 )
 
+func TestHub_Start_rejectsNonLoopbackListenHost(t *testing.T) {
+	t.Parallel()
+
+	hubPort := freeUDPPort(t)
+	hub := New(Config{
+		ListenHost: "0.0.0.0",
+		ListenPort: hubPort,
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := hub.Start(ctx); err == nil {
+		hub.Stop()
+		t.Fatal("Start should reject non-loopback listen host")
+	}
+	if hub.Status().Running {
+		t.Fatal("hub must not be running after rejected listen host")
+	}
+}
+
 func TestHub_forwardsPacketsToEnabledTargets(t *testing.T) {
 	t.Parallel()
 

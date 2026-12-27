@@ -25,7 +25,8 @@ func parseOscHubHostIP(host string) (net.IP, error) {
 	return ip, nil
 }
 
-// OscHubHostIsValid reports whether host is an acceptable OSC hub bind address.
+// OscHubHostIsValid reports whether host is an acceptable OSC hub address
+// (IP literal or "localhost"). Forward targets may use non-loopback addresses.
 func OscHubHostIsValid(host string) bool {
 	_, err := parseOscHubHostIP(host)
 	return err == nil
@@ -39,4 +40,9 @@ func OscHubHostIsLoopback(host string) bool {
 		return false
 	}
 	return ip.IsLoopback()
+}
+
+// OscHubListenHostIsValid reports whether host is allowed as an OSC hub listen address.
+func OscHubListenHostIsValid(host string) bool {
+	return OscHubHostIsLoopback(host)
 }

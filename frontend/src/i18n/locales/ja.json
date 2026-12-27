@@ -617,7 +617,7 @@
   },
   "oscHub": {
     "title": "OSCハブ",
-    "intro": "VRChatのOSC出力を1つのUDPポートで受信し、各パケットを他アプリへそのまま転送します。",
+    "intro": "VRChatのOSC出力をループバック上の1つのUDPポートで受信し、各パケットを他アプリへそのまま転送します。",
     "docLink": "VRChat OSC概要",
     "statusHeader": "状態",
     "settingsHeader": "設定",
@@ -634,7 +634,6 @@
     "saveSuccess": "OSCハブの設定を保存しました",
     "autoStart": "アプリ起動時に自動で開始する",
     "listenHost": "受信ホスト",
-    "listenHostLanWarning": "ループバック以外で待ち受けると、認証のないUDPポートが開きます。LAN上の端末から送られたパケットが転送先へ中継される可能性があります。意図がなければ127.0.0.1を使ってください。",
     "listenPort": "受信ポート",
     "targetsHeader": "転送先",
     "targetsHelp": "VRChatのOSC出力先を上の待ち受けアドレスに向けてください。有効な転送先へバンドル含む同一UDPパケットが届きます。",
@@ -650,6 +649,7 @@
     "errors": {
       "portInUse": "受信ポートを開けませんでした。他のアプリが使用中の可能性があります。",
       "invalidHost": "有効なIPアドレスを入力してください（例: 127.0.0.1）。",
+      "listenHostNotLoopback": "受信ホストはループバックアドレス（127.0.0.1、::1、localhost）のみ指定できます。",
       "invalidPort": "1〜65535のポートを入力してください。",
       "loopTarget": "転送先に待ち受けと同じホストとポートは指定できません。",
       "alreadyRunning": "OSCハブはすでに稼働中です。",

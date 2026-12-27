@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -86,6 +87,70 @@ func TestOscHubUseCase_validate_rejectsHostname(t *testing.T) {
 	})
 	if !errors.Is(err, ErrOscHubInvalidHost) {
 		t.Fatalf("want ErrOscHubInvalidHost, got %v", err)
+	}
+}
+
+func TestOscHubUseCase_validate_rejectsNonLoopbackListenHost(t *testing.T) {
+	repo := &fakeAppSettingsRepo{m: make(map[string]string)}
+	uc := NewOscHubUseCase(repo)
+	ctx := context.Background()
+
+	for _, host := range []string{"0.0.0.0", "::", "192.168.1.5"} {
+		err := uc.SetSettings(ctx, OscHubSettings{
+			ListenHost: host,
+			ListenPort: 9001,
+		})
+		if !errors.Is(err, ErrOscHubListenHostNotLoopback) {
+			t.Fatalf("listen %q: want ErrOscHubListenHostNotLoopback, got %v", host, err)
+		}
+	}
+}
+
+func TestOscHubUseCase_validate_allowsLoopbackListenAndLanTarget(t *testing.T) {
+	repo := &fakeAppSettingsRepo{m: make(map[string]string)}
+	uc := NewOscHubUseCase(repo)
+	ctx := context.Background()
+
+	if err := uc.SetSettings(ctx, OscHubSettings{
+		ListenHost: "::1",
+		ListenPort: 9001,
+		Targets: []OscHubTarget{
+			{Name: "lan-app", Host: "192.168.1.20", Port: 9002, Enabled: true},
+		},
+	}); err != nil {
+		t.Fatalf("SetSettings: %v", err)
+	}
+	got, err := uc.GetSettings(ctx)
+	if err != nil {
+		t.Fatalf("GetSettings: %v", err)
+	}
+	if got.ListenHost != "::1" || len(got.Targets) != 1 || got.Targets[0].Host != "192.168.1.20" {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestOscHubUseCase_Start_rejectsPersistedNonLoopbackListenHost(t *testing.T) {
+	hubPort := freeUDPPortHelper(t)
+	repo := &fakeAppSettingsRepo{m: map[string]string{
+		keyOscHubSettings: `{"listenHost":"0.0.0.0","listenPort":` + strconv.Itoa(hubPort) + `,"autoStart":true,"targets":[]}`,
+	}}
+	uc := NewOscHubUseCase(repo)
+	ctx := context.Background()
+
+	got, err := uc.GetSettings(ctx)
+	if err != nil {
+		t.Fatalf("GetSettings: %v", err)
+	}
+	if got.ListenHost != "0.0.0.0" {
+		t.Fatalf("GetSettings should return stored listen host, got %q", got.ListenHost)
+	}
+
+	err = uc.Start(ctx)
+	if !errors.Is(err, ErrOscHubListenHostNotLoopback) {
+		t.Fatalf("Start: want ErrOscHubListenHostNotLoopback, got %v", err)
+	}
+	if uc.Status(ctx).Running {
+		t.Fatal("hub must not listen on a non-loopback address")
 	}
 }
 
