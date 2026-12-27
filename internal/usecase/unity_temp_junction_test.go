@@ -120,8 +120,17 @@ func TestClassifyUnityTempReparse(t *testing.T) {
 		reparseTag: 0xA000000C, // IO_REPARSE_TAG_SYMLINK
 		target:     `D:\elsewhere`,
 	})
-	if kind != UnityTempKindBroken {
-		t.Fatalf("non-junction reparse = %q, want broken", kind)
+	if kind != UnityTempKindOther {
+		t.Fatalf("non-junction reparse = %q, want other", kind)
+	}
+
+	kind, _ = classifyUnityTempInspect(unityTempInspect{
+		exists:    true,
+		isDir:     true,
+		isReparse: true,
+	})
+	if kind != UnityTempKindOther {
+		t.Fatalf("unreadable reparse = %q, want other", kind)
 	}
 }
 
@@ -378,6 +387,76 @@ func TestRemoveUnityTempJunction_brokenJunction(t *testing.T) {
 	}
 }
 
+func TestCreateUnityTempJunction_refusesNonJunctionReparse(t *testing.T) {
+	tempRoot := t.TempDir()
+	tempPath := filepath.Join(tempRoot, "Unity", "Temp")
+	if err := os.MkdirAll(filepath.Dir(tempPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	uc := newFakeUnityTempUC(t, tempPath, stubVRChatRunning{}, `D:\VRChat\Cache`)
+	fake := uc.ops.(*fakeUnityTempOps)
+	fake.setForeignReparse(tempPath, 0xA000000C, `D:\elsewhere`)
+
+	st, err := uc.Status()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Kind != UnityTempKindOther {
+		t.Fatalf("kind = %q, want other", st.Kind)
+	}
+	if st.Available {
+		t.Fatal("foreign reparse should not be available")
+	}
+	if err := uc.Create(); !errors.Is(err, ErrUnityTempNotJunction) {
+		t.Fatalf("Create err = %v, want ErrUnityTempNotJunction", err)
+	}
+	if _, ok := fake.junctions[filepath.Clean(tempPath)]; ok {
+		t.Fatal("foreign reparse must not be replaced")
+	}
+	if len(fake.createdTargets) != 0 {
+		t.Fatalf("createJunction calls = %v", fake.createdTargets)
+	}
+}
+
+func TestRemoveUnityTempJunction_refusesNonJunctionReparse(t *testing.T) {
+	tempRoot := t.TempDir()
+	tempPath := filepath.Join(tempRoot, "Unity", "Temp")
+	if err := os.MkdirAll(filepath.Dir(tempPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	uc := newFakeUnityTempUC(t, tempPath, stubVRChatRunning{}, `D:\VRChat\Cache`)
+	fake := uc.ops.(*fakeUnityTempOps)
+	fake.setForeignReparse(tempPath, 0xA000000C, `D:\elsewhere`)
+
+	if err := uc.Remove(); !errors.Is(err, ErrUnityTempNotJunction) {
+		t.Fatalf("Remove err = %v, want ErrUnityTempNotJunction", err)
+	}
+	if fake.foreign[filepath.Clean(tempPath)].tag != 0xA000000C {
+		t.Fatal("foreign reparse must remain")
+	}
+}
+
+func TestCreateUnityTempJunction_doesNotRestoreEmptyTarget(t *testing.T) {
+	tempRoot := t.TempDir()
+	tempPath := filepath.Join(tempRoot, "Unity", "Temp")
+	if err := os.MkdirAll(filepath.Dir(tempPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	uc := newFakeUnityTempUC(t, tempPath, stubVRChatRunning{}, `D:\VRChat\Cache`)
+	fake := uc.ops.(*fakeUnityTempOps)
+	fake.setJunction(tempPath, "")
+	fake.createErr = errors.New("create failed")
+
+	if err := uc.Create(); !errors.Is(err, ErrUnityTempRestoreFailed) && !errors.Is(err, ErrUnityTempFailed) {
+		t.Fatalf("Create err = %v", err)
+	}
+	for _, target := range fake.createdTargets {
+		if strings.TrimSpace(target) == "" {
+			t.Fatalf("createJunction restored empty target: %v", fake.createdTargets)
+		}
+	}
+}
+
 func TestRemoveUnityTempJunction_refusesNormalFolder(t *testing.T) {
 	tempRoot := t.TempDir()
 	tempPath := filepath.Join(tempRoot, "Unity", "Temp")
@@ -471,30 +550,57 @@ type fakeJunction struct {
 	target string
 }
 
+type fakeForeignReparse struct {
+	tag    uint32
+	target string
+}
+
 type fakeUnityTempOps struct {
-	junctions map[string]fakeJunction
-	createErr error
+	junctions      map[string]fakeJunction
+	foreign        map[string]fakeForeignReparse
+	createErr      error
+	createdTargets []string
 }
 
 func newFakeUnityTempOps() *fakeUnityTempOps {
-	return &fakeUnityTempOps{junctions: map[string]fakeJunction{}}
+	return &fakeUnityTempOps{
+		junctions: map[string]fakeJunction{},
+		foreign:   map[string]fakeForeignReparse{},
+	}
 }
 
 func (f *fakeUnityTempOps) setJunction(link, target string) {
 	f.junctions[filepath.Clean(link)] = fakeJunction{target: target}
 }
 
+func (f *fakeUnityTempOps) setForeignReparse(link string, tag uint32, target string) {
+	f.foreign[filepath.Clean(link)] = fakeForeignReparse{tag: tag, target: target}
+}
+
 func (f *fakeUnityTempOps) inspect(path string) (unityTempInspect, error) {
 	path = filepath.Clean(path)
 	if j, ok := f.junctions[path]; ok {
-		_, err := os.Stat(j.target)
+		targetExist := false
+		if strings.TrimSpace(j.target) != "" {
+			_, err := os.Stat(j.target)
+			targetExist = err == nil
+		}
 		return unityTempInspect{
 			exists:      true,
 			isDir:       true,
 			isReparse:   true,
 			reparseTag:  ioReparseTagMountPoint,
 			target:      j.target,
-			targetExist: err == nil,
+			targetExist: targetExist,
+		}, nil
+	}
+	if foreign, ok := f.foreign[path]; ok {
+		return unityTempInspect{
+			exists:     true,
+			isDir:      true,
+			isReparse:  true,
+			reparseTag: foreign.tag,
+			target:     foreign.target,
 		}, nil
 	}
 	info, err := os.Lstat(path)
@@ -508,6 +614,7 @@ func (f *fakeUnityTempOps) inspect(path string) (unityTempInspect, error) {
 }
 
 func (f *fakeUnityTempOps) createJunction(link, target string) error {
+	f.createdTargets = append(f.createdTargets, target)
 	if f.createErr != nil {
 		return f.createErr
 	}

@@ -55,6 +55,9 @@ func (osUnityTempOps) inspect(path string) (unityTempInspect, error) {
 }
 
 func (osUnityTempOps) createJunction(link, target string) error {
+	if strings.TrimSpace(target) == "" {
+		return fmt.Errorf("empty junction target")
+	}
 	if err := os.Mkdir(link, 0o755); err != nil && !os.IsExist(err) {
 		return err
 	}
@@ -75,6 +78,9 @@ func (osUnityTempOps) removeJunction(link string) error {
 	}
 	if !info.isReparse {
 		return fmt.Errorf("not a reparse point")
+	}
+	if info.reparseTag != ioReparseTagMountPoint {
+		return fmt.Errorf("not a junction")
 	}
 	// RemoveDirectory / os.Remove drops the reparse point only; the target tree is not walked.
 	return os.Remove(link)

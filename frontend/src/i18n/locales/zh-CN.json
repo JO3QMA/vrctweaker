@@ -860,6 +860,8 @@
     "unityTempKindNormal": "普通文件夹",
     "unityTempKindJunction": "已设置交接点",
     "unityTempKindBroken": "找不到链接目标",
+    "unityTempKindOther": "非交接点链接",
+    "unityTempOtherLink": "此位置不是交接点链接，因此无法在此更改。",
     "unityTempCreate": "移到同一驱动器",
     "unityTempRemove": "恢复为普通文件夹",
     "unityTempUnavailable": "将缓存设置到其他驱动器并保存后即可使用",

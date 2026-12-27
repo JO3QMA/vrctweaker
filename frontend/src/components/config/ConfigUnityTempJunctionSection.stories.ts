@@ -80,6 +80,25 @@ export const BrokenJunction: Story = {
   },
 };
 
+export const OtherLink: Story = {
+  decorators: [
+    withUnityTempJunctionWails({
+      ...UNITY_TEMP_NORMAL_AVAILABLE,
+      kind: "other",
+      targetPath: "D:\\elsewhere",
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId("unity-temp-other-reason"),
+    ).toBeVisible();
+    await expect(canvas.queryByTestId("unity-temp-create-btn")).toBeNull();
+    await expect(canvas.queryByTestId("unity-temp-remove-btn")).toBeNull();
+    await expect(canvas.getByTestId("unity-temp-recheck-btn")).toBeEnabled();
+  },
+};
+
 export const VRChatRunning: Story = {
   decorators: [
     withUnityTempJunctionWails({

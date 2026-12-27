@@ -282,18 +282,132 @@ describe("ConfigUnityTempJunctionSection", () => {
     expect(statusSpy).toHaveBeenCalledTimes(2);
   });
 
+  it("shows retry UI when the first status load fails", async () => {
+    vi.spyOn(App, "getUnityTempJunctionStatus").mockRejectedValue(
+      new Error("unity temp junction failed"),
+    );
+    const wrapper = mountSection();
+    await flushPromises();
+    expect(wrapper.find("[data-testid='unity-temp-junction']").exists()).toBe(
+      true,
+    );
+    expect(wrapper.find("[data-testid='unity-temp-error']").text()).toContain(
+      "Unity一時フォルダの変更に失敗しました",
+    );
+    expect(
+      wrapper.find("[data-testid='unity-temp-recheck-btn']").exists(),
+    ).toBe(true);
+    expect(wrapper.find("[data-testid='unity-temp-create-btn']").exists()).toBe(
+      false,
+    );
+  });
+
+  it("shows a non-junction reparse without create or remove actions", async () => {
+    vi.spyOn(App, "getUnityTempJunctionStatus").mockResolvedValue({
+      ...normalStatus,
+      kind: "other",
+      targetPath: "D:\\elsewhere",
+    });
+    const wrapper = mountSection();
+    await flushPromises();
+    expect(
+      wrapper.find("[data-testid='unity-temp-status-tag']").text(),
+    ).toContain("ジャンクション以外のリンク");
+    expect(wrapper.find("[data-testid='unity-temp-create-btn']").exists()).toBe(
+      false,
+    );
+    expect(wrapper.find("[data-testid='unity-temp-remove-btn']").exists()).toBe(
+      false,
+    );
+    expect(
+      wrapper.find("[data-testid='unity-temp-recheck-btn']").exists(),
+    ).toBe(true);
+  });
+
+  it("refreshes status after create even if a focus fetch is in flight", async () => {
+    let resolveFocus: ((value: UnityTempJunctionStatusDTO) => void) | undefined;
+    const statusSpy = vi
+      .spyOn(App, "getUnityTempJunctionStatus")
+      .mockResolvedValueOnce(normalStatus)
+      .mockImplementationOnce(
+        () =>
+          new Promise<UnityTempJunctionStatusDTO>((resolve) => {
+            resolveFocus = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({
+        ...normalStatus,
+        kind: "junction",
+        targetPath: "D:\\VRChatTweaker\\UnityTemp",
+      });
+    vi.spyOn(App, "createUnityTempJunction").mockResolvedValue(undefined);
+    vi.spyOn(ElMessageBox, "confirm").mockResolvedValue(undefined as never);
+    vi.spyOn(showToast, "success").mockImplementation(() => ({
+      close: () => {},
+    }));
+    const wrapper = mountSection();
+    await flushPromises();
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(2);
+    await wrapper
+      .find("[data-testid='unity-temp-create-btn']")
+      .trigger("click");
+    await flushPromises();
+    resolveFocus?.(normalStatus);
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(3);
+    expect(
+      wrapper.find("[data-testid='unity-temp-status-tag']").text(),
+    ).toContain("ジャンクション設定済み");
+  });
+
+  it("queues a follow-up refresh after an in-flight fetch", async () => {
+    let resolveRefresh:
+      ((value: UnityTempJunctionStatusDTO) => void) | undefined;
+    const statusSpy = vi
+      .spyOn(App, "getUnityTempJunctionStatus")
+      .mockResolvedValueOnce(normalStatus)
+      .mockImplementationOnce(
+        () =>
+          new Promise<UnityTempJunctionStatusDTO>((resolve) => {
+            resolveRefresh = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({
+        ...normalStatus,
+        kind: "junction",
+        targetPath: "D:\\VRChatTweaker\\UnityTemp",
+      });
+    const wrapper = mountSection();
+    await flushPromises();
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(2);
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(2);
+    resolveRefresh?.(normalStatus);
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(3);
+    expect(
+      wrapper.find("[data-testid='unity-temp-status-tag']").text(),
+    ).toContain("ジャンクション設定済み");
+  });
+
   it("skips overlapping status refreshes", async () => {
     let resolveRefresh:
       ((value: UnityTempJunctionStatusDTO) => void) | undefined;
     const statusSpy = vi
       .spyOn(App, "getUnityTempJunctionStatus")
       .mockResolvedValueOnce(normalStatus)
-      .mockImplementation(
+      .mockImplementationOnce(
         () =>
           new Promise<UnityTempJunctionStatusDTO>((resolve) => {
             resolveRefresh = resolve;
           }),
-      );
+      )
+      .mockResolvedValue(normalStatus);
     const wrapper = mountSection();
     await flushPromises();
     expect(statusSpy).toHaveBeenCalledTimes(1);
@@ -308,6 +422,7 @@ describe("ConfigUnityTempJunctionSection", () => {
     expect(statusSpy).toHaveBeenCalledTimes(2);
     resolveRefresh?.(normalStatus);
     await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(3);
     wrapper.unmount();
   });
 });

@@ -1,6 +1,6 @@
 <template>
   <section
-    v-if="status?.supported"
+    v-if="showSection"
     class="unity-temp-junction"
     data-testid="unity-temp-junction"
   >
@@ -24,7 +24,7 @@
     </VtAlert>
 
     <VtAlert
-      v-if="status.vrchatRunning"
+      v-if="status?.vrchatRunning"
       variant="warning"
       :title="t('config.unityTempErrRunning')"
       class="unity-temp-junction-alert"
@@ -39,7 +39,7 @@
       data-testid="unity-temp-error"
     />
 
-    <div class="unity-temp-junction-status">
+    <div v-if="status?.supported" class="unity-temp-junction-status">
       <VtTag
         :variant="statusTagVariant"
         size="small"
@@ -63,9 +63,17 @@
       {{ t("config.unityTempUnavailable") }}
     </p>
 
+    <p
+      v-if="status?.kind === 'other'"
+      class="text-body-sm unity-temp-junction-reason"
+      data-testid="unity-temp-other-reason"
+    >
+      {{ t("config.unityTempOtherLink") }}
+    </p>
+
     <div class="unity-temp-junction-actions">
       <VtButton
-        v-if="status.kind === 'normal'"
+        v-if="status?.kind === 'normal'"
         variant="secondary"
         :disabled="createDisabled"
         :loading="actionLoading"
@@ -75,7 +83,7 @@
         {{ t("config.unityTempCreate") }}
       </VtButton>
       <VtButton
-        v-else
+        v-else-if="status?.kind === 'junction' || status?.kind === 'broken'"
         variant="secondary"
         :disabled="removeDisabled"
         :loading="actionLoading"
@@ -115,13 +123,20 @@ const status = ref<UnityTempJunctionStatusDTO | null>(null);
 const actionError = ref("");
 const actionLoading = ref(false);
 const refreshLoading = ref(false);
+const loadFailed = ref(false);
 let loadGeneration = 0;
 let actionGeneration = 0;
 let refreshInFlight = false;
+let refreshQueued = false;
+
+const showSection = computed(
+  () => !!status.value?.supported || (status.value == null && loadFailed.value),
+);
 
 const statusTagVariant = computed(() => {
   if (status.value?.kind === "junction") return "success";
-  if (status.value?.kind === "broken") return "warning";
+  if (status.value?.kind === "broken" || status.value?.kind === "other")
+    return "warning";
   return "neutral";
 });
 
@@ -129,6 +144,7 @@ const statusTagLabel = computed(() => {
   if (status.value?.kind === "junction")
     return t("config.unityTempKindJunction");
   if (status.value?.kind === "broken") return t("config.unityTempKindBroken");
+  if (status.value?.kind === "other") return t("config.unityTempKindOther");
   return t("config.unityTempKindNormal");
 });
 
@@ -136,7 +152,11 @@ const statusPath = computed(() => {
   if (!status.value) return "";
   if (status.value.kind === "normal") return status.value.tempPath;
   const path = status.value.targetPath || status.value.tempPath;
-  if (status.value.kind === "junction" || status.value.kind === "broken") {
+  if (
+    status.value.kind === "junction" ||
+    status.value.kind === "broken" ||
+    status.value.kind === "other"
+  ) {
     return t("config.unityTempLinkTarget", { path });
   }
   return path;
@@ -190,21 +210,34 @@ function classifyError(e: unknown): string {
 }
 
 async function refreshStatus() {
-  if (refreshInFlight) return;
+  if (refreshInFlight) {
+    refreshQueued = true;
+    return;
+  }
   refreshInFlight = true;
   refreshLoading.value = true;
   const gen = loadGeneration;
   try {
     const next = await App.getUnityTempJunctionStatus();
     if (gen !== loadGeneration) return;
+    const recovering = loadFailed.value;
     status.value = next;
+    loadFailed.value = false;
+    if (recovering) {
+      actionError.value = "";
+    }
   } catch (e) {
     if (gen !== loadGeneration) return;
+    loadFailed.value = status.value == null;
     actionError.value = classifyError(e);
   } finally {
     if (gen === loadGeneration) {
       refreshInFlight = false;
       refreshLoading.value = false;
+      if (refreshQueued) {
+        refreshQueued = false;
+        void refreshStatus();
+      }
     }
   }
 }
@@ -311,6 +344,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   loadGeneration += 1;
   actionGeneration += 1;
+  refreshQueued = false;
   window.removeEventListener("focus", onWindowFocus);
 });
 

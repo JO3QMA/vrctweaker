@@ -860,6 +860,8 @@
     "unityTempKindNormal": "Normal folder",
     "unityTempKindJunction": "Junction set",
     "unityTempKindBroken": "Link target missing",
+    "unityTempKindOther": "Not a junction",
+    "unityTempOtherLink": "This path is a link other than a junction, so it cannot be changed here.",
     "unityTempCreate": "Move to the same drive",
     "unityTempRemove": "Restore normal folder",
     "unityTempUnavailable": "Available after you set the cache to another drive and save",

@@ -15,6 +15,7 @@ const (
 	UnityTempKindNormal      = "normal"
 	UnityTempKindJunction    = "junction"
 	UnityTempKindBroken      = "broken"
+	UnityTempKindOther       = "other"
 	UnityTempKindUnsupported = "unsupported"
 
 	UnityTempUnavailableCacheUnset  = "cache_unset"
@@ -164,6 +165,9 @@ func (uc *UnityTempJunctionUseCase) Status() (UnityTempJunctionStatus, error) {
 			}
 		}
 	}
+	if kind == UnityTempKindOther {
+		out.Available = false
+	}
 
 	if uc.running != nil {
 		running, runErr := uc.running.VRChatRunning()
@@ -201,6 +205,9 @@ func (uc *UnityTempJunctionUseCase) Create() error {
 	if info.exists && !info.isDir && !info.isReparse {
 		return ErrUnityTempUnsafePath
 	}
+	if kind == UnityTempKindOther {
+		return ErrUnityTempNotJunction
+	}
 
 	if err := uc.ensureVRChatNotRunning(); err != nil {
 		return err
@@ -219,6 +226,10 @@ func (uc *UnityTempJunctionUseCase) Create() error {
 		}
 		if err := uc.ops.createJunction(tempPath, dest); err != nil {
 			log.Printf("unity temp: recreate junction: %v", err)
+			if strings.TrimSpace(target) == "" {
+				log.Printf("unity temp: previous junction target is empty")
+				return ErrUnityTempRestoreFailed
+			}
 			if restoreErr := uc.ops.createJunction(tempPath, target); restoreErr != nil {
 				log.Printf("unity temp: restore previous junction: %v", restoreErr)
 				return ErrUnityTempRestoreFailed
@@ -421,7 +432,10 @@ func classifyUnityTempInspect(info unityTempInspect) (kind, target string) {
 		return UnityTempKindNormal, ""
 	}
 	if info.isReparse {
-		if info.reparseTag == ioReparseTagMountPoint && info.targetExist {
+		if info.reparseTag != ioReparseTagMountPoint {
+			return UnityTempKindOther, info.target
+		}
+		if info.targetExist {
 			return UnityTempKindJunction, info.target
 		}
 		return UnityTempKindBroken, info.target

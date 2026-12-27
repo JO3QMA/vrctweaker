@@ -860,6 +860,8 @@
     "unityTempKindNormal": "一般資料夾",
     "unityTempKindJunction": "已設定交會點",
     "unityTempKindBroken": "找不到連結目標",
+    "unityTempKindOther": "非交會點連結",
+    "unityTempOtherLink": "此位置不是交會點連結，因此無法在此變更。",
     "unityTempCreate": "移到同一磁碟",
     "unityTempRemove": "還原為一般資料夾",
     "unityTempUnavailable": "將快取設定到其他磁碟並儲存後即可使用",

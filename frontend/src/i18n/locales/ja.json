@@ -860,6 +860,8 @@
     "unityTempKindNormal": "通常フォルダ",
     "unityTempKindJunction": "ジャンクション設定済み",
     "unityTempKindBroken": "リンク先が見つかりません",
+    "unityTempKindOther": "ジャンクション以外のリンク",
+    "unityTempOtherLink": "この場所はジャンクション以外のリンクのため変更できません。",
     "unityTempCreate": "同じドライブへ移す",
     "unityTempRemove": "通常フォルダに戻す",
     "unityTempUnavailable": "キャッシュ先を別ドライブに設定して保存すると利用できます",
