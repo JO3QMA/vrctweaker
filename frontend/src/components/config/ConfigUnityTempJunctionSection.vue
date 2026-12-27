@@ -5,7 +5,7 @@
     data-testid="unity-temp-junction"
   >
     <el-divider />
-    <h3 class="text-body unity-temp-junction-title">
+    <h3 class="text-body-sm unity-temp-junction-title">
       {{ t("config.unityTempHeader") }}
     </h3>
     <p class="text-body-sm config-help">
@@ -84,12 +84,20 @@
       >
         {{ t("config.unityTempRemove") }}
       </VtButton>
+      <VtButton
+        variant="secondary"
+        :loading="refreshLoading"
+        data-testid="unity-temp-recheck-btn"
+        @click="refreshStatus"
+      >
+        {{ t("config.unityTempRecheck") }}
+      </VtButton>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, h, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, h, onBeforeUnmount, onMounted, onUnmounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { ElMessageBox } from "element-plus";
 import VtAlert from "../VtAlert.vue";
@@ -106,8 +114,10 @@ const { t } = useI18n();
 const status = ref<UnityTempJunctionStatusDTO | null>(null);
 const actionError = ref("");
 const actionLoading = ref(false);
+const refreshLoading = ref(false);
 let loadGeneration = 0;
 let actionGeneration = 0;
+let refreshInFlight = false;
 
 const statusTagVariant = computed(() => {
   if (status.value?.kind === "junction") return "success";
@@ -125,7 +135,11 @@ const statusTagLabel = computed(() => {
 const statusPath = computed(() => {
   if (!status.value) return "";
   if (status.value.kind === "normal") return status.value.tempPath;
-  return status.value.targetPath || status.value.tempPath;
+  const path = status.value.targetPath || status.value.tempPath;
+  if (status.value.kind === "junction" || status.value.kind === "broken") {
+    return t("config.unityTempLinkTarget", { path });
+  }
+  return path;
 });
 
 const showUnavailableReason = computed(
@@ -176,6 +190,9 @@ function classifyError(e: unknown): string {
 }
 
 async function refreshStatus() {
+  if (refreshInFlight) return;
+  refreshInFlight = true;
+  refreshLoading.value = true;
   const gen = loadGeneration;
   try {
     const next = await App.getUnityTempJunctionStatus();
@@ -184,7 +201,16 @@ async function refreshStatus() {
   } catch (e) {
     if (gen !== loadGeneration) return;
     actionError.value = classifyError(e);
+  } finally {
+    if (gen === loadGeneration) {
+      refreshInFlight = false;
+      refreshLoading.value = false;
+    }
   }
+}
+
+function onWindowFocus() {
+  void refreshStatus();
 }
 
 function confirmMessage(text: string) {
@@ -192,7 +218,7 @@ function confirmMessage(text: string) {
     "p",
     {
       class: "unity-temp-junction-confirm",
-      style: { whiteSpace: "pre-line", margin: "0" },
+      style: { whiteSpace: "pre-line", wordBreak: "break-all", margin: "0" },
     },
     text,
   );
@@ -278,12 +304,18 @@ async function doRemove() {
 }
 
 onMounted(() => {
+  window.addEventListener("focus", onWindowFocus);
   void refreshStatus();
 });
 
 onBeforeUnmount(() => {
   loadGeneration += 1;
   actionGeneration += 1;
+  window.removeEventListener("focus", onWindowFocus);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("focus", onWindowFocus);
 });
 
 defineExpose({ refreshStatus });
@@ -296,6 +328,7 @@ defineExpose({ refreshStatus });
 
 .unity-temp-junction-title {
   margin: 0 0 var(--space-inline-tight);
+  font-weight: var(--font-weight-600);
 }
 
 .unity-temp-junction-alert {

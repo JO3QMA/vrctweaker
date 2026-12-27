@@ -39,8 +39,9 @@ export const SameDriveUnavailable: Story = {
     const canvas = within(canvasElement);
     await expect(
       await canvas.findByTestId("unity-temp-unavailable-reason"),
-    ).toBeVisible();
+    ).toHaveTextContent("保存すると利用できます");
     await expect(canvas.getByTestId("unity-temp-create-btn")).toBeDisabled();
+    await expect(canvas.getByTestId("unity-temp-recheck-btn")).toBeEnabled();
   },
 };
 
@@ -57,6 +58,9 @@ export const JunctionSet: Story = {
     await expect(
       await canvas.findByTestId("unity-temp-remove-btn"),
     ).toBeVisible();
+    await expect(
+      canvas.getByTestId("unity-temp-status-path"),
+    ).toHaveTextContent("リンク先: D:\\VRChatTweaker\\UnityTemp");
   },
 };
 
@@ -68,6 +72,12 @@ export const BrokenJunction: Story = {
       targetPath: "D:\\missing",
     }),
   ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId("unity-temp-status-path"),
+    ).toHaveTextContent("リンク先: D:\\missing");
+  },
 };
 
 export const VRChatRunning: Story = {
@@ -83,5 +93,6 @@ export const VRChatRunning: Story = {
       await canvas.findByTestId("unity-temp-vrchat-running"),
     ).toBeVisible();
     await expect(canvas.getByTestId("unity-temp-create-btn")).toBeDisabled();
+    await expect(canvas.getByTestId("unity-temp-recheck-btn")).toBeEnabled();
   },
 };

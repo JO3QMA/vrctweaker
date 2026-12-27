@@ -27,6 +27,7 @@ export const UnityTempNormal: Story = {
     await expect(
       await canvas.findByTestId("unity-temp-junction"),
     ).toBeVisible();
+    await expect(canvas.getByTestId("unity-temp-recheck-btn")).toBeVisible();
   },
 };
 
@@ -38,4 +39,10 @@ export const UnityTempBroken: Story = {
       targetPath: "D:\\missing",
     }),
   ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByTestId("unity-temp-status-path"),
+    ).toHaveTextContent("リンク先: D:\\missing");
+  },
 };

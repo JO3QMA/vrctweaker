@@ -21,6 +21,10 @@ test.describe("Config", () => {
     await expect(page.getByTestId("disk-usage-panel-picture")).toBeVisible();
     await expect(page.getByTestId("unity-temp-junction")).toBeVisible();
     await expect(page.getByTestId("unity-temp-create-btn")).toBeDisabled();
+    await expect(page.getByTestId("unity-temp-recheck-btn")).toBeEnabled();
+    await expect(
+      page.getByTestId("unity-temp-unavailable-reason"),
+    ).toContainText("保存すると利用できます");
   });
 
   test("particle limiter section on config view", async ({ page }) => {

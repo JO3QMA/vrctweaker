@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mount, flushPromises } from "@vue/test-utils";
+import { mount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { ElMessageBox } from "element-plus";
 import ConfigUnityTempJunctionSection from "../ConfigUnityTempJunctionSection.vue";
 import { App } from "../../../wails/app";
@@ -17,7 +17,18 @@ const normalStatus: UnityTempJunctionStatusDTO = {
   vrchatRunning: false,
 };
 
+const mounted: VueWrapper[] = [];
+
+function mountSection() {
+  const wrapper = mount(ConfigUnityTempJunctionSection);
+  mounted.push(wrapper);
+  return wrapper;
+}
+
 afterEach(() => {
+  while (mounted.length > 0) {
+    mounted.pop()?.unmount();
+  }
   vi.restoreAllMocks();
 });
 
@@ -28,7 +39,7 @@ describe("ConfigUnityTempJunctionSection", () => {
       supported: false,
       kind: "unsupported",
     });
-    const wrapper = mount(ConfigUnityTempJunctionSection);
+    const wrapper = mountSection();
     await flushPromises();
     expect(wrapper.find("[data-testid='unity-temp-junction']").exists()).toBe(
       false,
@@ -37,7 +48,7 @@ describe("ConfigUnityTempJunctionSection", () => {
 
   it("shows normal folder status and create button", async () => {
     vi.spyOn(App, "getUnityTempJunctionStatus").mockResolvedValue(normalStatus);
-    const wrapper = mount(ConfigUnityTempJunctionSection);
+    const wrapper = mountSection();
     await flushPromises();
     expect(
       wrapper.find("[data-testid='unity-temp-status-tag']").text(),
@@ -62,13 +73,13 @@ describe("ConfigUnityTempJunctionSection", () => {
       unavailableReason: "same_drive",
       candidatePath: "",
     });
-    const wrapper = mount(ConfigUnityTempJunctionSection);
+    const wrapper = mountSection();
     await flushPromises();
     const btn = wrapper.find("[data-testid='unity-temp-create-btn']");
     expect(btn.attributes("disabled")).toBeDefined();
     expect(
       wrapper.find("[data-testid='unity-temp-unavailable-reason']").text(),
-    ).toContain("別ドライブ");
+    ).toContain("別ドライブに設定して保存すると利用できます");
   });
 
   it("blocks actions while VRChat is running", async () => {
@@ -76,7 +87,7 @@ describe("ConfigUnityTempJunctionSection", () => {
       ...normalStatus,
       vrchatRunning: true,
     });
-    const wrapper = mount(ConfigUnityTempJunctionSection);
+    const wrapper = mountSection();
     await flushPromises();
     expect(
       wrapper.find("[data-testid='unity-temp-vrchat-running']").text(),
@@ -94,14 +105,14 @@ describe("ConfigUnityTempJunctionSection", () => {
       kind: "junction",
       targetPath: "D:\\VRChatTweaker\\UnityTemp",
     });
-    const wrapper = mount(ConfigUnityTempJunctionSection);
+    const wrapper = mountSection();
     await flushPromises();
     expect(
       wrapper.find("[data-testid='unity-temp-status-tag']").text(),
     ).toContain("ジャンクション設定済み");
     expect(
       wrapper.find("[data-testid='unity-temp-status-path']").text(),
-    ).toContain("D:\\VRChatTweaker\\UnityTemp");
+    ).toContain("リンク先: D:\\VRChatTweaker\\UnityTemp");
     expect(wrapper.find("[data-testid='unity-temp-remove-btn']").exists()).toBe(
       true,
     );
@@ -113,11 +124,14 @@ describe("ConfigUnityTempJunctionSection", () => {
       kind: "broken",
       targetPath: "D:\\missing",
     });
-    const wrapper = mount(ConfigUnityTempJunctionSection);
+    const wrapper = mountSection();
     await flushPromises();
     expect(
       wrapper.find("[data-testid='unity-temp-status-tag']").text(),
     ).toContain("リンク先が見つかりません");
+    expect(
+      wrapper.find("[data-testid='unity-temp-status-path']").text(),
+    ).toContain("リンク先: D:\\missing");
     expect(wrapper.find("[data-testid='unity-temp-remove-btn']").exists()).toBe(
       true,
     );
@@ -129,7 +143,7 @@ describe("ConfigUnityTempJunctionSection", () => {
       .spyOn(App, "createUnityTempJunction")
       .mockResolvedValue(undefined);
     vi.spyOn(ElMessageBox, "confirm").mockRejectedValue("cancel");
-    const wrapper = mount(ConfigUnityTempJunctionSection);
+    const wrapper = mountSection();
     await flushPromises();
     await wrapper
       .find("[data-testid='unity-temp-create-btn']")
@@ -143,7 +157,7 @@ describe("ConfigUnityTempJunctionSection", () => {
     const confirmSpy = vi
       .spyOn(ElMessageBox, "confirm")
       .mockRejectedValue("cancel");
-    const wrapper = mount(ConfigUnityTempJunctionSection);
+    const wrapper = mountSection();
     await flushPromises();
     await wrapper
       .find("[data-testid='unity-temp-create-btn']")
@@ -151,9 +165,10 @@ describe("ConfigUnityTempJunctionSection", () => {
     await flushPromises();
     const message = confirmSpy.mock.calls[0]?.[0] as {
       children?: unknown;
-      props?: { style?: { whiteSpace?: string } };
+      props?: { style?: { whiteSpace?: string; wordBreak?: string } };
     };
     expect(message?.props?.style?.whiteSpace).toBe("pre-line");
+    expect(message?.props?.style?.wordBreak).toBe("break-all");
     expect(String(message?.children ?? "")).toContain(
       "C:\\Users\\x\\AppData\\LocalLow\\Unity\\Temp",
     );
@@ -178,7 +193,7 @@ describe("ConfigUnityTempJunctionSection", () => {
     vi.spyOn(showToast, "success").mockImplementation(() => ({
       close: () => {},
     }));
-    const wrapper = mount(ConfigUnityTempJunctionSection);
+    const wrapper = mountSection();
     await flushPromises();
     await wrapper
       .find("[data-testid='unity-temp-create-btn']")
@@ -196,7 +211,7 @@ describe("ConfigUnityTempJunctionSection", () => {
       new Error("unity temp vrchat is running"),
     );
     vi.spyOn(ElMessageBox, "confirm").mockResolvedValue(undefined as never);
-    const wrapper = mount(ConfigUnityTempJunctionSection);
+    const wrapper = mountSection();
     await flushPromises();
     await wrapper
       .find("[data-testid='unity-temp-create-btn']")
@@ -206,5 +221,93 @@ describe("ConfigUnityTempJunctionSection", () => {
     expect(alert.exists()).toBe(true);
     expect(alert.text()).toContain("VRChatが起動中");
     expect(alert.text()).not.toContain("unity temp vrchat is running");
+  });
+
+  it("aligns the subsection title with other config subheads", async () => {
+    vi.spyOn(App, "getUnityTempJunctionStatus").mockResolvedValue(normalStatus);
+    const wrapper = mountSection();
+    await flushPromises();
+    const title = wrapper.find("h3.unity-temp-junction-title");
+    expect(title.exists()).toBe(true);
+    expect(title.classes()).toContain("text-body-sm");
+    expect(title.classes()).not.toContain("text-body");
+  });
+
+  it("rechecks status from the refresh button", async () => {
+    const statusSpy = vi
+      .spyOn(App, "getUnityTempJunctionStatus")
+      .mockResolvedValueOnce({
+        ...normalStatus,
+        vrchatRunning: true,
+      })
+      .mockResolvedValueOnce(normalStatus);
+    const wrapper = mountSection();
+    await flushPromises();
+    expect(
+      wrapper.find("[data-testid='unity-temp-recheck-btn']").text(),
+    ).toContain("状態を再確認");
+    expect(
+      wrapper
+        .find("[data-testid='unity-temp-create-btn']")
+        .attributes("disabled"),
+    ).toBeDefined();
+    await wrapper
+      .find("[data-testid='unity-temp-recheck-btn']")
+      .trigger("click");
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(2);
+    expect(
+      wrapper.find("[data-testid='unity-temp-vrchat-running']").exists(),
+    ).toBe(false);
+    expect(
+      wrapper
+        .find("[data-testid='unity-temp-create-btn']")
+        .attributes("disabled"),
+    ).toBeUndefined();
+  });
+
+  it("refreshes status on window focus and removes the listener on unmount", async () => {
+    const statusSpy = vi
+      .spyOn(App, "getUnityTempJunctionStatus")
+      .mockResolvedValue(normalStatus);
+    const wrapper = mountSection();
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(2);
+    wrapper.unmount();
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("skips overlapping status refreshes", async () => {
+    let resolveRefresh:
+      ((value: UnityTempJunctionStatusDTO) => void) | undefined;
+    const statusSpy = vi
+      .spyOn(App, "getUnityTempJunctionStatus")
+      .mockResolvedValueOnce(normalStatus)
+      .mockImplementation(
+        () =>
+          new Promise<UnityTempJunctionStatusDTO>((resolve) => {
+            resolveRefresh = resolve;
+          }),
+      );
+    const wrapper = mountSection();
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(2);
+    window.dispatchEvent(new Event("focus"));
+    await wrapper
+      .find("[data-testid='unity-temp-recheck-btn']")
+      .trigger("click");
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(2);
+    resolveRefresh?.(normalStatus);
+    await flushPromises();
+    wrapper.unmount();
   });
 });
