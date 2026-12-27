@@ -28,6 +28,11 @@ export const UnityTempNormal: Story = {
       await canvas.findByTestId("unity-temp-junction"),
     ).toBeVisible();
     await expect(canvas.getByTestId("unity-temp-recheck-btn")).toBeVisible();
+    const clearBtn = canvas.getByTestId("asset-cache-clear-btn");
+    const unity = canvas.getByTestId("unity-temp-junction");
+    expect(clearBtn.compareDocumentPosition(unity)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   },
 };
 

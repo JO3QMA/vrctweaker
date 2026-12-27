@@ -376,7 +376,6 @@
             />
           </el-form-item>
         </el-form>
-        <ConfigUnityTempJunctionSection ref="unityTempSectionRef" />
         <VtAlert
           v-if="assetCacheClearError"
           variant="danger"
@@ -397,6 +396,7 @@
               : t("config.assetCacheClear")
           }}
         </VtButton>
+        <ConfigUnityTempJunctionSection ref="unityTempSectionRef" />
       </el-card>
 
       <!-- Rich Presence -->

@@ -25,6 +25,15 @@ test.describe("Config", () => {
     await expect(
       page.getByTestId("unity-temp-unavailable-reason"),
     ).toContainText("保存すると利用できます");
+    const clearBox = await page
+      .getByTestId("asset-cache-clear-btn")
+      .boundingBox();
+    const unityBox = await page
+      .getByTestId("unity-temp-junction")
+      .boundingBox();
+    expect(clearBox).toBeTruthy();
+    expect(unityBox).toBeTruthy();
+    expect(clearBox!.y).toBeLessThan(unityBox!.y);
   });
 
   test("particle limiter section on config view", async ({ page }) => {

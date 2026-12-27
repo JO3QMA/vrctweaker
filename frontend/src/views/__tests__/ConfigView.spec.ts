@@ -763,6 +763,11 @@ describe("ConfigView asset cache clear", () => {
     expect(
       wrapper.find("[data-testid='unity-temp-recheck-btn']").exists(),
     ).toBe(true);
+    const html = wrapper.html();
+    expect(html.indexOf("asset-cache-clear-btn")).toBeGreaterThan(-1);
+    expect(html.indexOf("unity-temp-junction")).toBeGreaterThan(
+      html.indexOf("asset-cache-clear-btn"),
+    );
   });
 
   it("shows asset cache clear blocked when vrchat running", async () => {
