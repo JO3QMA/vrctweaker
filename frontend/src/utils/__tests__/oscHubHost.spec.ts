@@ -1,8 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import {
-  makeOscHubHostRule,
-  oscHubListenHostShowsLanWarning,
-} from "../oscHubHost";
+import { makeOscHubHostRule, makeOscHubListenHostRule } from "../oscHubHost";
 
 const mockOscHubHostIsValid = vi.fn();
 const mockOscHubHostIsLoopback = vi.fn();
@@ -20,18 +17,6 @@ describe("oscHubHost (Wails-backed)", () => {
     vi.clearAllMocks();
   });
 
-  it("oscHubListenHostShowsLanWarning delegates to backend", async () => {
-    mockOscHubHostIsValid.mockResolvedValue(true);
-    mockOscHubHostIsLoopback.mockResolvedValue(false);
-    expect(await oscHubListenHostShowsLanWarning("0.0.0.0")).toBe(true);
-
-    mockOscHubHostIsLoopback.mockResolvedValue(true);
-    expect(await oscHubListenHostShowsLanWarning("127.0.0.1")).toBe(false);
-
-    mockOscHubHostIsValid.mockResolvedValue(false);
-    expect(await oscHubListenHostShowsLanWarning("bad")).toBe(false);
-  });
-
   it("makeOscHubHostRule rejects invalid hosts via backend", async () => {
     const t = (key: string) => key;
     const rule = makeOscHubHostRule(t);
@@ -42,7 +27,28 @@ describe("oscHubHost (Wails-backed)", () => {
 
     mockOscHubHostIsValid.mockResolvedValue(true);
     await expect(
+      rule.asyncValidator?.(rule, "192.168.1.20", () => undefined, {}, {}),
+    ).resolves.toBeUndefined();
+  });
+
+  it("makeOscHubListenHostRule requires a loopback listen host", async () => {
+    const t = (key: string) => key;
+    const rule = makeOscHubListenHostRule(t);
+
+    mockOscHubHostIsLoopback.mockResolvedValue(true);
+    await expect(
       rule.asyncValidator?.(rule, "127.0.0.1", () => undefined, {}, {}),
     ).resolves.toBeUndefined();
+
+    mockOscHubHostIsLoopback.mockResolvedValue(false);
+    mockOscHubHostIsValid.mockResolvedValue(true);
+    await expect(
+      rule.asyncValidator?.(rule, "0.0.0.0", () => undefined, {}, {}),
+    ).rejects.toThrow("oscHub.errors.listenHostNotLoopback");
+
+    mockOscHubHostIsValid.mockResolvedValue(false);
+    await expect(
+      rule.asyncValidator?.(rule, "example.com", () => undefined, {}, {}),
+    ).rejects.toThrow("oscHub.errors.invalidHost");
   });
 });

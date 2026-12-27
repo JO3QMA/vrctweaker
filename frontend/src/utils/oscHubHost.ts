@@ -14,12 +14,18 @@ export function makeOscHubHostRule(t: ComposerTranslation): FormItemRule {
   };
 }
 
-/** True when a valid listen host is not loopback (LAN exposure warning). */
-export async function oscHubListenHostShowsLanWarning(
-  host: string,
-): Promise<boolean> {
-  if (!(await App.oscHubHostIsValid(host))) {
-    return false;
-  }
-  return !(await App.oscHubHostIsLoopback(host));
+export function makeOscHubListenHostRule(t: ComposerTranslation): FormItemRule {
+  return {
+    asyncValidator: async (_rule, value) => {
+      const host = String(value ?? "");
+      if (await App.oscHubHostIsLoopback(host)) {
+        return;
+      }
+      if (await App.oscHubHostIsValid(host)) {
+        throw new Error(t("oscHub.errors.listenHostNotLoopback"));
+      }
+      throw new Error(t("oscHub.errors.invalidHost"));
+    },
+    trigger: "blur",
+  };
 }

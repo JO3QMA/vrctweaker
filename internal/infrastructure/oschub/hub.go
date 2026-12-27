@@ -91,6 +91,9 @@ func (h *Hub) Start(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("osc hub: resolve listen address: %w", err)
 	}
+	if addr.IP == nil || !addr.IP.IsLoopback() {
+		return errors.New("osc hub: listen host must be a loopback address")
+	}
 	conn, err := net.ListenUDP("udp", addr)
 	if err != nil {
 		return err

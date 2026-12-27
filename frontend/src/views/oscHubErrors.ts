@@ -3,6 +3,7 @@
 export type OscHubUserErrorKey =
   | "portInUse"
   | "invalidHost"
+  | "listenHostNotLoopback"
   | "invalidPort"
   | "loopTarget"
   | "alreadyRunning"
@@ -17,6 +18,8 @@ export function classifyOscHubError(raw: unknown): OscHubUserErrorKey {
         ? raw.message
         : String(raw ?? "");
   if (msg.includes("oscHubPortInUse")) return "portInUse";
+  if (msg.includes("oscHubListenHostNotLoopback"))
+    return "listenHostNotLoopback";
   if (msg.includes("oscHubInvalidHost")) return "invalidHost";
   if (msg.includes("oscHubInvalidPort")) return "invalidPort";
   if (msg.includes("oscHubLoopTarget")) return "loopTarget";

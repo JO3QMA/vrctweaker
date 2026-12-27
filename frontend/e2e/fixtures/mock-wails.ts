@@ -938,6 +938,23 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         },
         DefaultVRChatPictureFolder: () =>
           Promise.resolve('C:\\\\Temp\\\\VRChatTweakerE2E\\\\Pictures\\\\VRChat'),
+        OscHubHostIsValid: (host) => {
+          const h = String(host ?? '').trim();
+          if (!h || h === 'example.com') return Promise.resolve(false);
+          return Promise.resolve(
+            h === 'localhost' || h.includes('.') || h.includes(':'),
+          );
+        },
+        OscHubHostIsLoopback: (host) => {
+          const h = String(host ?? '').trim().toLowerCase();
+          return Promise.resolve(
+            h === 'localhost' ||
+              h.startsWith('127.') ||
+              h === '::1' ||
+              h === '0:0:0:0:0:0:0:1' ||
+              h === '::ffff:127.0.0.1',
+          );
+        },
         GetOscHubSettings: () => {
           if (oscHubOptions.settingsLoadError) {
             return Promise.reject(new Error('oscHubLoadFailed'));
