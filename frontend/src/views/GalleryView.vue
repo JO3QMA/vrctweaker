@@ -127,7 +127,11 @@
             {{ t("gallery.clearFilters") }}
           </VtButton>
         </div>
-        <div v-else class="gallery-grid-pane">
+        <div
+          v-else
+          class="gallery-grid-pane"
+          :class="{ 'is-selecting': selectedIds.length > 0 }"
+        >
           <div
             v-if="selectedIds.length > 0"
             class="gallery-select-toolbar"
@@ -141,6 +145,7 @@
               class="gallery-nearby-window"
               data-testid="gallery-nearby-window"
               size="default"
+              :aria-label="t('gallery.nearbyWindow')"
             >
               <el-option :label="t('gallery.nearby1')" :value="1" />
               <el-option :label="t('gallery.nearby5')" :value="5" />
@@ -160,6 +165,13 @@
               @click="openAnimationDialog"
             >
               {{ t("gallery.createAnimation") }}
+            </VtButton>
+            <VtButton
+              variant="tertiary"
+              data-testid="gallery-clear-selection"
+              @click="clearSelection"
+            >
+              {{ t("gallery.clearSelection") }}
             </VtButton>
           </div>
           <div
@@ -409,6 +421,7 @@ import {
   type ScreenshotDTO,
   type ScanProgressPayload,
   type GalleryScanDonePayload,
+  type GalleryAnimationResultDTO,
 } from "../wails/app";
 import { getRuntime } from "../wails/runtime";
 import {
@@ -1223,6 +1236,10 @@ function toggleSelected(id: string): void {
   selectedIds.value = [...selectedIds.value, id];
 }
 
+function clearSelection(): void {
+  selectedIds.value = [];
+}
+
 function onSelectNearby(): void {
   selectedIds.value = selectNearbyScreenshotIds(
     list.value,
@@ -1240,9 +1257,15 @@ function openAnimationDialog(): void {
   animationDialogOpen.value = true;
 }
 
-async function onAnimationSaved(): Promise<void> {
+async function onAnimationSaved(
+  result: GalleryAnimationResultDTO,
+): Promise<void> {
   selectedIds.value = [];
   await load(true);
+  const id = result.screenshot?.id;
+  if (!id) return;
+  const item = list.value.find((shot) => shot.id === id);
+  if (item) select(item);
 }
 
 function detailPreviewSrc(item: ScreenshotDTO): string {
@@ -1624,6 +1647,12 @@ onMounted(() => {
   box-shadow: 0 0 0 1px var(--color-brand);
 }
 
+.grid-item.checked {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 1px var(--color-brand);
+  background: color-mix(in srgb, var(--color-brand) 18%, transparent);
+}
+
 .thumbnail-wrap {
   position: relative;
   width: 100%;
@@ -1650,6 +1679,8 @@ onMounted(() => {
   font-weight: var(--font-weight-600);
   line-height: var(--line-height-tight);
   letter-spacing: 0.02em;
+  pointer-events: none;
+  user-select: none;
 }
 
 .gallery-select-check {
@@ -1659,10 +1690,18 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
   background: rgba(0, 0, 0, 0.55);
   border-radius: var(--radius);
+  opacity: 0;
+}
+
+.grid-item:hover .gallery-select-check,
+.grid-item:focus-within .gallery-select-check,
+.grid-item.checked .gallery-select-check,
+.gallery-grid-pane.is-selecting .gallery-select-check {
+  opacity: 1;
 }
 
 .gallery-select-check input {

@@ -7,6 +7,7 @@ export type GalleryNearbyWindowMinutes =
 export type GalleryNearbyItem = {
   id: string;
   takenAt?: string;
+  filePath?: string;
 };
 
 function takenAtMs(item: GalleryNearbyItem): number | null {
@@ -42,6 +43,8 @@ export function selectNearbyScreenshotIds(
     .filter((row): row is { item: GalleryNearbyItem; ms: number } => {
       if (row.ms == null) return false;
       if (next.has(row.item.id)) return false;
+      if (row.item.filePath && isGalleryGifPath(row.item.filePath))
+        return false;
       return anchors.some((anchor) => Math.abs(row.ms! - anchor) <= windowMs);
     })
     .sort((a, b) => a.ms - b.ms || a.item.id.localeCompare(b.item.id));

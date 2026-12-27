@@ -74,6 +74,13 @@ const frames: ScreenshotDTO[] = [
   },
 ];
 
+function loopSwitchOff(): void {
+  const loopSwitch = document.querySelector(
+    '[data-testid="gallery-animation-loop"]',
+  ) as HTMLElement | null;
+  loopSwitch?.click();
+}
+
 describe("GalleryAnimationDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -115,7 +122,101 @@ describe("GalleryAnimationDialog", () => {
       document.querySelector('[data-testid="gallery-animation-estimate"]')
         ?.textContent,
     ).toContain("X投稿目安:15MB以下");
+    expect(
+      document.querySelector('[data-testid="gallery-animation-estimate"]')
+        ?.textContent,
+    ).toContain("977KB");
     wrapper.unmount();
+  });
+
+  it("formats sizes under 1KB as bytes", async () => {
+    mockEstimate.mockResolvedValue({
+      width: 720,
+      height: 405,
+      byteSize: 512,
+      frameCount: 3,
+      exceedsXLimit: false,
+    });
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="gallery-animation-estimate"]')
+        ?.textContent,
+    ).toContain("512B");
+    wrapper.unmount();
+  });
+
+  it("restarts from the first frame after a non-looping playback ends", async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const loopSwitch = document.querySelector(
+      '[data-testid="gallery-animation-loop"]',
+    ) as HTMLElement | null;
+    loopSwitch?.click();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(200 * 4);
+    expect(
+      document.querySelector('[data-testid="gallery-animation-frame-label"]')
+        ?.textContent,
+    ).toContain("3 / 3");
+    const play = document.querySelector(
+      '[data-testid="gallery-animation-play"]',
+    ) as HTMLButtonElement | null;
+    play?.click();
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="gallery-animation-frame-label"]')
+        ?.textContent,
+    ).toContain("1 / 3");
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it("jumps preview when a strip frame is clicked", async () => {
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const third = document.querySelector(
+      '[data-testid="gallery-animation-frame-c"]',
+    ) as HTMLElement | null;
+    third?.click();
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="gallery-animation-frame-label"]')
+        ?.textContent,
+    ).toContain("3 / 3");
+    wrapper.unmount();
+  });
+
+  it("debounces estimate requests after option changes", async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const callsAfterOpen = mockEstimate.mock.calls.length;
+    loopSwitchOff();
+    await flushPromises();
+    expect(mockEstimate.mock.calls.length).toBe(callsAfterOpen);
+    await vi.advanceTimersByTimeAsync(300);
+    await flushPromises();
+    expect(mockEstimate.mock.calls.length).toBeGreaterThan(callsAfterOpen);
+    wrapper.unmount();
+    vi.useRealTimers();
   });
 
   it("does not drop below two frames", async () => {

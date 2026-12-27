@@ -57,6 +57,7 @@
           :class="{ active: index === previewIndex }"
           draggable="true"
           :data-testid="`gallery-animation-frame-${frame.id}`"
+          @click="previewIndex = index"
           @dragstart="onDragStart(index)"
           @dragover.prevent
           @drop.prevent="onDrop(index)"
@@ -73,7 +74,7 @@
               :disabled="index === 0"
               :aria-label="t('gallery.animationMoveLeft')"
               :data-testid="`gallery-animation-move-left-${frame.id}`"
-              @click="moveFrame(index, -1)"
+              @click.stop="moveFrame(index, -1)"
             >
               ←
             </VtButton>
@@ -83,7 +84,7 @@
               :disabled="index === frames.length - 1"
               :aria-label="t('gallery.animationMoveRight')"
               :data-testid="`gallery-animation-move-right-${frame.id}`"
-              @click="moveFrame(index, 1)"
+              @click.stop="moveFrame(index, 1)"
             >
               →
             </VtButton>
@@ -93,7 +94,7 @@
               :disabled="frames.length <= 2"
               :aria-label="t('gallery.animationRemoveFrame')"
               :data-testid="`gallery-animation-remove-${frame.id}`"
-              @click="removeFrame(index)"
+              @click.stop="removeFrame(index)"
             >
               ×
             </VtButton>
@@ -230,10 +231,12 @@ const intervalOptions = [
 ] as const;
 
 let playTimer: ReturnType<typeof setInterval> | null = null;
+let estimateTimer: ReturnType<typeof setTimeout> | null = null;
 let estimateGeneration = 0;
 let thumbGeneration = 0;
 let dragFrom = -1;
 let unmounted = false;
+const ESTIMATE_DEBOUNCE_MS = 300;
 
 const previewSrc = computed(() => {
   const frame = frames.value[previewIndex.value];
@@ -245,9 +248,10 @@ function thumbSrc(id: string): string {
 }
 
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024) return `${bytes}B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)}KB`;
   const mb = bytes / (1024 * 1024);
-  return `${mb >= 10 ? Math.round(mb) : mb.toFixed(1)} MB`;
+  return `${mb >= 10 ? Math.round(mb) : mb.toFixed(1)}MB`;
 }
 
 function stopPlay(): void {
@@ -279,8 +283,12 @@ function startPlay(): void {
 
 function togglePlay(): void {
   playing.value = !playing.value;
-  if (playing.value) startPlay();
-  else stopPlay();
+  if (playing.value) {
+    if (!loop.value && previewIndex.value >= frames.value.length - 1) {
+      previewIndex.value = 0;
+    }
+    startPlay();
+  } else stopPlay();
 }
 
 function moveFrame(index: number, delta: number): void {
@@ -333,6 +341,21 @@ async function loadThumbs(): Promise<void> {
   }
   if (unmounted || gen !== thumbGeneration) return;
   thumbs.value = next;
+}
+
+function clearEstimateTimer(): void {
+  if (estimateTimer !== null) {
+    clearTimeout(estimateTimer);
+    estimateTimer = null;
+  }
+}
+
+function scheduleEstimate(): void {
+  clearEstimateTimer();
+  estimateTimer = setTimeout(() => {
+    estimateTimer = null;
+    void refreshEstimate();
+  }, ESTIMATE_DEBOUNCE_MS);
 }
 
 async function refreshEstimate(): Promise<void> {
@@ -405,6 +428,7 @@ watch(
     loop.value = true;
     maxLongEdge.value = 720;
     void loadThumbs();
+    clearEstimateTimer();
     void refreshEstimate();
     startPlay();
   },
@@ -413,13 +437,14 @@ watch(
 
 watch([frames, intervalMs, loop, maxLongEdge], () => {
   if (!props.modelValue) return;
-  void refreshEstimate();
+  scheduleEstimate();
   if (playing.value) startPlay();
 });
 
 onBeforeUnmount(() => {
   unmounted = true;
   stopPlay();
+  clearEstimateTimer();
 });
 </script>
 
@@ -468,6 +493,11 @@ onBeforeUnmount(() => {
   border-radius: var(--radius);
   padding: var(--space-inline-tight);
   background: var(--color-bg-elevated);
+  cursor: grab;
+}
+
+.gallery-animation-strip-item:active {
+  cursor: grabbing;
 }
 
 .gallery-animation-strip-item.active {

@@ -377,6 +377,8 @@
     "exportNoOverwrite": "원본 이미지는 덮어쓰지 않고 다른 이름으로 저장합니다",
     "exportEstimateFailed": "용량을 예상할 수 없습니다. 설정을 바꾼 뒤 다시 시도해 주세요.",
     "exportOver8KCap": "8K(7680×4320)보다 큰 이미지는 리사이즈·크롭할 수 없습니다(이 이미지는 {w}×{h}).",
+    "clearSelection": "선택 해제",
+    "nearbyWindow": "전후 시간 범위",
     "selectNearby": "가까운 사진도 선택",
     "nearby1": "전후 1분",
     "nearby5": "전후 5분",

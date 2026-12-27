@@ -47,7 +47,7 @@ test.describe("Gallery", () => {
     await page.goto("/#/gallery");
     const grid = page.getByTestId("gallery-grid-scroll");
     await expect(grid).toBeVisible({ timeout: 15_000 });
-    await expect(grid.locator(".grid-item")).toHaveCount(2);
+    await expect(grid.locator(".grid-item")).toHaveCount(3);
 
     const filter = page.getByTestId("gallery-world-filter");
     await filter.fill("E2E Gallery");
@@ -93,15 +93,22 @@ test.describe("Gallery", () => {
     const grid = page.getByTestId("gallery-grid-scroll");
     await expect(grid).toBeVisible({ timeout: 15_000 });
 
-    await page.getByTestId("gallery-select-ss_e2e_001").check();
+    await expect(page.getByTestId("gallery-gif-badge")).toBeVisible();
+    await page.getByTestId("gallery-select-ss_e2e_001").check({ force: true });
     await expect(page.getByTestId("gallery-select-toolbar")).toBeVisible();
     await expect(page.getByTestId("gallery-create-animation")).toBeDisabled();
+    await expect(grid.locator(".grid-item.checked")).toHaveCount(1);
 
     await page.getByTestId("gallery-select-nearby").click();
     await expect(page.getByTestId("gallery-select-count")).toContainText("1");
 
-    await page.getByTestId("gallery-select-ss_e2e_002").check();
+    await page.getByTestId("gallery-select-ss_e2e_002").check({ force: true });
     await expect(page.getByTestId("gallery-create-animation")).toBeEnabled();
+    await page.getByTestId("gallery-clear-selection").click();
+    await expect(page.getByTestId("gallery-select-toolbar")).toBeHidden();
+
+    await page.getByTestId("gallery-select-ss_e2e_001").check({ force: true });
+    await page.getByTestId("gallery-select-ss_e2e_002").check({ force: true });
     await page.getByTestId("gallery-create-animation").click();
     await expect(page.getByTestId("gallery-animation-dialog")).toBeVisible();
     await expect(page.getByTestId("gallery-animation-estimate")).toContainText(

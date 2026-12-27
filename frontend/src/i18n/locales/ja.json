@@ -376,6 +376,8 @@
     "exportNoOverwrite": "元の画像は上書きせず、別名で保存します",
     "exportEstimateFailed": "サイズの見積もりに失敗しました。設定を変えて再試行してください",
     "exportOver8KCap": "8K（7680×4320）より大きい画像はリサイズ・クロップできません（この画像は{w}×{h}）",
+    "clearSelection": "選択を解除",
+    "nearbyWindow": "前後の時間範囲",
     "selectNearby": "前後の写真も選ぶ",
     "nearby1": "前後1分",
     "nearby5": "前後5分",

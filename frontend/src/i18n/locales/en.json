@@ -376,6 +376,8 @@
     "exportNoOverwrite": "The original image is never overwritten; a new file is saved",
     "exportEstimateFailed": "Could not estimate export size. Change settings and try again.",
     "exportOver8KCap": "Images larger than 8K (7680×4320) cannot be resized or cropped (this image is {w}×{h}).",
+    "clearSelection": "Clear selection",
+    "nearbyWindow": "Nearby time window",
     "selectNearby": "Also select nearby photos",
     "nearby1": "Within 1 minute",
     "nearby5": "Within 5 minutes",

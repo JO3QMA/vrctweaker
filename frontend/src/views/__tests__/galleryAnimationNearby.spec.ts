@@ -40,6 +40,19 @@ describe("selectNearbyScreenshotIds", () => {
     expect(got).toHaveLength(30);
     expect(got[0]).toBe("s0");
   });
+
+  it("does not auto-select nearby gif files", () => {
+    const withGif = [
+      { id: "a", takenAt: "2024-01-15T12:00:00Z", filePath: "C:/VRChat/a.png" },
+      {
+        id: "gif",
+        takenAt: "2024-01-15T12:01:00Z",
+        filePath: "C:/VRChat/anim.gif",
+      },
+      { id: "b", takenAt: "2024-01-15T12:02:00Z", filePath: "C:/VRChat/b.png" },
+    ];
+    expect(selectNearbyScreenshotIds(withGif, ["a"], 5)).toEqual(["a", "b"]);
+  });
 });
 
 describe("sortFramesByTakenAt", () => {
