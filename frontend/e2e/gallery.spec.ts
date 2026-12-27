@@ -86,6 +86,29 @@ test.describe("Gallery", () => {
     });
   });
 
+  test("multi-select enables nearby and animation actions", async ({
+    page,
+  }) => {
+    await page.goto("/#/gallery");
+    const grid = page.getByTestId("gallery-grid-scroll");
+    await expect(grid).toBeVisible({ timeout: 15_000 });
+
+    await page.getByTestId("gallery-select-ss_e2e_001").check();
+    await expect(page.getByTestId("gallery-select-toolbar")).toBeVisible();
+    await expect(page.getByTestId("gallery-create-animation")).toBeDisabled();
+
+    await page.getByTestId("gallery-select-nearby").click();
+    await expect(page.getByTestId("gallery-select-count")).toContainText("1");
+
+    await page.getByTestId("gallery-select-ss_e2e_002").check();
+    await expect(page.getByTestId("gallery-create-animation")).toBeEnabled();
+    await page.getByTestId("gallery-create-animation").click();
+    await expect(page.getByTestId("gallery-animation-dialog")).toBeVisible();
+    await expect(page.getByTestId("gallery-animation-estimate")).toContainText(
+      "X投稿目安:15MB以下",
+    );
+  });
+
   test("selecting first screenshot shows detail preview", async ({ page }) => {
     await page.goto("/#/gallery");
     const grid = page.getByTestId("gallery-grid-scroll");

@@ -757,6 +757,14 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
           Promise.resolve(
             'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
           ),
+        ScreenshotPlaybackDataURL: () =>
+          Promise.resolve(
+            'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+          ),
+        ScreenshotExportPreviewDataURL: () =>
+          Promise.resolve(
+            'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+          ),
         OpenScreenshotExternally: () => Promise.resolve(),
         RevealScreenshotInFileManager: () => Promise.resolve(),
         GetScreenshotImageDimensions: () =>
@@ -777,6 +785,29 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
             jpegQuality: 85,
           }),
         RevealExportedFile: () => Promise.resolve(),
+        EstimateGalleryAnimation: (_ids, _opts) =>
+          Promise.resolve({
+            width: 720,
+            height: 405,
+            byteSize: 900_000,
+            frameCount: 2,
+            exceedsXLimit: false,
+          }),
+        CreateGalleryAnimation: (_ids, _opts) =>
+          Promise.resolve({
+            outputPath: "/tmp/vrctweaker-exports/animation.gif",
+            width: 720,
+            height: 405,
+            byteSize: 900_000,
+            frameCount: 2,
+            exceedsXLimit: false,
+            screenshot: {
+              id: "ss_e2e_gif",
+              filePath: "C:/VRChat/vrctweaker-exports/animation.gif",
+              worldId: "",
+              worldName: "",
+            },
+          }),
         ScanScreenshotDir: function() {
           return Promise.resolve(0).then(function(count) {
             setTimeout(function() {

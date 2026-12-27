@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -122,10 +121,7 @@ func (uc *MediaUseCase) ingestScreenshotFile(ctx context.Context, path string, i
 	if !info.Mode().IsRegular() {
 		return nil, false, nil
 	}
-	ext := strings.ToLower(filepath.Ext(path))
-	switch ext {
-	case ".png", ".jpg", ".jpeg":
-	default:
+	if !IsGalleryImagePath(path) {
 		return nil, false, nil
 	}
 
@@ -206,10 +202,7 @@ func (uc *MediaUseCase) IngestUnderPictureRootSince(ctx context.Context, basePat
 		if fi.IsDir() {
 			return nil
 		}
-		ext := strings.ToLower(filepath.Ext(path))
-		switch ext {
-		case ".png", ".jpg", ".jpeg":
-		default:
+		if !IsGalleryImagePath(path) {
 			return nil
 		}
 		if !fi.ModTime().After(since) {

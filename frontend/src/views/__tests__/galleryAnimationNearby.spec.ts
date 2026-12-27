@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import {
+  isGalleryGifPath,
+  selectNearbyScreenshotIds,
+  sortFramesByTakenAt,
+} from "../galleryAnimationNearby";
+
+const shots = [
+  { id: "a", takenAt: "2024-01-15T12:00:00Z" },
+  { id: "b", takenAt: "2024-01-15T12:03:00Z" },
+  { id: "c", takenAt: "2024-01-15T12:10:00Z" },
+  { id: "d", takenAt: "2024-01-15T12:20:00Z" },
+];
+
+describe("selectNearbyScreenshotIds", () => {
+  it("adds shots within the default 5 minute window", () => {
+    expect(selectNearbyScreenshotIds(shots, ["a"], 5)).toEqual(["a", "b"]);
+  });
+
+  it("uses a 1 minute window without adding farther shots", () => {
+    expect(selectNearbyScreenshotIds(shots, ["a"], 1)).toEqual(["a"]);
+  });
+
+  it("uses a 15 minute window", () => {
+    expect(selectNearbyScreenshotIds(shots, ["a"], 15)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
+  it("caps the selection at 30", () => {
+    const many = Array.from({ length: 40 }, (_, i) => ({
+      id: `s${i}`,
+      takenAt: new Date(
+        Date.parse("2024-01-15T12:00:00Z") + i * 20_000,
+      ).toISOString(),
+    }));
+    const got = selectNearbyScreenshotIds(many, ["s0"], 15, 30);
+    expect(got).toHaveLength(30);
+    expect(got[0]).toBe("s0");
+  });
+});
+
+describe("sortFramesByTakenAt", () => {
+  it("orders frames by taken-at ascending", () => {
+    expect(
+      sortFramesByTakenAt([
+        { id: "late", takenAt: "2024-01-15T12:10:00Z" },
+        { id: "early", takenAt: "2024-01-15T12:00:00Z" },
+      ]).map((s) => s.id),
+    ).toEqual(["early", "late"]);
+  });
+});
+
+describe("isGalleryGifPath", () => {
+  it("detects gif extension regardless of slash style", () => {
+    expect(isGalleryGifPath("C:\\VRChat\\anim.GIF")).toBe(true);
+    expect(isGalleryGifPath("/pics/shot.png")).toBe(false);
+  });
+});

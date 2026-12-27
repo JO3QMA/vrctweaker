@@ -25,7 +25,7 @@ func TestIsImageFile(t *testing.T) {
 		{"/a.PNG", true},
 		{"/a.jpg", true},
 		{"/a.jpeg", true},
-		{"/a.gif", false},
+		{"/a.gif", true},
 		{"/a.txt", false},
 	}
 	for _, tt := range tests {

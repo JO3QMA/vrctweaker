@@ -5,6 +5,23 @@ import { withWailsApp } from "../stories/wailsDecorator";
 const galleryWailsBase = {
   Screenshots: () => Promise.resolve([]),
   SearchScreenshots: () => Promise.resolve([]),
+  ScreenshotPlaybackDataURL: () => Promise.resolve(""),
+  EstimateGalleryAnimation: () =>
+    Promise.resolve({
+      width: 720,
+      height: 405,
+      byteSize: 800_000,
+      frameCount: 2,
+      exceedsXLimit: false,
+    }),
+  CreateGalleryAnimation: () =>
+    Promise.resolve({
+      width: 720,
+      height: 405,
+      byteSize: 800_000,
+      frameCount: 2,
+      exceedsXLimit: false,
+    }),
   IsGalleryScanning: () => Promise.resolve(false),
   GetVRChatConfig: () =>
     Promise.resolve({

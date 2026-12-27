@@ -136,8 +136,8 @@ func TestMediaUseCase_ScreenshotThumbnailDataURL_EmptyID(t *testing.T) {
 
 func TestMediaUseCase_ScreenshotThumbnailDataURL_UnsupportedExt(t *testing.T) {
 	dir := t.TempDir()
-	badPath := filepath.Join(dir, "x.gif")
-	if err := os.WriteFile(badPath, []byte("GIF87a"), 0644); err != nil {
+	badPath := filepath.Join(dir, "x.webp")
+	if err := os.WriteFile(badPath, []byte("RIFF"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	repo := newMockScreenshotRepo()
@@ -147,6 +147,27 @@ func TestMediaUseCase_ScreenshotThumbnailDataURL_UnsupportedExt(t *testing.T) {
 	_, err := uc.ScreenshotThumbnailDataURL(context.Background(), "g1")
 	if err == nil || !strings.Contains(err.Error(), "unsupported") {
 		t.Fatalf("want unsupported extension error, got %v", err)
+	}
+}
+
+func TestMediaUseCase_ScreenshotThumbnailDataURL_GIFStillFrame(t *testing.T) {
+	dir := t.TempDir()
+	gifPath := filepath.Join(dir, "anim.gif")
+	if err := writeTinyGIF(gifPath); err != nil {
+		t.Fatal(err)
+	}
+	repo := newMockScreenshotRepo()
+	s := &media.Screenshot{ID: "gif-thumb", FilePath: gifPath}
+	if err := repo.Save(context.Background(), s); err != nil {
+		t.Fatal(err)
+	}
+	uc := NewMediaUseCase(repo, nil, nil)
+	dataURL, err := uc.ScreenshotThumbnailDataURL(context.Background(), "gif-thumb")
+	if err != nil {
+		t.Fatalf("ScreenshotThumbnailDataURL: %v", err)
+	}
+	if !strings.HasPrefix(dataURL, "data:image/jpeg;base64,") {
+		t.Fatalf("gif thumbnail should be still jpeg, got %q", dataURL[:min(40, len(dataURL))])
 	}
 }
 

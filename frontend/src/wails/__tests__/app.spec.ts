@@ -85,6 +85,16 @@ describe("gallery export without bindings", () => {
       App.exportScreenshotForSharing("id", sampleOpts),
     ).rejects.toThrow("Wails App bindings are unavailable");
   });
+
+  it("estimateGalleryAnimation rejects when bindings are missing", async () => {
+    await expect(
+      App.estimateGalleryAnimation(["a", "b"], {
+        frameIntervalMs: 200,
+        loop: true,
+        maxLongEdge: 720,
+      }),
+    ).rejects.toThrow("Wails App bindings are unavailable");
+  });
 });
 
 describe("callApp", () => {

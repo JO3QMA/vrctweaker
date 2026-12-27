@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	_ "image/gif" // register GIF decoder (first frame for still thumbnails)
 	"image/jpeg"
 	_ "image/png" // register PNG decoder
 	"io"
@@ -50,9 +51,7 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 
 	path := filepath.Clean(s.FilePath)
 	ext := strings.ToLower(filepath.Ext(path))
-	switch ext {
-	case ".png", ".jpg", ".jpeg":
-	default:
+	if !IsGalleryImageExt(ext) {
 		return nil, fmt.Errorf("unsupported image extension: %s", ext)
 	}
 
@@ -92,7 +91,7 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 	if err != nil {
 		return nil, fmt.Errorf("decode image: %w", err)
 	}
-	if format != "png" && format != "jpeg" {
+	if format != "png" && format != "jpeg" && format != "gif" {
 		return nil, fmt.Errorf("unsupported decoded format: %s", format)
 	}
 

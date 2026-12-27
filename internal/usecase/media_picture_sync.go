@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"vrchat-tweaker/internal/domain/media"
 )
@@ -50,10 +49,7 @@ func (uc *MediaUseCase) ingestImagePathsInDir(ctx context.Context, basePath stri
 		if fi.IsDir() {
 			return nil
 		}
-		ext := strings.ToLower(filepath.Ext(path))
-		switch ext {
-		case ".png", ".jpg", ".jpeg":
-		default:
+		if !IsGalleryImagePath(path) {
 			return nil
 		}
 		paths = append(paths, path)

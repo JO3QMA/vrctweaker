@@ -127,73 +127,127 @@
             {{ t("gallery.clearFilters") }}
           </VtButton>
         </div>
-        <div
-          v-else
-          ref="gridScrollRef"
-          data-testid="gallery-grid-scroll"
-          class="grid-scroll main-scroll-region"
-          @scroll.passive="onGridScroll"
-        >
-          <!-- Visual sticky duplicate; in-list role="heading" rows are canonical. -->
-          <div class="gallery-sticky-anchor">
-            <div
-              v-show="stickyOverlay.show"
-              class="gallery-sticky-header gallery-sticky-header--overlay"
-              :class="stickyOverlay.headerClass"
-              data-testid="gallery-sticky-header"
-              aria-hidden="true"
+        <div v-else class="gallery-grid-pane">
+          <div
+            v-if="selectedIds.length > 0"
+            class="gallery-select-toolbar"
+            data-testid="gallery-select-toolbar"
+          >
+            <span class="text-body-sm" data-testid="gallery-select-count">
+              {{ t("gallery.nearbySelected", { count: selectedIds.length }) }}
+            </span>
+            <el-select
+              v-model="nearbyWindowMinutes"
+              class="gallery-nearby-window"
+              data-testid="gallery-nearby-window"
+              size="default"
             >
-              <span
-                v-if="stickyOverlay.showYearContext"
-                class="gallery-sticky-year"
-              >
-                {{ stickyOverlay.yearLabel }}
-              </span>
-              <span class="gallery-sticky-label">{{
-                stickyOverlay.label
-              }}</span>
-            </div>
+              <el-option :label="t('gallery.nearby1')" :value="1" />
+              <el-option :label="t('gallery.nearby5')" :value="5" />
+              <el-option :label="t('gallery.nearby15')" :value="15" />
+            </el-select>
+            <VtButton
+              variant="secondary"
+              data-testid="gallery-select-nearby"
+              @click="onSelectNearby"
+            >
+              {{ t("gallery.selectNearby") }}
+            </VtButton>
+            <VtButton
+              variant="primary"
+              data-testid="gallery-create-animation"
+              :disabled="selectedIds.length < 2"
+              @click="openAnimationDialog"
+            >
+              {{ t("gallery.createAnimation") }}
+            </VtButton>
           </div>
-          <div class="grid-scroll-inner">
-            <div class="grid-virtual-spacer" :style="spacerStyle">
+          <div
+            ref="gridScrollRef"
+            data-testid="gallery-grid-scroll"
+            class="grid-scroll main-scroll-region"
+            @scroll.passive="onGridScroll"
+          >
+            <!-- Visual sticky duplicate; in-list role="heading" rows are canonical. -->
+            <div class="gallery-sticky-anchor">
               <div
-                v-for="rowView in virtualRowViews"
-                :key="virtualRowDomKey(rowView.vr.index)"
-                class="grid-virtual-row"
-                :style="virtualRowStyle(rowView.vr)"
+                v-show="stickyOverlay.show"
+                class="gallery-sticky-header gallery-sticky-header--overlay"
+                :class="stickyOverlay.headerClass"
+                data-testid="gallery-sticky-header"
+                aria-hidden="true"
               >
-                <template v-if="rowView.isGrid">
-                  <div class="grid-row-inner" :style="gridRowInnerStyle">
-                    <div
-                      v-for="item in rowView.gridItems"
-                      :key="item.id"
-                      class="grid-item"
-                      :class="{ selected: selected?.id === item.id }"
-                      :style="gridItemStyle"
-                      @click="select(item)"
-                    >
-                      <div class="thumbnail-wrap">
-                        <img
-                          :src="thumbnailSrc(item)"
-                          :alt="fileNameFromPath(item.filePath)"
-                          class="thumbnail"
-                          @error="onThumbnailError"
-                        />
+                <span
+                  v-if="stickyOverlay.showYearContext"
+                  class="gallery-sticky-year"
+                >
+                  {{ stickyOverlay.yearLabel }}
+                </span>
+                <span class="gallery-sticky-label">{{
+                  stickyOverlay.label
+                }}</span>
+              </div>
+            </div>
+            <div class="grid-scroll-inner">
+              <div class="grid-virtual-spacer" :style="spacerStyle">
+                <div
+                  v-for="rowView in virtualRowViews"
+                  :key="virtualRowDomKey(rowView.vr.index)"
+                  class="grid-virtual-row"
+                  :style="virtualRowStyle(rowView.vr)"
+                >
+                  <template v-if="rowView.isGrid">
+                    <div class="grid-row-inner" :style="gridRowInnerStyle">
+                      <div
+                        v-for="item in rowView.gridItems"
+                        :key="item.id"
+                        class="grid-item"
+                        :class="{
+                          selected: selected?.id === item.id,
+                          checked: selectedIds.includes(item.id),
+                        }"
+                        :style="gridItemStyle"
+                        @click="select(item)"
+                      >
+                        <div class="thumbnail-wrap">
+                          <img
+                            :src="thumbnailSrc(item)"
+                            :alt="fileNameFromPath(item.filePath)"
+                            class="thumbnail"
+                            @error="onThumbnailError"
+                          />
+                          <span
+                            v-if="isGalleryGifPath(item.filePath)"
+                            class="gallery-gif-badge"
+                            data-testid="gallery-gif-badge"
+                          >
+                            {{ t("gallery.animationGifBadge") }}
+                          </span>
+                          <label class="gallery-select-check" @click.stop>
+                            <input
+                              type="checkbox"
+                              :checked="selectedIds.includes(item.id)"
+                              :aria-label="t('gallery.selectShot')"
+                              :data-testid="`gallery-select-${item.id}`"
+                              @change="toggleSelected(item.id)"
+                            />
+                          </label>
+                        </div>
                       </div>
                     </div>
+                  </template>
+                  <div
+                    v-else-if="rowView.header"
+                    class="gallery-section-header"
+                    :class="galleryHeaderClass(rowView.header)"
+                    data-testid="gallery-group-header"
+                    role="heading"
+                    :aria-level="rowView.header.type === 'yearHeader' ? 2 : 3"
+                  >
+                    <span class="gallery-section-label">{{
+                      rowView.header.label
+                    }}</span>
                   </div>
-                </template>
-                <div
-                  v-else-if="rowView.header"
-                  class="gallery-section-header"
-                  :class="galleryHeaderClass(rowView.header)"
-                  data-testid="gallery-group-header"
-                  role="heading"
-                  :aria-level="rowView.header.type === 'yearHeader' ? 2 : 3"
-                >
-                  <span class="gallery-section-label">{{
-                    rowView.header.label
-                  }}</span>
                 </div>
               </div>
             </div>
@@ -207,7 +261,7 @@
         <div class="detail-preview">
           <img
             data-testid="gallery-detail-preview"
-            :src="thumbnailSrc(selected)"
+            :src="detailPreviewSrc(selected)"
             :alt="fileNameFromPath(selected.filePath)"
             class="detail-preview-img"
             @error="onThumbnailError"
@@ -322,6 +376,11 @@
     </div>
 
     <GalleryExportDialog v-model="exportDialogOpen" :screenshot="selected" />
+    <GalleryAnimationDialog
+      v-model="animationDialogOpen"
+      :screenshots="animationFrames"
+      @saved="onAnimationSaved"
+    />
   </div>
 </template>
 
@@ -333,6 +392,7 @@ import VtButton from "../components/VtButton.vue";
 import VtIcon from "../components/VtIcon.vue";
 import VrcInstanceKeyLabel from "../components/VrcInstanceKeyLabel.vue";
 import GalleryExportDialog from "../components/GalleryExportDialog.vue";
+import GalleryAnimationDialog from "../components/GalleryAnimationDialog.vue";
 import {
   ref,
   onMounted,
@@ -370,6 +430,11 @@ import { navigateToUserProfile } from "../utils/userProfileNavigation";
 import { appLocaleToBcp47 } from "../i18n";
 import { showToast } from "../utils/showToast";
 import { galleryExportWithin8KCap } from "./galleryExport8KCap";
+import {
+  isGalleryGifPath,
+  selectNearbyScreenshotIds,
+  type GalleryNearbyWindowMinutes,
+} from "./galleryAnimationNearby";
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -400,7 +465,12 @@ const transparentPixelDataUrl =
 
 const list = ref<ScreenshotDTO[]>([]);
 const selected = ref<ScreenshotDTO | null>(null);
+const selectedIds = ref<string[]>([]);
+const nearbyWindowMinutes = ref<GalleryNearbyWindowMinutes>(5);
 const exportDialogOpen = ref(false);
+const animationDialogOpen = ref(false);
+const playbackUrl = ref("");
+let playbackGeneration = 0;
 const loading = ref(false);
 const scanning = ref(false);
 const scanProgress = ref<ScanProgressPayload | null>(null);
@@ -807,6 +877,13 @@ watch([rowHeightPx, flatGalleryRows], () => {
 watch(
   () => selected.value?.id,
   () => {
+    void loadPlaybackForSelected();
+  },
+);
+
+watch(
+  () => selected.value?.id,
+  () => {
     thumbnailFetchGeneration++;
     pruneThumbnailsToRetained();
     void syncThumbnailsForVisible();
@@ -1004,6 +1081,8 @@ async function load(background = false): Promise<void> {
     }
     if (gen !== loadGeneration) return;
     list.value = next;
+    const ids = new Set(next.map((s) => s.id));
+    selectedIds.value = selectedIds.value.filter((id) => ids.has(id));
     if (
       selected.value &&
       !list.value.find((s) => s.id === selected.value?.id)
@@ -1134,6 +1213,58 @@ function select(item: ScreenshotDTO): void {
   selected.value = item;
   joinError.value = null;
   detailActionError.value = null;
+}
+
+function toggleSelected(id: string): void {
+  if (selectedIds.value.includes(id)) {
+    selectedIds.value = selectedIds.value.filter((x) => x !== id);
+    return;
+  }
+  selectedIds.value = [...selectedIds.value, id];
+}
+
+function onSelectNearby(): void {
+  selectedIds.value = selectNearbyScreenshotIds(
+    list.value,
+    selectedIds.value,
+    nearbyWindowMinutes.value,
+  );
+}
+
+const animationFrames = computed(() =>
+  list.value.filter((item) => selectedIds.value.includes(item.id)),
+);
+
+function openAnimationDialog(): void {
+  if (selectedIds.value.length < 2) return;
+  animationDialogOpen.value = true;
+}
+
+async function onAnimationSaved(): Promise<void> {
+  selectedIds.value = [];
+  await load(true);
+}
+
+function detailPreviewSrc(item: ScreenshotDTO): string {
+  if (isGalleryGifPath(item.filePath) && playbackUrl.value) {
+    return playbackUrl.value;
+  }
+  return thumbnailSrc(item);
+}
+
+async function loadPlaybackForSelected(): Promise<void> {
+  const gen = ++playbackGeneration;
+  playbackUrl.value = "";
+  const item = selected.value;
+  if (!item || !isGalleryGifPath(item.filePath)) return;
+  try {
+    const url = await App.screenshotPlaybackDataURL(item.id);
+    if (gen !== playbackGeneration) return;
+    playbackUrl.value = url;
+  } catch {
+    if (gen !== playbackGeneration) return;
+    playbackUrl.value = "";
+  }
 }
 
 type GalleryParticipant = NonNullable<
@@ -1387,6 +1518,26 @@ onMounted(() => {
   flex-direction: column;
 }
 
+.gallery-grid-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gallery-select-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-action-group);
+  margin-bottom: var(--space-form-field);
+  flex-shrink: 0;
+}
+
+.gallery-nearby-window {
+  width: 9.5rem;
+}
+
 .grid-scroll {
   flex: 1;
   min-height: 0;
@@ -1485,6 +1636,37 @@ onMounted(() => {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.gallery-gif-badge {
+  position: absolute;
+  left: var(--space-inline-tight);
+  bottom: var(--space-inline-tight);
+  padding: 0 var(--space-inline-tight);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: var(--font-size-10);
+  font-weight: var(--font-weight-600);
+  line-height: var(--line-height-tight);
+  letter-spacing: 0.02em;
+}
+
+.gallery-select-check {
+  position: absolute;
+  top: var(--space-inline-tight);
+  right: var(--space-inline-tight);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: var(--radius);
+}
+
+.gallery-select-check input {
+  margin: 0;
 }
 
 .detail-panel {

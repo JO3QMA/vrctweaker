@@ -126,6 +126,24 @@ type ScreenshotExportResultDTO struct {
 	JPEGQuality         int    `json:"jpegQuality"`
 }
 
+// GalleryAnimationOptionsDTO configures GIF animation encoding.
+type GalleryAnimationOptionsDTO struct {
+	FrameIntervalMs int  `json:"frameIntervalMs"`
+	Loop            bool `json:"loop"`
+	MaxLongEdge     int  `json:"maxLongEdge"`
+}
+
+// GalleryAnimationResultDTO is the outcome of animation estimate or create.
+type GalleryAnimationResultDTO struct {
+	OutputPath    string         `json:"outputPath,omitempty"`
+	Width         int            `json:"width"`
+	Height        int            `json:"height"`
+	ByteSize      int64          `json:"byteSize"`
+	FrameCount    int            `json:"frameCount"`
+	ExceedsXLimit bool           `json:"exceedsXLimit"`
+	Screenshot    *ScreenshotDTO `json:"screenshot,omitempty"`
+}
+
 func toScreenshotDTOs(list []*media.Screenshot) []ScreenshotDTO {
 	out := make([]ScreenshotDTO, len(list))
 	for i, s := range list {

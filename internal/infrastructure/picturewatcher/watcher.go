@@ -133,7 +133,7 @@ func (w *run) handleEvent(ev fsnotify.Event) {
 
 func isImageFile(path string) bool {
 	switch strings.ToLower(filepath.Ext(path)) {
-	case ".png", ".jpg", ".jpeg":
+	case ".png", ".jpg", ".jpeg", ".gif":
 		return true
 	default:
 		return false
