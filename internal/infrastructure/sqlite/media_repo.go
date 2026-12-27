@@ -48,8 +48,8 @@ func (r *ScreenshotRepository) List(ctx context.Context, filter *media.Screensho
 			args = append(args, filter.ToDate.Format("2006-01-02T15:04:05Z07:00"))
 		}
 		if filter.WorldName != "" {
-			pat := "%" + filter.WorldName + "%"
-			query += ` AND COALESCE(w.display_name, '') LIKE ?`
+			pat := "%" + escapeLikePatternLiteral(filter.WorldName) + "%"
+			query += ` AND COALESCE(w.display_name, '') LIKE ? ESCAPE '\'`
 			args = append(args, pat)
 		}
 		if filter.FilePathPrefix != "" {
