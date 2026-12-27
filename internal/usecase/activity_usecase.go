@@ -139,17 +139,16 @@ func activityLogCheckpointKeyForPath(files map[string]ActivityLogFileCheckpoint,
 }
 
 func parseDateRange(fromISO, toISO string) (from, to time.Time, err error) {
-	from, err = time.ParseInLocation("2006-01-02", fromISO, time.Local)
+	from, err = activity.ParseLocalDateISO(fromISO)
 	if err != nil {
 		return time.Time{}, time.Time{}, err
 	}
-	to, err = time.ParseInLocation("2006-01-02", toISO, time.Local)
+	toDay, err := activity.ParseLocalDateISO(toISO)
 	if err != nil {
 		return time.Time{}, time.Time{}, err
 	}
-	from = activity.StartOfLocalCalendarDay(from)
 	// Inclusive toISO: range ends at the start of the next local calendar day (exclusive).
-	to = activity.StartOfNextLocalCalendarDay(activity.StartOfLocalCalendarDay(to))
+	to = activity.StartOfNextLocalCalendarDay(toDay)
 	return from, to, nil
 }
 
@@ -734,6 +733,20 @@ func (uc *ActivityUseCase) closePlaySessionAt(ctx context.Context, open *activit
 			return uc.playRepo.Save(ctx, s)
 		}
 		segEnd := activity.EndOfLocalCalendarDay(cur)
+		next := activity.StartOfNextLocalCalendarDay(cur)
+		if !next.After(cur) {
+			// Defensive: never persist another segment when the calendar cursor cannot advance.
+			dur := int(lastLine.Sub(cur).Seconds())
+			s := &activity.PlaySession{
+				ID:            id,
+				StartTime:     cur,
+				EndTime:       &lastLine,
+				DurationSec:   &dur,
+				InstanceID:    instanceID,
+				LogSourcePath: logSource,
+			}
+			return uc.playRepo.Save(ctx, s)
+		}
 		dur := int(segEnd.Sub(cur).Seconds())
 		s := &activity.PlaySession{
 			ID:            id,
@@ -746,7 +759,7 @@ func (uc *ActivityUseCase) closePlaySessionAt(ctx context.Context, open *activit
 		if err := uc.playRepo.Save(ctx, s); err != nil {
 			return err
 		}
-		cur = activity.StartOfNextLocalCalendarDay(cur)
+		cur = next
 		id = uuid.New().String()
 	}
 }

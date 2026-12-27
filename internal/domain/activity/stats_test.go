@@ -341,3 +341,70 @@ func TestAggregatePlaySessions(t *testing.T) {
 
 func ptrTime(t time.Time) *time.Time { return &t }
 func ptrInt(i int) *int              { return &i }
+
+func TestAggregatePlaySessions_HavanaDST(t *testing.T) {
+	havana, err := time.LoadLocation("America/Havana")
+	if err != nil {
+		t.Fatalf("LoadLocation(America/Havana): %v", err)
+	}
+	orig := time.Local
+	time.Local = havana
+	t.Cleanup(func() { time.Local = orig })
+
+	t.Run("spring skipped midnight splits across first existing instant", func(t *testing.T) {
+		start := time.Date(2025, 3, 8, 22, 0, 0, 0, havana)
+		end := time.Date(2025, 3, 9, 2, 0, 0, 0, havana)
+		from := StartOfLocalCalendarDay(start)
+		to := StartOfNextLocalCalendarDay(end)
+		done := make(chan struct{})
+		var daily []DailyPlaySeconds
+		go func() {
+			daily, _ = AggregatePlaySessions([]*PlaySession{{
+				ID:        "dst-spring",
+				StartTime: start,
+				EndTime:   ptrTime(end),
+			}}, from, to, nil)
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-time.After(2 * time.Second):
+			t.Fatal("AggregatePlaySessions did not finish across Havana spring DST")
+		}
+		if len(daily) != 2 {
+			t.Fatalf("daily = %#v, want 2 days", daily)
+		}
+		if daily[0].Date != "2025-03-08" || daily[1].Date != "2025-03-09" {
+			t.Fatalf("daily dates = %#v", daily)
+		}
+		wantTotal := int(end.Sub(start).Seconds())
+		if daily[0].Seconds+daily[1].Seconds != wantTotal {
+			t.Fatalf("daily seconds %d+%d, want total %d", daily[0].Seconds, daily[1].Seconds, wantTotal)
+		}
+		if daily[1].Seconds != int(end.Sub(time.Date(2025, 3, 9, 1, 0, 0, 0, havana)).Seconds()) {
+			t.Fatalf("DST day seconds = %d, want time from 01:00", daily[1].Seconds)
+		}
+	})
+
+	t.Run("fall 25h day keeps elapsed seconds", func(t *testing.T) {
+		start := time.Date(2025, 11, 1, 22, 0, 0, 0, havana)
+		end := time.Date(2025, 11, 2, 2, 0, 0, 0, havana)
+		from := StartOfLocalCalendarDay(start)
+		to := StartOfNextLocalCalendarDay(end)
+		daily, _ := AggregatePlaySessions([]*PlaySession{{
+			ID:        "dst-fall",
+			StartTime: start,
+			EndTime:   ptrTime(end),
+		}}, from, to, nil)
+		if len(daily) != 2 {
+			t.Fatalf("daily = %#v, want 2 days", daily)
+		}
+		if daily[0].Date != "2025-11-01" || daily[1].Date != "2025-11-02" {
+			t.Fatalf("daily dates = %#v", daily)
+		}
+		wantDay2 := int(end.Sub(time.Date(2025, 11, 2, 0, 0, 0, 0, havana)).Seconds())
+		if daily[1].Seconds != wantDay2 {
+			t.Fatalf("fall day seconds = %d, want %d (includes repeated hour)", daily[1].Seconds, wantDay2)
+		}
+	})
+}

@@ -904,6 +904,222 @@ func TestActivityUseCase_CloseOpenPlaySessionAtLastLogLine_zeroTime(t *testing.T
 	}
 }
 
+type cappedPlaySessionRepo struct {
+	fakePlaySessionRepo
+	saves int
+	max   int
+}
+
+func (c *cappedPlaySessionRepo) Save(ctx context.Context, s *activity.PlaySession) error {
+	c.saves++
+	if c.max > 0 && c.saves > c.max {
+		return errors.New("play session save cap exceeded")
+	}
+	return c.fakePlaySessionRepo.Save(ctx, s)
+}
+
+func loadUsecaseDSTLocation(t *testing.T, name string) *time.Location {
+	t.Helper()
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		t.Fatalf("LoadLocation(%q): %v (need real tzdata, not a fixed zone)", name, err)
+	}
+	return loc
+}
+
+func withUsecaseTimeLocal(t *testing.T, loc *time.Location) {
+	t.Helper()
+	orig := time.Local
+	time.Local = loc
+	t.Cleanup(func() { time.Local = orig })
+}
+
+func TestActivityUseCase_EndPlaySession_HavanaDSTBoundaries(t *testing.T) {
+	havana := loadUsecaseDSTLocation(t, "America/Havana")
+	withUsecaseTimeLocal(t, havana)
+
+	t.Run("spring skipped midnight splits once and advances", func(t *testing.T) {
+		ctx := context.Background()
+		const logSource = "/logs/output_log.txt"
+		repo := &cappedPlaySessionRepo{max: 8}
+		uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+
+		start := time.Date(2025, 3, 8, 22, 0, 0, 0, havana)
+		end := time.Date(2025, 3, 9, 2, 0, 0, 0, havana)
+		if err := uc.StartPlaySession(ctx, logSource, "wrld:1~x", start); err != nil {
+			t.Fatal(err)
+		}
+
+		done := make(chan error, 1)
+		go func() { done <- uc.EndPlaySession(ctx, logSource, end) }()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatalf("EndPlaySession: %v", err)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("EndPlaySession did not finish across Havana spring DST")
+		}
+
+		if len(repo.sessions) != 2 {
+			t.Fatalf("sessions = %d, want 2: %#v", len(repo.sessions), repo.sessions)
+		}
+		wantEnd0 := time.Date(2025, 3, 8, 23, 59, 59, 999999999, havana)
+		if repo.sessions[0].EndTime == nil || !repo.sessions[0].EndTime.Equal(wantEnd0) {
+			t.Fatalf("segment0 EndTime = %v, want %v", repo.sessions[0].EndTime, wantEnd0)
+		}
+		wantStart1 := time.Date(2025, 3, 9, 1, 0, 0, 0, havana)
+		if !repo.sessions[1].StartTime.Equal(wantStart1) {
+			t.Fatalf("segment1 StartTime = %v, want first existing instant %v", repo.sessions[1].StartTime, wantStart1)
+		}
+		if repo.sessions[1].EndTime == nil || !repo.sessions[1].EndTime.Equal(end) {
+			t.Fatalf("segment1 EndTime = %v, want %v", repo.sessions[1].EndTime, end)
+		}
+		if !repo.sessions[1].StartTime.After(repo.sessions[0].StartTime) {
+			t.Fatal("second segment must start after the first")
+		}
+	})
+
+	t.Run("fall 25h day splits at existing midnight", func(t *testing.T) {
+		ctx := context.Background()
+		const logSource = "/logs/output_log.txt"
+		repo := &cappedPlaySessionRepo{max: 8}
+		uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+
+		start := time.Date(2025, 11, 1, 22, 0, 0, 0, havana)
+		end := time.Date(2025, 11, 2, 2, 0, 0, 0, havana)
+		if err := uc.StartPlaySession(ctx, logSource, "wrld:1~x", start); err != nil {
+			t.Fatal(err)
+		}
+		if err := uc.EndPlaySession(ctx, logSource, end); err != nil {
+			t.Fatalf("EndPlaySession: %v", err)
+		}
+		if len(repo.sessions) != 2 {
+			t.Fatalf("sessions = %d, want 2", len(repo.sessions))
+		}
+		wantStart1 := time.Date(2025, 11, 2, 0, 0, 0, 0, havana)
+		if !repo.sessions[1].StartTime.Equal(wantStart1) {
+			t.Fatalf("segment1 StartTime = %v, want %v", repo.sessions[1].StartTime, wantStart1)
+		}
+		if repo.sessions[1].EndTime == nil || !repo.sessions[1].EndTime.Equal(end) {
+			t.Fatalf("segment1 EndTime = %v, want %v", repo.sessions[1].EndTime, end)
+		}
+		wantDay2 := int(end.Sub(wantStart1).Seconds())
+		if repo.sessions[1].DurationSec == nil || *repo.sessions[1].DurationSec != wantDay2 {
+			t.Fatalf("fall segment duration = %v, want %d", repo.sessions[1].DurationSec, wantDay2)
+		}
+	})
+
+	t.Run("normal day still splits at midnight", func(t *testing.T) {
+		ctx := context.Background()
+		const logSource = "/logs/output_log.txt"
+		repo := &cappedPlaySessionRepo{max: 8}
+		uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+
+		start := time.Date(2025, 3, 6, 22, 0, 0, 0, havana)
+		end := time.Date(2025, 3, 7, 2, 0, 0, 0, havana)
+		if err := uc.StartPlaySession(ctx, logSource, "wrld:1~x", start); err != nil {
+			t.Fatal(err)
+		}
+		if err := uc.EndPlaySession(ctx, logSource, end); err != nil {
+			t.Fatalf("EndPlaySession: %v", err)
+		}
+		if len(repo.sessions) != 2 {
+			t.Fatalf("sessions = %d, want 2", len(repo.sessions))
+		}
+		wantStart1 := time.Date(2025, 3, 7, 0, 0, 0, 0, havana)
+		if !repo.sessions[1].StartTime.Equal(wantStart1) {
+			t.Fatalf("segment1 StartTime = %v, want %v", repo.sessions[1].StartTime, wantStart1)
+		}
+	})
+}
+
+func TestActivityUseCase_CloseOpenPlaySessionAtLastLogLine_HavanaSpringDST(t *testing.T) {
+	havana := loadUsecaseDSTLocation(t, "America/Havana")
+	withUsecaseTimeLocal(t, havana)
+
+	ctx := context.Background()
+	const logSource = "/logs/output_log.txt"
+	repo := &cappedPlaySessionRepo{max: 8}
+	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+
+	start := time.Date(2025, 3, 8, 23, 0, 0, 0, havana)
+	_ = repo.Save(ctx, &activity.PlaySession{
+		ID:            "s1",
+		StartTime:     start,
+		LogSourcePath: logSource,
+	})
+	lastLine := time.Date(2025, 3, 9, 1, 30, 0, 0, havana)
+
+	done := make(chan error, 1)
+	go func() { done <- uc.CloseOpenPlaySessionAtLastLogLine(ctx, logSource, lastLine) }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("CloseOpenPlaySessionAtLastLogLine: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("CloseOpenPlaySessionAtLastLogLine did not finish across Havana spring DST")
+	}
+	if len(repo.sessions) != 2 {
+		t.Fatalf("sessions = %d, want 2", len(repo.sessions))
+	}
+	wantStart1 := time.Date(2025, 3, 9, 1, 0, 0, 0, havana)
+	if !repo.sessions[1].StartTime.Equal(wantStart1) {
+		t.Fatalf("segment1 StartTime = %v, want %v", repo.sessions[1].StartTime, wantStart1)
+	}
+}
+
+func TestActivityUseCase_FinalizeAllOpenActivity_HavanaSpringDST(t *testing.T) {
+	havana := loadUsecaseDSTLocation(t, "America/Havana")
+	withUsecaseTimeLocal(t, havana)
+
+	ctx := context.Background()
+	repo := &cappedPlaySessionRepo{max: 8}
+	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+
+	start := time.Date(2025, 3, 8, 21, 0, 0, 0, havana)
+	_ = repo.Save(ctx, &activity.PlaySession{
+		ID:            "s1",
+		StartTime:     start,
+		LogSourcePath: "/logs/output_log.txt",
+	})
+	lastLine := time.Date(2025, 3, 9, 2, 0, 0, 0, havana)
+	done := make(chan error, 1)
+	go func() { done <- uc.FinalizeAllOpenActivity(ctx, lastLine) }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("FinalizeAllOpenActivity: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("FinalizeAllOpenActivity did not finish across Havana spring DST")
+	}
+	if len(repo.sessions) != 2 {
+		t.Fatalf("sessions = %d, want 2", len(repo.sessions))
+	}
+}
+
+func TestActivityUseCase_GetActivityStats_HavanaSkippedMidnight(t *testing.T) {
+	havana := loadUsecaseDSTLocation(t, "America/Havana")
+	withUsecaseTimeLocal(t, havana)
+
+	ctx := context.Background()
+	play := &fakePlaySessionRepo{}
+	start := time.Date(2025, 3, 9, 1, 30, 0, 0, havana)
+	end := time.Date(2025, 3, 9, 2, 30, 0, 0, havana)
+	_ = play.Save(ctx, &activity.PlaySession{ID: "s", StartTime: start, EndTime: &end, DurationSec: intPtr(3600)})
+	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+
+	stats, err := uc.GetActivityStats(ctx, "2025-03-09", "2025-03-09")
+	if err != nil || stats == nil {
+		t.Fatalf("GetActivityStats: %+v err=%v", stats, err)
+	}
+	if len(stats.DailyPlaySeconds) != 1 || stats.DailyPlaySeconds[0].Date != "2025-03-09" || stats.DailyPlaySeconds[0].Seconds != 3600 {
+		t.Fatalf("daily = %#v, want 2025-03-09 3600s", stats.DailyPlaySeconds)
+	}
+}
+
 func TestActivityUseCase_EndPlaySession_splitsAcrossLocalDays(t *testing.T) {
 	ctx := context.Background()
 	const logSource = "/logs/output_log.txt"
