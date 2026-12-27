@@ -30,7 +30,10 @@ const (
 	// GalleryAnimationMaxFrames is the maximum number of source images.
 	GalleryAnimationMaxFrames = 30
 	galleryAnimationMaxSource = 40 << 20
-	galleryAnimationPalette   = 256
+	// galleryAnimationPlaybackGIFMaxBytes caps GIF detail playback. Encoded
+	// animations can exceed the still-image source limit.
+	galleryAnimationPlaybackGIFMaxBytes = 128 << 20
+	galleryAnimationPalette             = 256
 )
 
 // GalleryAnimationOptions controls GIF encoding.
@@ -234,9 +237,7 @@ func fitAnimationFrame(src image.Image, canvasW, canvasH int) *image.RGBA {
 	}
 	ox := (canvasW - nw) / 2
 	oy := (canvasH - nh) / 2
-	scaled := image.NewRGBA(image.Rect(0, 0, nw, nh))
-	xdraw.CatmullRom.Scale(scaled, scaled.Bounds(), src, sb, xdraw.Src, nil)
-	draw.Draw(dst, image.Rect(ox, oy, ox+nw, oy+nh), scaled, image.Point{}, draw.Src)
+	xdraw.CatmullRom.Scale(dst, image.Rect(ox, oy, ox+nw, oy+nh), src, sb, xdraw.Src, nil)
 	return dst
 }
 
@@ -505,19 +506,7 @@ func pathInsideGalleryRoot(path, root string) error {
 		return fmt.Errorf("frame file not found")
 	}
 	prefix := media.PictureFolderPathPrefix(resolvedRoot)
-	return screenshotPathInGalleryScopeForUsecase(resolvedPath, prefix)
-}
-
-func screenshotPathInGalleryScopeForUsecase(path, prefix string) error {
-	if prefix == "" {
-		return fmt.Errorf("gallery scope is unresolved")
-	}
-	p := filepath.ToSlash(path)
-	pre := filepath.ToSlash(prefix)
-	if !strings.HasPrefix(p, pre) && !strings.HasPrefix(strings.ToLower(p), strings.ToLower(pre)) {
-		return fmt.Errorf("path is out of gallery scope")
-	}
-	return nil
+	return media.ScreenshotPathInGalleryScope(resolvedPath, prefix)
 }
 
 // CreateGalleryAnimation encodes frames, writes a GIF under the picture folder, and ingests it.
@@ -583,7 +572,7 @@ func (uc *MediaUseCase) ScreenshotPlaybackDataURL(ctx context.Context, id string
 	if !info.Mode().IsRegular() {
 		return "", fmt.Errorf("screenshot path is not a regular file")
 	}
-	if info.Size() > galleryAnimationMaxSource {
+	if info.Size() > galleryAnimationPlaybackGIFMaxBytes {
 		return "", fmt.Errorf("screenshot file too large")
 	}
 	data, err := os.ReadFile(path)

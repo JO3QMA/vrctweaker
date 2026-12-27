@@ -31,3 +31,26 @@ func TestPictureFolderPathPrefix_doesNotMatchSiblingFolderNames(t *testing.T) {
 		t.Fatalf("prefix %q should match in-scope path %q", prefix, inScope)
 	}
 }
+
+func TestScreenshotPathInGalleryScope_emptyPrefixFailsClosed(t *testing.T) {
+	err := ScreenshotPathInGalleryScope("/Pictures/VRChat/a.png", "")
+	if err == nil {
+		t.Fatal("expected error")
+	}
+}
+
+func TestPathHasGalleryScopePrefix_caseSensitivity(t *testing.T) {
+	prefix := `C:/Users/Alice/Pictures/VRChat/`
+	mixedCase := `c:/users/alice/pictures/vrchat/2026/shot.png`
+	sibling := `c:/users/alice/pictures/vrchat_old/shot.png`
+
+	if !PathHasGalleryScopePrefix(mixedCase, prefix, true) {
+		t.Fatalf("expected case-insensitive match for %q under %q", mixedCase, prefix)
+	}
+	if PathHasGalleryScopePrefix(sibling, prefix, true) {
+		t.Fatalf("expected sibling folder %q to be rejected under %q", sibling, prefix)
+	}
+	if PathHasGalleryScopePrefix(mixedCase, prefix, false) {
+		t.Fatalf("expected case-sensitive mismatch for %q under %q", mixedCase, prefix)
+	}
+}

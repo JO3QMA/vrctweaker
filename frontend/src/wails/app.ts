@@ -860,9 +860,8 @@ export const App = {
     (a, id: string) => a.ScreenshotThumbnailDataURL(id),
     "",
   ),
-  screenshotPlaybackDataURL: bindGo(
-    (a, id: string) => a.ScreenshotPlaybackDataURL(id),
-    "",
+  screenshotPlaybackDataURL: bindGoRequiresBindings((a, id: string) =>
+    a.ScreenshotPlaybackDataURL(id),
   ),
   screenshotExportPreviewDataURL: bindGo(
     (a, id: string, maxLongEdgePx: number) =>

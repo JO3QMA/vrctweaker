@@ -216,7 +216,7 @@
                         class="grid-item"
                         :class="{
                           selected: selected?.id === item.id,
-                          checked: selectedIds.includes(item.id),
+                          checked: selectedIdSet.has(item.id),
                         }"
                         :style="gridItemStyle"
                         @click="select(item)"
@@ -238,7 +238,7 @@
                           <label class="gallery-select-check" @click.stop>
                             <input
                               type="checkbox"
-                              :checked="selectedIds.includes(item.id)"
+                              :checked="selectedIdSet.has(item.id)"
                               :aria-label="t('gallery.selectShot')"
                               :data-testid="`gallery-select-${item.id}`"
                               @change="toggleSelected(item.id)"
@@ -479,6 +479,7 @@ const transparentPixelDataUrl =
 const list = ref<ScreenshotDTO[]>([]);
 const selected = ref<ScreenshotDTO | null>(null);
 const selectedIds = ref<string[]>([]);
+const selectedIdSet = computed(() => new Set(selectedIds.value));
 const nearbyWindowMinutes = ref<GalleryNearbyWindowMinutes>(5);
 const exportDialogOpen = ref(false);
 const animationDialogOpen = ref(false);
@@ -891,12 +892,6 @@ watch(
   () => selected.value?.id,
   () => {
     void loadPlaybackForSelected();
-  },
-);
-
-watch(
-  () => selected.value?.id,
-  () => {
     thumbnailFetchGeneration++;
     pruneThumbnailsToRetained();
     void syncThumbnailsForVisible();
@@ -1249,7 +1244,7 @@ function onSelectNearby(): void {
 }
 
 const animationFrames = computed(() =>
-  list.value.filter((item) => selectedIds.value.includes(item.id)),
+  list.value.filter((item) => selectedIdSet.value.has(item.id)),
 );
 
 function openAnimationDialog(): void {

@@ -251,6 +251,96 @@ describe("GalleryAnimationDialog", () => {
     wrapper.unmount();
   });
 
+  it("does not estimate after the dialog closes during debounce", async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const callsAfterOpen = mockEstimate.mock.calls.length;
+    loopSwitchOff();
+    await flushPromises();
+    await wrapper.setProps({ modelValue: false });
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(300);
+    await flushPromises();
+    expect(mockEstimate.mock.calls.length).toBe(callsAfterOpen);
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it("loads strip thumbnails in parallel", async () => {
+    let resolveFirst: ((value: string) => void) | undefined;
+    mockPreview.mockImplementation((id: string) => {
+      if (id === "b") {
+        return new Promise<string>((resolve) => {
+          resolveFirst = resolve;
+        });
+      }
+      return Promise.resolve("data:image/jpeg;base64,xx");
+    });
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(mockPreview).toHaveBeenCalledWith("b", 480);
+    expect(mockPreview).toHaveBeenCalledWith("a", 480);
+    expect(mockPreview).toHaveBeenCalledWith("c", 480);
+    resolveFirst?.("data:image/jpeg;base64,bb");
+    await flushPromises();
+    wrapper.unmount();
+  });
+
+  it("continues loading remaining thumbs when preview and fallback both fail", async () => {
+    mockPreview.mockRejectedValue(new Error("preview failed"));
+    mockThumb.mockImplementation((id: string) => {
+      if (id === "b") return Promise.reject(new Error("thumb failed"));
+      return Promise.resolve("data:image/jpeg;base64,yy");
+    });
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(mockThumb).toHaveBeenCalledWith("b");
+    expect(mockThumb).toHaveBeenCalledWith("a");
+    expect(mockThumb).toHaveBeenCalledWith("c");
+    wrapper.unmount();
+  });
+
+  it("does not reorder frames after a cancelled drag", async () => {
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const first = document.querySelector(
+      '[data-testid="gallery-animation-frame-b"]',
+    ) as HTMLElement | null;
+    const third = document.querySelector(
+      '[data-testid="gallery-animation-frame-c"]',
+    ) as HTMLElement | null;
+    first?.dispatchEvent(new Event("dragstart", { bubbles: true }));
+    first?.dispatchEvent(new Event("dragend", { bubbles: true }));
+    third?.dispatchEvent(new Event("drop", { bubbles: true }));
+    await flushPromises();
+    const ids = [
+      ...document.querySelectorAll(".gallery-animation-strip-item"),
+    ].map((el) => el.getAttribute("data-testid"));
+    expect(ids).toEqual([
+      "gallery-animation-frame-b",
+      "gallery-animation-frame-a",
+      "gallery-animation-frame-c",
+    ]);
+    wrapper.unmount();
+  });
+
   it("warns when the estimate exceeds 15MB", async () => {
     mockEstimate.mockResolvedValue({
       width: 1080,

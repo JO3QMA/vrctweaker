@@ -59,6 +59,7 @@
           :data-testid="`gallery-animation-frame-${frame.id}`"
           @click="previewIndex = index"
           @dragstart="onDragStart(index)"
+          @dragend="onDragEnd"
           @dragover.prevent
           @drop.prevent="onDrop(index)"
         >
@@ -314,31 +315,44 @@ function onDragStart(index: number): void {
   dragFrom = index;
 }
 
+function onDragEnd(): void {
+  dragFrom = -1;
+}
+
 function onDrop(index: number): void {
-  if (dragFrom < 0 || dragFrom === index) return;
+  if (dragFrom < 0 || dragFrom === index) {
+    dragFrom = -1;
+    return;
+  }
   const copy = [...frames.value];
   const [item] = copy.splice(dragFrom, 1);
+  dragFrom = -1;
   if (!item) return;
   copy.splice(index, 0, item);
   frames.value = copy;
   previewIndex.value = index;
-  dragFrom = -1;
 }
 
 async function loadThumbs(): Promise<void> {
   const gen = ++thumbGeneration;
   const next: Record<string, string> = { ...thumbs.value };
-  for (const frame of frames.value) {
-    if (next[frame.id]) continue;
-    try {
-      const url = await App.screenshotExportPreviewDataURL(frame.id, 480);
-      if (unmounted || gen !== thumbGeneration) return;
-      next[frame.id] = url;
-    } catch {
-      if (unmounted || gen !== thumbGeneration) return;
-      next[frame.id] = await App.screenshotThumbnailDataURL(frame.id);
-    }
-  }
+  await Promise.all(
+    frames.value.map(async (frame) => {
+      if (next[frame.id]) return;
+      try {
+        next[frame.id] = await App.screenshotExportPreviewDataURL(
+          frame.id,
+          480,
+        );
+      } catch {
+        try {
+          next[frame.id] = await App.screenshotThumbnailDataURL(frame.id);
+        } catch {
+          next[frame.id] = "";
+        }
+      }
+    }),
+  );
   if (unmounted || gen !== thumbGeneration) return;
   thumbs.value = next;
 }
@@ -412,6 +426,7 @@ async function onSave(): Promise<void> {
 
 function onClosed(): void {
   stopPlay();
+  clearEstimateTimer();
 }
 
 watch(
@@ -419,6 +434,7 @@ watch(
   (open) => {
     if (!open) {
       stopPlay();
+      clearEstimateTimer();
       return;
     }
     frames.value = sortFramesByTakenAt(props.screenshots);

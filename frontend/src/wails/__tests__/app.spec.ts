@@ -95,6 +95,12 @@ describe("gallery export without bindings", () => {
       }),
     ).rejects.toThrow("Wails App bindings are unavailable");
   });
+
+  it("screenshotPlaybackDataURL rejects when bindings are missing", async () => {
+    await expect(App.screenshotPlaybackDataURL("gif1")).rejects.toThrow(
+      "Wails App bindings are unavailable",
+    );
+  });
 });
 
 describe("callApp", () => {

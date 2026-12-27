@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -228,6 +229,26 @@ func TestCreateGalleryAnimation_savesAndIngests(t *testing.T) {
 	}
 }
 
+func TestFitAnimationFrame_letterboxesOntoCanvas(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 20, 40))
+	for y := 0; y < 40; y++ {
+		for x := 0; x < 20; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: 200, G: 10, B: 10, A: 255})
+		}
+	}
+	dst := fitAnimationFrame(src, 40, 40)
+	if dst.Bounds().Dx() != 40 || dst.Bounds().Dy() != 40 {
+		t.Fatalf("canvas = %v", dst.Bounds())
+	}
+	if dst.RGBAAt(0, 20) != (color.RGBA{A: 255}) && dst.RGBAAt(0, 20) != (color.RGBA{R: 0, G: 0, B: 0, A: 255}) {
+		t.Fatalf("left letterbox = %#v, want black", dst.RGBAAt(0, 20))
+	}
+	center := dst.RGBAAt(20, 20)
+	if center.R < 150 {
+		t.Fatalf("center pixel = %#v, want source red", center)
+	}
+}
+
 func TestCreateGalleryAnimation_rejectsPathOutsideRoot(t *testing.T) {
 	root := t.TempDir()
 	outside := t.TempDir()
@@ -245,6 +266,36 @@ func TestCreateGalleryAnimation_rejectsPathOutsideRoot(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("expected out-of-root paths to be rejected")
+	}
+}
+
+func TestCreateGalleryAnimation_rejectsCaseMismatchedSiblingOnCaseSensitiveFS(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows gallery scope matching is case-insensitive")
+	}
+	parent := t.TempDir()
+	root := filepath.Join(parent, "VRChat")
+	sibling := filepath.Join(parent, "vrchat")
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(sibling, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	p1 := filepath.Join(sibling, "a.png")
+	p2 := filepath.Join(sibling, "b.png")
+	if err := writeSolidPNG(p1, 16, 16, color.RGBA{A: 255}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeSolidPNG(p2, 16, 16, color.RGBA{R: 255, A: 255}); err != nil {
+		t.Fatal(err)
+	}
+	uc := NewMediaUseCase(newMockScreenshotRepo(), nil, nil)
+	_, _, err := uc.CreateGalleryAnimation(context.Background(), []string{p1, p2}, root, GalleryAnimationOptions{
+		FrameIntervalMs: 200, Loop: true, MaxLongEdge: 480,
+	})
+	if err == nil {
+		t.Fatal("expected case-mismatched sibling directory to be rejected")
 	}
 }
 
@@ -306,6 +357,89 @@ func writeTinyGIF(path string) error {
 func TestGalleryAnimationDelayCentiseconds(t *testing.T) {
 	if GalleryAnimationDelayCs(100) != 10 || GalleryAnimationDelayCs(1000) != 100 {
 		t.Fatal("delay conversion")
+	}
+}
+
+func TestScreenshotPlaybackDataURL_acceptsGIFLargerThanStillSourceLimit(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "large.gif")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if truncErr := f.Truncate(galleryAnimationMaxSource + 1); truncErr != nil {
+		_ = f.Close()
+		t.Fatal(truncErr)
+	}
+	if closeErr := f.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	repo := newMockScreenshotRepo()
+	s := &media.Screenshot{ID: "gif-large", FilePath: path, TakenAt: timePtr(time.Now())}
+	if saveErr := repo.Save(context.Background(), s); saveErr != nil {
+		t.Fatal(saveErr)
+	}
+	uc := NewMediaUseCase(repo, nil, nil)
+	play, err := uc.ScreenshotPlaybackDataURL(context.Background(), "gif-large")
+	if err != nil {
+		t.Fatalf("playback of GIF larger than still source limit: %v", err)
+	}
+	if !strings.HasPrefix(play, "data:image/gif;base64,") {
+		t.Fatalf("playback should be gif data url, got %q", play[:min(32, len(play))])
+	}
+}
+
+func TestScreenshotPlaybackDataURL_rejectsGIFOverPlaybackLimit(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "huge.gif")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if truncErr := f.Truncate(galleryAnimationPlaybackGIFMaxBytes + 1); truncErr != nil {
+		_ = f.Close()
+		t.Fatal(truncErr)
+	}
+	if closeErr := f.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	repo := newMockScreenshotRepo()
+	s := &media.Screenshot{ID: "gif-huge", FilePath: path, TakenAt: timePtr(time.Now())}
+	if saveErr := repo.Save(context.Background(), s); saveErr != nil {
+		t.Fatal(saveErr)
+	}
+	uc := NewMediaUseCase(repo, nil, nil)
+	if _, err := uc.ScreenshotPlaybackDataURL(context.Background(), "gif-huge"); err == nil {
+		t.Fatal("expected oversized GIF playback to fail")
+	}
+}
+
+func TestScreenshotThumbnail_GIFLargerThanStillSourceLimitIsNotRejectedAsTooLarge(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "large.gif")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if truncErr := f.Truncate(galleryAnimationMaxSource + 1); truncErr != nil {
+		_ = f.Close()
+		t.Fatal(truncErr)
+	}
+	if closeErr := f.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	repo := newMockScreenshotRepo()
+	s := &media.Screenshot{ID: "gif-large-thumb", FilePath: path, TakenAt: timePtr(time.Now())}
+	if saveErr := repo.Save(context.Background(), s); saveErr != nil {
+		t.Fatal(saveErr)
+	}
+	uc := NewMediaUseCase(repo, nil, nil)
+	_, err = uc.ScreenshotThumbnailDataURL(context.Background(), "gif-large-thumb")
+	if err == nil {
+		t.Fatal("expected dummy oversized GIF thumbnail decode to fail")
+	}
+	if strings.Contains(err.Error(), "too large") {
+		t.Fatalf("GIF thumbnail should use the playback size limit, got %v", err)
 	}
 }
 

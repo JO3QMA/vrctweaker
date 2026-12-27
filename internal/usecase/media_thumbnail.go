@@ -63,7 +63,11 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 		return nil, fmt.Errorf("screenshot path is not a regular file")
 	}
 	sourceSize := info.Size()
-	if sourceSize > screenshotMaxSourceBytes {
+	maxSourceBytes := int64(screenshotMaxSourceBytes)
+	if IsGalleryGIFPath(path) {
+		maxSourceBytes = galleryAnimationPlaybackGIFMaxBytes
+	}
+	if sourceSize > maxSourceBytes {
 		return nil, fmt.Errorf("screenshot file too large")
 	}
 	sourceModUnix := info.ModTime().Unix()
@@ -86,7 +90,7 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 		}
 	}()
 
-	limited := io.LimitReader(f, screenshotMaxSourceBytes+1)
+	limited := io.LimitReader(f, maxSourceBytes+1)
 	img, format, err := image.Decode(limited)
 	if err != nil {
 		return nil, fmt.Errorf("decode image: %w", err)
