@@ -130,14 +130,81 @@ func TestScreenshotRepository_ListJoinsWorldAndAuthorDisplayNames(t *testing.T) 
 		t.Errorf("AuthorDisplayName = %q", got.AuthorDisplayName)
 	}
 
-	pat := "%Joined%"
-	list2, err := repo.List(ctx, &media.ScreenshotFilter{WorldName: pat})
+	list2, err := repo.List(ctx, &media.ScreenshotFilter{WorldName: "Joined"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(list2) != 1 {
 		t.Fatalf("WorldName filter: len=%d", len(list2))
 	}
+}
+
+func TestScreenshotRepository_List_WorldName_escapesLikeWildcards(t *testing.T) {
+	dir := t.TempDir()
+	db, err := sql.Open("sqlite", filepath.Join(dir, "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if schemaErr := applySchema(db, nil); schemaErr != nil {
+		t.Fatal(schemaErr)
+	}
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Second)
+	worlds := []struct {
+		id, name, shotID string
+	}{
+		{"wrld_under", "Has_Underscore", "s_under"},
+		{"wrld_plain", "PlainWorld", "s_plain"},
+		{"wrld_pct", "100% Fun", "s_pct"},
+		{"wrld_slash", `Path\Name`, "s_slash"},
+		{"wrld_beta_room", "Beta_Room", "s_beta_room"},
+		{"wrld_beta_x", "BetaXRoom", "s_beta_x"},
+	}
+	repo := NewScreenshotRepository(db)
+	for _, w := range worlds {
+		if _, insErr := db.ExecContext(ctx, `INSERT INTO world_info (world_id, display_name, last_visited_at) VALUES (?, ?, ?)`,
+			w.id, w.name, now.Format(time.RFC3339)); insErr != nil {
+			t.Fatal(insErr)
+		}
+		if saveErr := repo.Save(ctx, &media.Screenshot{ID: w.shotID, FilePath: "/tmp/" + w.shotID + ".png", WorldID: w.id, TakenAt: &now}); saveErr != nil {
+			t.Fatal(saveErr)
+		}
+	}
+
+	assertIDs := func(t *testing.T, query string, want ...string) {
+		t.Helper()
+		list, listErr := repo.List(ctx, &media.ScreenshotFilter{WorldName: query})
+		if listErr != nil {
+			t.Fatal(listErr)
+		}
+		got := make(map[string]struct{}, len(list))
+		for _, s := range list {
+			got[s.ID] = struct{}{}
+		}
+		if len(got) != len(want) {
+			t.Fatalf("WorldName %q: got %d rows %#v, want %v", query, len(list), idsOf(list), want)
+		}
+		for _, id := range want {
+			if _, ok := got[id]; !ok {
+				t.Fatalf("WorldName %q: missing %s in %#v", query, id, idsOf(list))
+			}
+		}
+	}
+
+	assertIDs(t, "_", "s_under", "s_beta_room")
+	assertIDs(t, "%", "s_pct")
+	assertIDs(t, `\`, "s_slash")
+	assertIDs(t, "Beta_", "s_beta_room")
+	assertIDs(t, "Plain", "s_plain")
+}
+
+func idsOf(list []*media.Screenshot) []string {
+	ids := make([]string, 0, len(list))
+	for _, s := range list {
+		ids = append(ids, s.ID)
+	}
+	return ids
 }
 
 func TestScreenshotRepository_GetByID_GetByFilePath_ListFilters(t *testing.T) {
