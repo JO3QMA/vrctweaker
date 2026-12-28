@@ -31,6 +31,7 @@ import {
 } from "./seed-data";
 import { PARTICLE_LIMITER_MOCK_SETTINGS } from "./particle-limiter-mock";
 import { createLaunchJoinMockHelpers } from "./launch-join-mock";
+import { createOscHubHostMockHelpers } from "./osc-hub-host-mock";
 
 export interface MockWailsOptions {
   /** true のとき遭遇ログを55件に増やす（ページネーション E2E / スクショ用） */
@@ -178,6 +179,7 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         };
       }
       const launchJoinHelpers = (${createLaunchJoinMockHelpers.toString()})();
+      const oscHubHostHelpers = (${createOscHubHostMockHelpers.toString()})();
       function e2eParseLaunchArgsForGUI(args) {
         const dto = e2eDefaultLaunchArgsDTO();
         const text = String(args || '');
@@ -938,23 +940,10 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         },
         DefaultVRChatPictureFolder: () =>
           Promise.resolve('C:\\\\Temp\\\\VRChatTweakerE2E\\\\Pictures\\\\VRChat'),
-        OscHubHostIsValid: (host) => {
-          const h = String(host ?? '').trim();
-          if (!h || h === 'example.com') return Promise.resolve(false);
-          return Promise.resolve(
-            h === 'localhost' || h.includes('.') || h.includes(':'),
-          );
-        },
-        OscHubHostIsLoopback: (host) => {
-          const h = String(host ?? '').trim().toLowerCase();
-          return Promise.resolve(
-            h === 'localhost' ||
-              h.startsWith('127.') ||
-              h === '::1' ||
-              h === '0:0:0:0:0:0:0:1' ||
-              h === '::ffff:127.0.0.1',
-          );
-        },
+        OscHubHostIsValid: (host) =>
+          Promise.resolve(oscHubHostHelpers.oscHubHostIsValid(host)),
+        OscHubHostIsLoopback: (host) =>
+          Promise.resolve(oscHubHostHelpers.oscHubHostIsLoopback(host)),
         GetOscHubSettings: () => {
           if (oscHubOptions.settingsLoadError) {
             return Promise.reject(new Error('oscHubLoadFailed'));

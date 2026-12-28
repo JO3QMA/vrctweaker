@@ -1,6 +1,9 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/vue3-vite";
 import OscHubView from "./OscHubView.vue";
 import { withWailsApp } from "../stories/wailsDecorator";
+import { createOscHubHostMockHelpers } from "../../e2e/fixtures/osc-hub-host-mock";
+
+const oscHubHostHelpers = createOscHubHostMockHelpers();
 
 const baseSettings = () =>
   Promise.resolve({
@@ -18,23 +21,6 @@ const baseSettings = () =>
     ],
   });
 
-function oscHubHostIsValidStub(host: string): boolean {
-  const h = host.trim();
-  if (!h || h === "example.com") return false;
-  return h === "localhost" || h.includes(".") || h.includes(":");
-}
-
-function oscHubHostIsLoopbackStub(host: string): boolean {
-  const h = host.trim().toLowerCase();
-  return (
-    h === "localhost" ||
-    h.startsWith("127.") ||
-    h === "::1" ||
-    h === "0:0:0:0:0:0:0:1" ||
-    h === "::ffff:127.0.0.1"
-  );
-}
-
 function withOscHubWails(
   status: () => Promise<Record<string, unknown>>,
   extra: Record<string, (...args: never[]) => unknown> = {},
@@ -47,9 +33,9 @@ function withOscHubWails(
     StopOscHub: () => Promise.resolve(),
     OpenExternalURL: () => Promise.resolve(),
     OscHubHostIsValid: (host: string) =>
-      Promise.resolve(oscHubHostIsValidStub(host)),
+      Promise.resolve(oscHubHostHelpers.oscHubHostIsValid(host)),
     OscHubHostIsLoopback: (host: string) =>
-      Promise.resolve(oscHubHostIsLoopbackStub(host)),
+      Promise.resolve(oscHubHostHelpers.oscHubHostIsLoopback(host)),
     ...extra,
   });
 }

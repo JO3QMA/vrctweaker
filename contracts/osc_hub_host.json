@@ -1,0 +1,358 @@
+{
+  "hostCases": [
+    {
+      "name": "ipv4 loopback default",
+      "host": "127.0.0.1",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv4 loopback start of 127/8",
+      "host": "127.0.0.0",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv4 loopback arbitrary 127/8",
+      "host": "127.1.2.3",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv4 loopback end of 127/8",
+      "host": "127.255.255.255",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "localhost lowercase",
+      "host": "localhost",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "localhost uppercase",
+      "host": "LOCALHOST",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "localhost mixed case with surrounding spaces",
+      "host": " LocalHost ",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv4 loopback with surrounding spaces and tabs",
+      "host": "\t 127.0.0.1 \t",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv6 loopback short",
+      "host": "::1",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv6 loopback expanded",
+      "host": "0:0:0:0:0:0:0:1",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv6 loopback full zero-padded",
+      "host": "0000:0000:0000:0000:0000:0000:0000:0001",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv6 loopback partially compressed",
+      "host": "0::0001",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv6 loopback single-group compression",
+      "host": "0:0:0:0:0:0::1",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv4-mapped ipv6 loopback 127.0.0.1",
+      "host": "::ffff:127.0.0.1",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv4-mapped ipv6 loopback uppercase FFFF",
+      "host": "::FFFF:127.0.0.1",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv4-mapped ipv6 loopback non-.1 in 127/8",
+      "host": "::ffff:127.1.2.3",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv4-mapped ipv6 loopback expanded form",
+      "host": "0:0:0:0:0:ffff:127.0.0.1",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv4-mapped ipv6 loopback hex notation",
+      "host": "::ffff:7f00:1",
+      "wantValid": true,
+      "wantLoopback": true
+    },
+    {
+      "name": "ipv4 unspecified wildcard",
+      "host": "0.0.0.0",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 private LAN address",
+      "host": "192.168.0.10",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 boundary below 127/8",
+      "host": "126.255.255.255",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 boundary above 127/8",
+      "host": "128.0.0.1",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 unspecified wildcard",
+      "host": "::",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 link-local",
+      "host": "fe80::1",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 documentation address",
+      "host": "2001:db8::1",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 non-loopback ::2",
+      "host": "::2",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4-mapped ipv6 non-loopback",
+      "host": "::ffff:192.168.1.1",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4-mapped ipv6 wildcard",
+      "host": "::ffff:0.0.0.0",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4-mapped ipv6 hex non-loopback",
+      "host": "::ffff:7e00:1",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4-compatible ipv6 is not loopback",
+      "host": "::127.0.0.1",
+      "wantValid": true,
+      "wantLoopback": false
+    },
+    {
+      "name": "empty string",
+      "host": "",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "whitespace only",
+      "host": "   ",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "hostname example.com",
+      "host": "example.com",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "arbitrary hostname with dot",
+      "host": "foo.bar",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "localhost subdomain",
+      "host": "localhost.localdomain",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 octet out of range",
+      "host": "127.0.0.999",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 octet 256",
+      "host": "127.0.0.256",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 non-numeric suffix after 127.",
+      "host": "127.foo",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 short form",
+      "host": "127.1",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 too many octets",
+      "host": "127.0.0.1.1",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 leading zero rejected by Go net.ParseIP",
+      "host": "127.0.0.01",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 empty octet",
+      "host": "127.0..1",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 negative octet",
+      "host": "-1.0.0.1",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 all colons",
+      "host": "::::",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 group over 4 hex digits",
+      "host": "12345::1",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 multiple double colons",
+      "host": "::1::1",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 too many groups",
+      "host": "1:2:3:4:5:6:7:8:9",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 double colon compressing zero groups",
+      "host": "1:2:3:4:5:6:7::8",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 too few groups without compression",
+      "host": "1:2:3:4:5:6:7",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 single leading colon",
+      "host": ":1",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 single trailing colon",
+      "host": "1:",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 zone id rejected",
+      "host": "::1%lo0",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv6 bracketed literal rejected",
+      "host": "[::1]",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "ipv4 with port rejected",
+      "host": "127.0.0.1:9001",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "trailing newline rejected before trim",
+      "host": "127.0.0.1\n",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "carriage return rejected before trim",
+      "host": "127.0.0.1\r",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "internal space rejected",
+      "host": "127. 0.0.1",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "embedded ipv4 in ipv6 with invalid octet",
+      "host": "::ffff:127.0.0.999",
+      "wantValid": false,
+      "wantLoopback": false
+    },
+    {
+      "name": "embedded ipv4 in ipv6 too many groups",
+      "host": "1:2:3:4:5:6:7:127.0.0.1",
+      "wantValid": false,
+      "wantLoopback": false
+    }
+  ]
+}
