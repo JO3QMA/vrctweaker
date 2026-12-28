@@ -359,6 +359,44 @@ func TestWrite_preservesFileMode(t *testing.T) {
 	}
 }
 
+func TestWrite_preservesSymlinkTarget(t *testing.T) {
+	uc, _, dir := newCookieUC(t)
+	realDir := t.TempDir()
+	realCfg := filepath.Join(realDir, "yt-dlp-config")
+	if err := os.WriteFile(realCfg, []byte("--sleep-requests 1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	linkCfg := filepath.Join(dir, "config")
+	if err := os.Symlink(realCfg, linkCfg); err != nil {
+		t.Skipf("symlink unsupported: %v", err)
+	}
+	ackCookie(t, uc)
+	if err := uc.SetBrowserSource(context.Background(), "edge"); err != nil {
+		t.Fatal(err)
+	}
+	lfi, err := os.Lstat(linkCfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lfi.Mode()&os.ModeSymlink == 0 {
+		t.Fatalf("config symlink was clobbered into regular file (mode=%v)", lfi.Mode())
+	}
+	got, err := os.ReadFile(realCfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), "--cookies-from-browser edge") || !strings.Contains(string(got), "--sleep-requests 1") {
+		t.Fatalf("real target not updated: %q", got)
+	}
+	fi, err := os.Stat(realCfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fi.Mode().Perm() != 0o600 {
+		t.Fatalf("real target mode %o want 0600", fi.Mode().Perm())
+	}
+}
+
 func TestGet_quotedCookiesPathWithSpaces(t *testing.T) {
 	uc, _, dir := newCookieUC(t)
 	sub := filepath.Join(dir, "my cookies")
