@@ -41,8 +41,3 @@ func OscHubHostIsLoopback(host string) bool {
 	}
 	return ip.IsLoopback()
 }
-
-// OscHubListenHostIsValid reports whether host is allowed as an OSC hub listen address.
-func OscHubListenHostIsValid(host string) bool {
-	return OscHubHostIsLoopback(host)
-}

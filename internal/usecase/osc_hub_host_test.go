@@ -53,22 +53,6 @@ func TestOscHubHostIsValid(t *testing.T) {
 	}
 }
 
-func TestOscHubListenHostIsValid(t *testing.T) {
-	t.Parallel()
-	allowed := []string{"127.0.0.1", "127.1.2.3", "localhost", "::1", "::ffff:127.0.0.1"}
-	for _, host := range allowed {
-		if !OscHubListenHostIsValid(host) {
-			t.Fatalf("%q should be a valid listen host", host)
-		}
-	}
-	rejected := []string{"0.0.0.0", "::", "192.168.1.5", "fe80::1", "not-an-ip", ""}
-	for _, host := range rejected {
-		if OscHubListenHostIsValid(host) {
-			t.Fatalf("%q should not be a valid listen host", host)
-		}
-	}
-}
-
 func TestOscHubHostIsLoopback(t *testing.T) {
 	t.Parallel()
 	loopback := []string{
