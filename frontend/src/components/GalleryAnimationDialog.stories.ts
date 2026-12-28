@@ -36,6 +36,7 @@ const meta: Meta<typeof GalleryAnimationDialog> = {
     withWailsApp({
       ScreenshotExportPreviewDataURL: () => Promise.resolve(preview),
       ScreenshotThumbnailDataURL: () => Promise.resolve(preview),
+      CancelGalleryAnimationEstimate: () => Promise.resolve(),
       EstimateGalleryAnimation: () =>
         Promise.resolve({
           width: 720,
@@ -82,6 +83,7 @@ export const OverXLimit: Story = {
     withWailsApp({
       ScreenshotExportPreviewDataURL: () => Promise.resolve(preview),
       ScreenshotThumbnailDataURL: () => Promise.resolve(preview),
+      CancelGalleryAnimationEstimate: () => Promise.resolve(),
       EstimateGalleryAnimation: () =>
         Promise.resolve({
           width: 1080,

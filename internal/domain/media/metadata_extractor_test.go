@@ -13,6 +13,16 @@ import (
 //go:embed testdata/minimal_exif.jpg
 var minimalEXIFJPEG []byte
 
+func TestExtract_skipsGIFWithoutRequiringReadablePayload(t *testing.T) {
+	got, err := Extract(filepath.Join(t.TempDir(), "missing.gif"))
+	if err != nil {
+		t.Fatalf("Extract() err = %v", err)
+	}
+	if got.WorldID != "" || got.TakenAt != nil {
+		t.Fatalf("GIF extract = %+v, want empty metadata", got)
+	}
+}
+
 func TestDefaultMetadataExtractor_Extract_DoesNotUseFilenameWorldID(t *testing.T) {
 	got, err := Extract("/screenshots/VRChat_wrld_abc123def_456.png")
 	if err != nil {

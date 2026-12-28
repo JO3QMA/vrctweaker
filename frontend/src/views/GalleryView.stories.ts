@@ -6,6 +6,7 @@ const galleryWailsBase = {
   Screenshots: () => Promise.resolve([]),
   SearchScreenshots: () => Promise.resolve([]),
   ScreenshotPlaybackDataURL: () => Promise.resolve(""),
+  CancelGalleryAnimationEstimate: () => Promise.resolve(),
   EstimateGalleryAnimation: () =>
     Promise.resolve({
       width: 720,

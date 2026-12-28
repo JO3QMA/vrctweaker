@@ -48,7 +48,7 @@ func TestEncodeGalleryAnimationGIF_requiresTwoFrames(t *testing.T) {
 	if err := writeSolidPNG(p, 32, 24, color.RGBA{R: 200, A: 255}); err != nil {
 		t.Fatal(err)
 	}
-	_, _, err := EncodeGalleryAnimationGIF([]string{p}, GalleryAnimationOptions{FrameIntervalMs: 200, Loop: true, MaxLongEdge: 480})
+	_, _, err := EncodeGalleryAnimationGIF(context.Background(), []string{p}, GalleryAnimationOptions{FrameIntervalMs: 200, Loop: true, MaxLongEdge: 480})
 	if err == nil {
 		t.Fatal("expected min-frame validation error")
 	}
@@ -63,7 +63,7 @@ func TestEncodeGalleryAnimationGIF_rejectsTooManyFrames(t *testing.T) {
 	if err := writeSolidPNG(paths[0], 16, 16, color.RGBA{G: 180, A: 255}); err != nil {
 		t.Fatal(err)
 	}
-	_, _, err := EncodeGalleryAnimationGIF(paths, GalleryAnimationOptions{FrameIntervalMs: 100, Loop: true, MaxLongEdge: 480})
+	_, _, err := EncodeGalleryAnimationGIF(context.Background(), paths, GalleryAnimationOptions{FrameIntervalMs: 100, Loop: true, MaxLongEdge: 480})
 	if err == nil {
 		t.Fatal("expected max-frame validation error")
 	}
@@ -80,7 +80,7 @@ func TestEncodeGalleryAnimationGIF_mixedSizesIntervalAndLoop(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	data, res, err := EncodeGalleryAnimationGIF([]string{p1, p2}, GalleryAnimationOptions{
+	data, res, err := EncodeGalleryAnimationGIF(context.Background(), []string{p1, p2}, GalleryAnimationOptions{
 		FrameIntervalMs: 500,
 		Loop:            true,
 		MaxLongEdge:     480,
@@ -115,7 +115,7 @@ func TestEncodeGalleryAnimationGIF_mixedSizesIntervalAndLoop(t *testing.T) {
 		t.Fatalf("gif config %dx%d", g.Config.Width, g.Config.Height)
 	}
 
-	dataOnce, _, err := EncodeGalleryAnimationGIF([]string{p1, p2}, GalleryAnimationOptions{
+	dataOnce, _, err := EncodeGalleryAnimationGIF(context.Background(), []string{p1, p2}, GalleryAnimationOptions{
 		FrameIntervalMs: 100,
 		Loop:            false,
 		MaxLongEdge:     480,
@@ -146,11 +146,11 @@ func TestEstimateGalleryAnimation_matchesEncodeSize(t *testing.T) {
 		t.Fatal(err)
 	}
 	opts := GalleryAnimationOptions{FrameIntervalMs: 200, Loop: true, MaxLongEdge: 480}
-	est, err := EstimateGalleryAnimation([]string{p1, p2}, opts)
+	est, err := EstimateGalleryAnimation(context.Background(), []string{p1, p2}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, enc, err := EncodeGalleryAnimationGIF([]string{p1, p2}, opts)
+	data, enc, err := EncodeGalleryAnimationGIF(context.Background(), []string{p1, p2}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -315,12 +315,29 @@ func TestMediaUseCase_IngestScreenshotFile_GIF(t *testing.T) {
 	}
 }
 
-func TestIsGalleryImageExt(t *testing.T) {
-	if !IsGalleryImageExt(".gif") || !IsGalleryImageExt(".PNG") {
-		t.Fatal("expected png/gif to be gallery images")
+func TestEncodeGalleryAnimationGIF_respectsCanceledContext(t *testing.T) {
+	dir := t.TempDir()
+	p1 := filepath.Join(dir, "a.png")
+	p2 := filepath.Join(dir, "b.png")
+	if err := writeSolidPNG(p1, 16, 16, color.RGBA{A: 255}); err != nil {
+		t.Fatal(err)
 	}
-	if IsGalleryImageExt(".txt") {
-		t.Fatal("txt should not be a gallery image")
+	if err := writeSolidPNG(p2, 16, 16, color.RGBA{R: 255, A: 255}); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, _, err := EncodeGalleryAnimationGIF(ctx, []string{p1, p2}, GalleryAnimationOptions{
+		FrameIntervalMs: 200, Loop: true, MaxLongEdge: 480,
+	})
+	if err == nil {
+		t.Fatal("expected canceled context to stop encoding")
+	}
+}
+
+func TestXAnimationGIFTargetBytes_usesDecimalMegabytes(t *testing.T) {
+	if XAnimationGIFTargetBytes != 15_000_000 {
+		t.Fatalf("XAnimationGIFTargetBytes = %d, want 15000000", XAnimationGIFTargetBytes)
 	}
 }
 
@@ -360,14 +377,17 @@ func TestGalleryAnimationDelayCentiseconds(t *testing.T) {
 	}
 }
 
-func TestScreenshotPlaybackDataURL_acceptsGIFLargerThanStillSourceLimit(t *testing.T) {
+func TestScreenshotPlaybackDataURL_fallsBackWhenGIFExceedsDataURLCap(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "large.gif")
-	f, err := os.Create(path)
+	if err := writeTinyGIF(path); err != nil {
+		t.Fatal(err)
+	}
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if truncErr := f.Truncate(galleryAnimationMaxSource + 1); truncErr != nil {
+	if truncErr := f.Truncate(galleryAnimationPlaybackGIFDataURLMaxBytes + 1); truncErr != nil {
 		_ = f.Close()
 		t.Fatal(truncErr)
 	}
@@ -381,36 +401,8 @@ func TestScreenshotPlaybackDataURL_acceptsGIFLargerThanStillSourceLimit(t *testi
 	}
 	uc := NewMediaUseCase(repo, nil, nil)
 	play, err := uc.ScreenshotPlaybackDataURL(context.Background(), "gif-large")
-	if err != nil {
-		t.Fatalf("playback of GIF larger than still source limit: %v", err)
-	}
-	if !strings.HasPrefix(play, "data:image/gif;base64,") {
-		t.Fatalf("playback should be gif data url, got %q", play[:min(32, len(play))])
-	}
-}
-
-func TestScreenshotPlaybackDataURL_rejectsGIFOverPlaybackLimit(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "huge.gif")
-	f, err := os.Create(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if truncErr := f.Truncate(galleryAnimationPlaybackGIFMaxBytes + 1); truncErr != nil {
-		_ = f.Close()
-		t.Fatal(truncErr)
-	}
-	if closeErr := f.Close(); closeErr != nil {
-		t.Fatal(closeErr)
-	}
-	repo := newMockScreenshotRepo()
-	s := &media.Screenshot{ID: "gif-huge", FilePath: path, TakenAt: timePtr(time.Now())}
-	if saveErr := repo.Save(context.Background(), s); saveErr != nil {
-		t.Fatal(saveErr)
-	}
-	uc := NewMediaUseCase(repo, nil, nil)
-	if _, err := uc.ScreenshotPlaybackDataURL(context.Background(), "gif-huge"); err == nil {
-		t.Fatal("expected oversized GIF playback to fail")
+	if err == nil && strings.HasPrefix(play, "data:image/gif;base64,") {
+		t.Fatal("GIF over the data URL cap should not be inlined as image/gif")
 	}
 }
 

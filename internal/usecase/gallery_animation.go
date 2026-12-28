@@ -23,17 +23,16 @@ import (
 )
 
 const (
-	// XAnimationGIFTargetBytes is the X (Twitter) animated GIF upload guideline (15 MiB).
-	XAnimationGIFTargetBytes int64 = 15 << 20
+	// XAnimationGIFTargetBytes is the X (Twitter) animated GIF upload guideline (15 MB).
+	XAnimationGIFTargetBytes int64 = 15_000_000
 	// GalleryAnimationMinFrames is the minimum number of source images.
 	GalleryAnimationMinFrames = 2
 	// GalleryAnimationMaxFrames is the maximum number of source images.
 	GalleryAnimationMaxFrames = 30
 	galleryAnimationMaxSource = 40 << 20
-	// galleryAnimationPlaybackGIFMaxBytes caps GIF detail playback. Encoded
-	// animations can exceed the still-image source limit.
-	galleryAnimationPlaybackGIFMaxBytes = 128 << 20
-	galleryAnimationPalette             = 256
+	// galleryAnimationPlaybackGIFDataURLMaxBytes caps GIF bytes inlined as a data URL.
+	galleryAnimationPlaybackGIFDataURLMaxBytes = 32 << 20
+	galleryAnimationPalette                    = 256
 )
 
 // GalleryAnimationOptions controls GIF encoding.
@@ -100,31 +99,56 @@ func validateGalleryAnimationPaths(paths []string) error {
 	return nil
 }
 
-// EstimateGalleryAnimation encodes the GIF in memory and returns size without writing a file.
-func EstimateGalleryAnimation(paths []string, opts GalleryAnimationOptions) (GalleryAnimationResult, error) {
-	_, res, err := EncodeGalleryAnimationGIF(paths, opts)
+// EstimateGalleryAnimation encodes the GIF and returns size without writing a file.
+func EstimateGalleryAnimation(ctx context.Context, paths []string, opts GalleryAnimationOptions) (GalleryAnimationResult, error) {
+	var counter countingWriter
+	res, err := encodeGalleryAnimationGIF(ctx, paths, opts, &counter)
 	return res, err
 }
 
 // EncodeGalleryAnimationGIF builds an animated GIF from still frames.
 // Mixed aspect ratios are letterboxed onto the first frame's aspect ratio, then
 // scaled so the long edge matches opts.MaxLongEdge. Frames are decoded one at a time.
-func EncodeGalleryAnimationGIF(paths []string, opts GalleryAnimationOptions) ([]byte, GalleryAnimationResult, error) {
-	opts, err := NormalizeGalleryAnimationOptions(opts)
+func EncodeGalleryAnimationGIF(ctx context.Context, paths []string, opts GalleryAnimationOptions) ([]byte, GalleryAnimationResult, error) {
+	var buf bytes.Buffer
+	res, err := encodeGalleryAnimationGIF(ctx, paths, opts, &buf)
 	if err != nil {
 		return nil, GalleryAnimationResult{}, err
 	}
+	return buf.Bytes(), res, nil
+}
+
+type countingWriter struct {
+	n int64
+}
+
+func (w *countingWriter) Write(p []byte) (int, error) {
+	w.n += int64(len(p))
+	return len(p), nil
+}
+
+func encodeGalleryAnimationGIF(ctx context.Context, paths []string, opts GalleryAnimationOptions, w io.Writer) (GalleryAnimationResult, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return GalleryAnimationResult{}, err
+	}
+	opts, err := NormalizeGalleryAnimationOptions(opts)
+	if err != nil {
+		return GalleryAnimationResult{}, err
+	}
 	if vErr := validateGalleryAnimationPaths(paths); vErr != nil {
-		return nil, GalleryAnimationResult{}, vErr
+		return GalleryAnimationResult{}, vErr
 	}
 
 	first, err := decodeAnimationSourceFrame(paths[0])
 	if err != nil {
-		return nil, GalleryAnimationResult{}, err
+		return GalleryAnimationResult{}, err
 	}
 	canvasW, canvasH := animationCanvasSize(first.Bounds().Dx(), first.Bounds().Dy(), opts.MaxLongEdge)
 	if canvasW < 1 || canvasH < 1 {
-		return nil, GalleryAnimationResult{}, fmt.Errorf("invalid canvas size")
+		return GalleryAnimationResult{}, fmt.Errorf("invalid canvas size")
 	}
 
 	fitted := make([]*image.RGBA, 0, len(paths))
@@ -133,13 +157,19 @@ func EncodeGalleryAnimationGIF(paths []string, opts GalleryAnimationOptions) ([]
 	first = nil
 
 	for i := 1; i < len(paths); i++ {
+		if err := ctx.Err(); err != nil {
+			return GalleryAnimationResult{}, err
+		}
 		src, decErr := decodeAnimationSourceFrame(paths[i])
 		if decErr != nil {
-			return nil, GalleryAnimationResult{}, decErr
+			return GalleryAnimationResult{}, decErr
 		}
 		fitted = append(fitted, fitAnimationFrame(src, canvasW, canvasH))
 	}
 
+	if err := ctx.Err(); err != nil {
+		return GalleryAnimationResult{}, err
+	}
 	palette := buildAnimationPalette(fitted, galleryAnimationPalette)
 	delay := GalleryAnimationDelayCs(opts.FrameIntervalMs)
 	loopCount := -1
@@ -158,25 +188,27 @@ func EncodeGalleryAnimationGIF(paths []string, opts GalleryAnimationOptions) ([]
 		},
 	}
 	for _, rgba := range fitted {
+		if err := ctx.Err(); err != nil {
+			return GalleryAnimationResult{}, err
+		}
 		paletted := image.NewPaletted(rgba.Bounds(), palette)
 		xdraw.FloydSteinberg.Draw(paletted, paletted.Bounds(), rgba, image.Point{})
 		out.Image = append(out.Image, paletted)
 		out.Delay = append(out.Delay, delay)
 	}
 
-	var buf bytes.Buffer
-	if err := gif.EncodeAll(&buf, out); err != nil {
-		return nil, GalleryAnimationResult{}, fmt.Errorf("encode gif: %w", err)
+	counter := &countingWriter{}
+	if err := gif.EncodeAll(io.MultiWriter(w, counter), out); err != nil {
+		return GalleryAnimationResult{}, fmt.Errorf("encode gif: %w", err)
 	}
-	data := buf.Bytes()
 	res := GalleryAnimationResult{
 		Width:         canvasW,
 		Height:        canvasH,
-		ByteSize:      int64(len(data)),
+		ByteSize:      counter.n,
 		FrameCount:    len(paths),
-		ExceedsXLimit: int64(len(data)) > XAnimationGIFTargetBytes,
+		ExceedsXLimit: counter.n > XAnimationGIFTargetBytes,
 	}
-	return data, res, nil
+	return res, nil
 }
 
 func animationCanvasSize(srcW, srcH, maxLongEdge int) (int, int) {
@@ -253,7 +285,7 @@ func decodeAnimationSourceFrame(path string) (image.Image, error) {
 	if info.Size() > galleryAnimationMaxSource {
 		return nil, fmt.Errorf("frame file too large")
 	}
-	if !IsGalleryImagePath(path) {
+	if !media.IsGalleryImagePath(path) {
 		return nil, fmt.Errorf("unsupported frame type")
 	}
 	f, err := os.Open(path)
@@ -519,7 +551,7 @@ func (uc *MediaUseCase) CreateGalleryAnimation(ctx context.Context, paths []stri
 			return nil, GalleryAnimationResult{}, err
 		}
 	}
-	data, res, err := EncodeGalleryAnimationGIF(paths, opts)
+	data, res, err := EncodeGalleryAnimationGIF(ctx, paths, opts)
 	if err != nil {
 		return nil, GalleryAnimationResult{}, err
 	}
@@ -538,9 +570,11 @@ func (uc *MediaUseCase) CreateGalleryAnimation(ctx context.Context, paths []stri
 	}
 	shot, _, ingestErr := uc.IngestScreenshotFile(ctx, outPath)
 	if ingestErr != nil {
+		_ = os.Remove(outPath)
 		return nil, GalleryAnimationResult{}, ingestErr
 	}
 	if shot == nil {
+		_ = os.Remove(outPath)
 		return nil, GalleryAnimationResult{}, fmt.Errorf("failed to register animation in gallery")
 	}
 	res.OutputPath = outPath
@@ -562,7 +596,7 @@ func (uc *MediaUseCase) ScreenshotPlaybackDataURL(ctx context.Context, id string
 		return "", errScreenshotNotFound
 	}
 	path := filepath.Clean(s.FilePath)
-	if !IsGalleryGIFPath(path) {
+	if !media.IsGalleryGIFPath(path) {
 		return uc.ScreenshotThumbnailDataURL(ctx, id)
 	}
 	info, err := os.Stat(path)
@@ -572,8 +606,8 @@ func (uc *MediaUseCase) ScreenshotPlaybackDataURL(ctx context.Context, id string
 	if !info.Mode().IsRegular() {
 		return "", fmt.Errorf("screenshot path is not a regular file")
 	}
-	if info.Size() > galleryAnimationPlaybackGIFMaxBytes {
-		return "", fmt.Errorf("screenshot file too large")
+	if info.Size() > galleryAnimationPlaybackGIFDataURLMaxBytes {
+		return uc.ScreenshotThumbnailDataURL(ctx, id)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {

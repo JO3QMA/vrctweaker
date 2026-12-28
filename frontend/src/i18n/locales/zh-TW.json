@@ -406,6 +406,7 @@
     "animationSaving": "儲存中…",
     "animationSaved": "已儲存到Gallery",
     "animationSaveFailed": "無法儲存動畫",
+    "animationMaxFrames": "動畫最多可選擇{count}張",
     "animationEstimateFailed": "無法預估大小",
     "animationRemoveFrame": "移除此影格",
     "animationMoveLeft": "前移",

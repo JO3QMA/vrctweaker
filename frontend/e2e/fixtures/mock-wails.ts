@@ -785,6 +785,7 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
             jpegQuality: 85,
           }),
         RevealExportedFile: () => Promise.resolve(),
+        CancelGalleryAnimationEstimate: () => Promise.resolve(),
         EstimateGalleryAnimation: (_ids, _opts) =>
           Promise.resolve({
             width: 720,

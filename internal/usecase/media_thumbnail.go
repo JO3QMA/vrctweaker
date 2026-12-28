@@ -21,9 +21,10 @@ import (
 )
 
 const (
-	screenshotThumbMaxEdge     = 400
-	screenshotThumbJPEGQuality = 80
-	screenshotMaxSourceBytes   = 40 << 20 // 40 MiB
+	screenshotThumbMaxEdge      = 400
+	screenshotThumbJPEGQuality  = 80
+	screenshotMaxSourceBytes    = 40 << 20 // 40 MiB
+	screenshotGIFMaxSourceBytes = 128 << 20
 )
 
 var (
@@ -51,7 +52,7 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 
 	path := filepath.Clean(s.FilePath)
 	ext := strings.ToLower(filepath.Ext(path))
-	if !IsGalleryImageExt(ext) {
+	if !media.IsGalleryImageExt(ext) {
 		return nil, fmt.Errorf("unsupported image extension: %s", ext)
 	}
 
@@ -64,8 +65,8 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 	}
 	sourceSize := info.Size()
 	maxSourceBytes := int64(screenshotMaxSourceBytes)
-	if IsGalleryGIFPath(path) {
-		maxSourceBytes = galleryAnimationPlaybackGIFMaxBytes
+	if media.IsGalleryGIFPath(path) {
+		maxSourceBytes = screenshotGIFMaxSourceBytes
 	}
 	if sourceSize > maxSourceBytes {
 		return nil, fmt.Errorf("screenshot file too large")

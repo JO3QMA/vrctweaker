@@ -43,6 +43,9 @@ type App struct {
 	galleryScanCancel context.CancelFunc
 	galleryScanDone   chan struct{}
 
+	galleryAnimEstimateMu     sync.Mutex
+	galleryAnimEstimateCancel context.CancelFunc
+
 	pipelineMu     sync.Mutex
 	pipelineCancel context.CancelFunc
 	pipelineDone   chan struct{}

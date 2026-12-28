@@ -896,6 +896,10 @@ export const App = {
     (a, ids: string[], opts: GalleryAnimationOptionsDTO) =>
       a.CreateGalleryAnimation(ids, toWailsGalleryAnimationOptions(opts)),
   ),
+  cancelGalleryAnimationEstimate: bindGo(
+    (a) => a.CancelGalleryAnimationEstimate(),
+    undefined,
+  ),
   revealExportedFile: bindGo(
     (a, path: string) => a.RevealExportedFile(path),
     undefined,

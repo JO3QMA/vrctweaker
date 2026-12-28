@@ -39,6 +39,29 @@ func TestScreenshotPathInGalleryScope_emptyPrefixFailsClosed(t *testing.T) {
 	}
 }
 
+func TestPathHasGalleryScopePrefix_emptyPrefixFailsClosed(t *testing.T) {
+	if PathHasGalleryScopePrefix("/Pictures/VRChat/a.png", "", false) {
+		t.Fatal("empty prefix must not match")
+	}
+}
+
+func TestPathHasGalleryScopePrefix_rejectsCleanedTraversal(t *testing.T) {
+	prefix := `/Pictures/VRChat/`
+	if PathHasGalleryScopePrefix(`/Pictures/VRChat/../../etc/passwd`, prefix, false) {
+		t.Fatal("cleaned traversal path must be rejected")
+	}
+}
+
+func TestScreenshotPathInGalleryScope_unresolvedSentinel(t *testing.T) {
+	err := ScreenshotPathInGalleryScope("/Pictures/VRChat/a.png", "")
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	if err != ErrGalleryScopeUnresolved {
+		t.Fatalf("got %v, want ErrGalleryScopeUnresolved", err)
+	}
+}
+
 func TestPathHasGalleryScopePrefix_caseSensitivity(t *testing.T) {
 	prefix := `C:/Users/Alice/Pictures/VRChat/`
 	mixedCase := `c:/users/alice/pictures/vrchat/2026/shot.png`

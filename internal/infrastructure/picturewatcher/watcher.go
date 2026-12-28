@@ -125,14 +125,10 @@ func (w *run) handleEvent(ev fsnotify.Event) {
 		_ = w.watchDirTree(name)
 		return
 	}
-	if !isImageFile(name) {
+	if !media.IsGalleryImagePath(name) {
 		return
 	}
 	w.scheduleIngest(name)
-}
-
-func isImageFile(path string) bool {
-	return media.IsGalleryImagePath(path)
 }
 
 func (w *run) scheduleIngest(path string) {

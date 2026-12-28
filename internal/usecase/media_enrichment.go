@@ -105,6 +105,9 @@ func (uc *MediaUseCase) EnrichScreenshot(ctx context.Context, screenshotID strin
 	if s == nil {
 		return nil, errScreenshotNotFound
 	}
+	if media.IsGalleryGIFPath(s.FilePath) {
+		return nil, nil
+	}
 	return uc.enrichScreenshotRow(ctx, s, writeFile, nil)
 }
 
@@ -126,6 +129,9 @@ func readScreenshotFileMeta(path string) (screenshotFileMeta, error) {
 }
 
 func (uc *MediaUseCase) enrichScreenshotRow(ctx context.Context, s *media.Screenshot, writeFile bool, fileMeta *screenshotFileMeta) (*EnrichScreenshotResult, error) {
+	if media.IsGalleryGIFPath(s.FilePath) {
+		return nil, nil
+	}
 	existing, err := uc.enrichment.GetByScreenshotID(ctx, s.ID)
 	if err != nil {
 		return nil, err

@@ -121,7 +121,7 @@ func (uc *MediaUseCase) ingestScreenshotFile(ctx context.Context, path string, i
 	if !info.Mode().IsRegular() {
 		return nil, false, nil
 	}
-	if !IsGalleryImagePath(path) {
+	if !media.IsGalleryImagePath(path) {
 		return nil, false, nil
 	}
 
@@ -202,7 +202,7 @@ func (uc *MediaUseCase) IngestUnderPictureRootSince(ctx context.Context, basePat
 		if fi.IsDir() {
 			return nil
 		}
-		if !IsGalleryImagePath(path) {
+		if !media.IsGalleryImagePath(path) {
 			return nil
 		}
 		if !fi.ModTime().After(since) {

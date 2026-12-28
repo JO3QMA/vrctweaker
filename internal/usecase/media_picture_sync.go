@@ -49,7 +49,7 @@ func (uc *MediaUseCase) ingestImagePathsInDir(ctx context.Context, basePath stri
 		if fi.IsDir() {
 			return nil
 		}
-		if !IsGalleryImagePath(path) {
+		if !media.IsGalleryImagePath(path) {
 			return nil
 		}
 		paths = append(paths, path)

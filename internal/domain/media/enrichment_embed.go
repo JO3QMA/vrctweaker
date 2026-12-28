@@ -192,11 +192,14 @@ func atomicReplaceFile(path string, data []byte) error {
 
 // ReadEnrichmentFieldsFromFile extracts enrichment fields from an on-disk screenshot.
 func ReadEnrichmentFieldsFromFile(path string) (EnrichmentFields, error) {
+	ext := strings.ToLower(filepath.Ext(path))
+	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" {
+		return EnrichmentFields{}, nil
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return EnrichmentFields{}, err
 	}
-	ext := strings.ToLower(filepath.Ext(path))
 	var xmp string
 	switch ext {
 	case ".jpg", ".jpeg":

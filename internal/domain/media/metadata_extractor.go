@@ -21,11 +21,14 @@ var wrldIDRE = regexp.MustCompile(`wrld_[a-zA-Z0-9_-]+`)
 //
 // Non-fatal failures return empty metadata and nil error.
 func Extract(path string) (ScreenshotMetadata, error) {
+	ext := strings.ToLower(filepath.Ext(path))
+	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" {
+		return ScreenshotMetadata{}, nil
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return ScreenshotMetadata{}, nil
 	}
-	ext := strings.ToLower(filepath.Ext(path))
 
 	var m ScreenshotMetadata
 	switch ext {

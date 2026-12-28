@@ -407,6 +407,7 @@
     "animationSaving": "저장 중…",
     "animationSaved": "Gallery에 저장했습니다",
     "animationSaveFailed": "애니메이션을 저장하지 못했습니다",
+    "animationMaxFrames": "애니메이션은 최대 {count}장까지 선택할 수 있습니다",
     "animationEstimateFailed": "크기를 예상하지 못했습니다",
     "animationRemoveFrame": "이 프레임 제외",
     "animationMoveLeft": "앞으로",

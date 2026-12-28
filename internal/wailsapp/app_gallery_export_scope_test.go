@@ -45,13 +45,13 @@ func TestPathHasScopePrefix_caseSensitivity(t *testing.T) {
 	mixedCase := `c:/users/alice/pictures/vrchat/2026/shot.png`
 	sibling := `c:/users/alice/pictures/vrchat_old/shot.png`
 
-	if !pathHasScopePrefix(mixedCase, prefix, true) {
+	if !media.PathHasGalleryScopePrefix(mixedCase, prefix, true) {
 		t.Fatalf("expected case-insensitive match for %q under %q", mixedCase, prefix)
 	}
-	if pathHasScopePrefix(sibling, prefix, true) {
+	if media.PathHasGalleryScopePrefix(sibling, prefix, true) {
 		t.Fatalf("expected sibling folder %q to be rejected under %q", sibling, prefix)
 	}
-	if pathHasScopePrefix(mixedCase, prefix, false) {
+	if media.PathHasGalleryScopePrefix(mixedCase, prefix, false) {
 		t.Fatalf("expected case-sensitive mismatch for %q under %q", mixedCase, prefix)
 	}
 }

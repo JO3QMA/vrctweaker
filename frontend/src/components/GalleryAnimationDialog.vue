@@ -64,6 +64,7 @@
           @drop.prevent="onDrop(index)"
         >
           <img
+            v-if="thumbSrc(frame.id)"
             :src="thumbSrc(frame.id)"
             alt=""
             class="gallery-animation-strip-img"
@@ -92,7 +93,7 @@
             <VtButton
               variant="tertiary"
               size="small"
-              :disabled="frames.length <= 2"
+              :disabled="frames.length <= GALLERY_ANIMATION_MIN_FRAMES"
               :aria-label="t('gallery.animationRemoveFrame')"
               :data-testid="`gallery-animation-remove-${frame.id}`"
               @click.stop="removeFrame(index)"
@@ -173,7 +174,7 @@
         variant="primary"
         data-testid="gallery-animation-save"
         :loading="saving"
-        :disabled="frames.length < 2 || saving"
+        :disabled="frames.length < GALLERY_ANIMATION_MIN_FRAMES || saving"
         @click="onSave"
       >
         {{ saving ? t("gallery.animationSaving") : t("gallery.animationSave") }}
@@ -183,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import VtAlert from "./VtAlert.vue";
 import VtButton from "./VtButton.vue";
@@ -193,7 +194,10 @@ import {
   type ScreenshotDTO,
 } from "../wails/app";
 import { showToast } from "../utils/showToast";
-import { sortFramesByTakenAt } from "../views/galleryAnimationNearby";
+import {
+  GALLERY_ANIMATION_MIN_FRAMES,
+  sortFramesByTakenAt,
+} from "../views/galleryAnimationNearby";
 
 const props = defineProps<{
   modelValue: boolean;
@@ -237,6 +241,7 @@ let estimateGeneration = 0;
 let thumbGeneration = 0;
 let dragFrom = -1;
 let unmounted = false;
+let suppressOptionWatch = false;
 const ESTIMATE_DEBOUNCE_MS = 300;
 
 const previewSrc = computed(() => {
@@ -264,7 +269,8 @@ function stopPlay(): void {
 
 function startPlay(): void {
   stopPlay();
-  if (!playing.value || frames.value.length < 2) return;
+  if (!playing.value || frames.value.length < GALLERY_ANIMATION_MIN_FRAMES)
+    return;
   playTimer = setInterval(() => {
     if (unmounted) return;
     const next = previewIndex.value + 1;
@@ -304,10 +310,13 @@ function moveFrame(index: number, delta: number): void {
 }
 
 function removeFrame(index: number): void {
-  if (frames.value.length <= 2) return;
+  if (frames.value.length <= GALLERY_ANIMATION_MIN_FRAMES) return;
   frames.value = frames.value.filter((_, i) => i !== index);
+  if (index < previewIndex.value) {
+    previewIndex.value -= 1;
+  }
   if (previewIndex.value >= frames.value.length) {
-    previewIndex.value = frames.value.length - 1;
+    previewIndex.value = Math.max(0, frames.value.length - 1);
   }
 }
 
@@ -366,6 +375,9 @@ function clearEstimateTimer(): void {
 
 function scheduleEstimate(): void {
   clearEstimateTimer();
+  estimate.value = null;
+  estimateError.value = null;
+  estimating.value = true;
   estimateTimer = setTimeout(() => {
     estimateTimer = null;
     void refreshEstimate();
@@ -375,8 +387,9 @@ function scheduleEstimate(): void {
 async function refreshEstimate(): Promise<void> {
   const gen = ++estimateGeneration;
   estimateError.value = null;
-  if (frames.value.length < 2) {
+  if (frames.value.length < GALLERY_ANIMATION_MIN_FRAMES) {
     estimate.value = null;
+    estimating.value = false;
     return;
   }
   estimating.value = true;
@@ -389,10 +402,10 @@ async function refreshEstimate(): Promise<void> {
         maxLongEdge: maxLongEdge.value,
       },
     );
-    if (unmounted || gen !== estimateGeneration) return;
+    if (unmounted || gen !== estimateGeneration || !props.modelValue) return;
     estimate.value = res;
   } catch {
-    if (unmounted || gen !== estimateGeneration) return;
+    if (unmounted || gen !== estimateGeneration || !props.modelValue) return;
     estimate.value = null;
     estimateError.value = t("gallery.animationEstimateFailed");
   } finally {
@@ -400,8 +413,13 @@ async function refreshEstimate(): Promise<void> {
   }
 }
 
+function cancelBackendEstimate(): void {
+  void App.cancelGalleryAnimationEstimate();
+}
+
 async function onSave(): Promise<void> {
-  if (saving.value || frames.value.length < 2) return;
+  if (saving.value || frames.value.length < GALLERY_ANIMATION_MIN_FRAMES)
+    return;
   saving.value = true;
   try {
     const res = await App.createGalleryAnimation(
@@ -427,6 +445,7 @@ async function onSave(): Promise<void> {
 function onClosed(): void {
   stopPlay();
   clearEstimateTimer();
+  cancelBackendEstimate();
 }
 
 watch(
@@ -435,8 +454,10 @@ watch(
     if (!open) {
       stopPlay();
       clearEstimateTimer();
+      cancelBackendEstimate();
       return;
     }
+    suppressOptionWatch = true;
     frames.value = sortFramesByTakenAt(props.screenshots);
     previewIndex.value = 0;
     playing.value = true;
@@ -447,12 +468,15 @@ watch(
     clearEstimateTimer();
     void refreshEstimate();
     startPlay();
+    void nextTick(() => {
+      suppressOptionWatch = false;
+    });
   },
   { immediate: true },
 );
 
 watch([frames, intervalMs, loop, maxLongEdge], () => {
-  if (!props.modelValue) return;
+  if (!props.modelValue || suppressOptionWatch) return;
   scheduleEstimate();
   if (playing.value) startPlay();
 });
@@ -461,6 +485,7 @@ onBeforeUnmount(() => {
   unmounted = true;
   stopPlay();
   clearEstimateTimer();
+  cancelBackendEstimate();
 });
 </script>
 

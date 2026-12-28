@@ -48,6 +48,7 @@ const {
   mockScreenshotPlaybackDataURL,
   mockNavigateToUserProfile,
   mockShowToastError,
+  mockShowToastWarning,
 } = vi.hoisted(() => ({
   mockScreenshots: vi.fn(),
   mockSearchScreenshots: vi.fn(),
@@ -65,13 +66,14 @@ const {
   mockScreenshotPlaybackDataURL: vi.fn(),
   mockNavigateToUserProfile: vi.fn().mockResolvedValue(undefined),
   mockShowToastError: vi.fn(),
+  mockShowToastWarning: vi.fn(),
 }));
 
 vi.mock("../../utils/showToast", () => ({
   showToast: {
     error: mockShowToastError,
     success: vi.fn(),
-    warning: vi.fn(),
+    warning: mockShowToastWarning,
   },
 }));
 
@@ -105,6 +107,7 @@ vi.mock("../../wails/app", async (importOriginal) => {
       screenshotPlaybackDataURL: mockScreenshotPlaybackDataURL,
       estimateGalleryAnimation: vi.fn(),
       createGalleryAnimation: vi.fn(),
+      cancelGalleryAnimationEstimate: vi.fn().mockResolvedValue(undefined),
       screenshotExportPreviewDataURL: vi.fn().mockResolvedValue(""),
       revealExportedFile: vi.fn(),
       openDirectoryDialog: vi.fn().mockResolvedValue(""),
@@ -1053,6 +1056,46 @@ describe("GalleryView", () => {
       wrapper.find('[data-testid="gallery-select-toolbar"]').exists(),
     ).toBe(false);
     expect(wrapper.find(".grid-item.checked").exists()).toBe(false);
+  });
+
+  it("does not select more than 30 shots for animation", async () => {
+    mockScreenshots.mockResolvedValue(
+      Array.from({ length: 31 }, (_, i) => ({
+        ...sampleShot,
+        id: `s${i + 1}`,
+        filePath: `C:/VRChat/2024/shot${i + 1}.png`,
+        takenAt: `2024-01-15T12:${String(i).padStart(2, "0")}:00Z`,
+      })),
+    );
+    const wrapper = mount(GalleryView, { attachTo: host });
+    await flushPromises();
+    for (let i = 1; i <= 30; i++) {
+      await wrapper.find(`[data-testid="gallery-select-s${i}"]`).setValue(true);
+    }
+    await flushPromises();
+    await wrapper.find('[data-testid="gallery-select-s31"]').setValue(true);
+    await flushPromises();
+    expect(
+      wrapper.find('[data-testid="gallery-select-count"]').text(),
+    ).toContain("30");
+    expect(mockShowToastWarning).toHaveBeenCalled();
+  });
+
+  it("hides export for a selected GIF", async () => {
+    mockScreenshots.mockResolvedValue([
+      {
+        ...sampleShot,
+        id: "gif1",
+        filePath: "C:/VRChat/2024/anim.gif",
+      },
+    ]);
+    const wrapper = mount(GalleryView, { attachTo: host });
+    await flushPromises();
+    await wrapper.find(".grid-item").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-testid='gallery-detail-export']").exists()).toBe(
+      false,
+    );
   });
 
   it("does not add gif files when selecting nearby shots", async () => {

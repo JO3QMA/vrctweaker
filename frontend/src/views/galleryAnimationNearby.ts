@@ -30,7 +30,7 @@ export function selectNearbyScreenshotIds(
   for (const item of list) {
     if (!selected.has(item.id)) continue;
     const ms = takenAtMs(item);
-    if (ms != null) anchors.push(ms);
+    if (ms !== null) anchors.push(ms);
   }
   if (anchors.length === 0) {
     return selectedIds.filter((id) => list.some((item) => item.id === id));
@@ -41,7 +41,7 @@ export function selectNearbyScreenshotIds(
   const candidates = list
     .map((item) => ({ item, ms: takenAtMs(item) }))
     .filter((row): row is { item: GalleryNearbyItem; ms: number } => {
-      if (row.ms == null) return false;
+      if (row.ms === null) return false;
       if (next.has(row.item.id)) return false;
       if (row.item.filePath && isGalleryGifPath(row.item.filePath))
         return false;
@@ -68,9 +68,9 @@ export function sortFramesByTakenAt<T extends GalleryNearbyItem>(
   return [...frames].sort((a, b) => {
     const am = takenAtMs(a);
     const bm = takenAtMs(b);
-    if (am == null && bm == null) return a.id.localeCompare(b.id);
-    if (am == null) return 1;
-    if (bm == null) return -1;
+    if (am === null && bm === null) return a.id.localeCompare(b.id);
+    if (am === null) return 1;
+    if (bm === null) return -1;
     return am - bm || a.id.localeCompare(b.id);
   });
 }

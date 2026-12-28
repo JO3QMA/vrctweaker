@@ -147,9 +147,12 @@
               size="default"
               :aria-label="t('gallery.nearbyWindow')"
             >
-              <el-option :label="t('gallery.nearby1')" :value="1" />
-              <el-option :label="t('gallery.nearby5')" :value="5" />
-              <el-option :label="t('gallery.nearby15')" :value="15" />
+              <el-option
+                v-for="minutes in GALLERY_NEARBY_WINDOWS_MINUTES"
+                :key="minutes"
+                :label="t(`gallery.nearby${minutes}`)"
+                :value="minutes"
+              />
             </el-select>
             <VtButton
               variant="secondary"
@@ -161,7 +164,7 @@
             <VtButton
               variant="primary"
               data-testid="gallery-create-animation"
-              :disabled="selectedIds.length < 2"
+              :disabled="selectedIds.length < GALLERY_ANIMATION_MIN_FRAMES"
               @click="openAnimationDialog"
             >
               {{ t("gallery.createAnimation") }}
@@ -360,6 +363,7 @@
           {{ t("gallery.openFolder") }}
         </VtButton>
         <VtButton
+          v-if="selected && !isGalleryGifPath(selected.filePath)"
           variant="secondary"
           class="detail-panel-action-btn"
           data-testid="gallery-detail-export"
@@ -444,6 +448,9 @@ import { appLocaleToBcp47 } from "../i18n";
 import { showToast } from "../utils/showToast";
 import { galleryExportWithin8KCap } from "./galleryExport8KCap";
 import {
+  GALLERY_ANIMATION_MAX_FRAMES,
+  GALLERY_ANIMATION_MIN_FRAMES,
+  GALLERY_NEARBY_WINDOWS_MINUTES,
   isGalleryGifPath,
   selectNearbyScreenshotIds,
   type GalleryNearbyWindowMinutes,
@@ -1228,6 +1235,12 @@ function toggleSelected(id: string): void {
     selectedIds.value = selectedIds.value.filter((x) => x !== id);
     return;
   }
+  if (selectedIds.value.length >= GALLERY_ANIMATION_MAX_FRAMES) {
+    showToast.warning(
+      t("gallery.animationMaxFrames", { count: GALLERY_ANIMATION_MAX_FRAMES }),
+    );
+    return;
+  }
   selectedIds.value = [...selectedIds.value, id];
 }
 
@@ -1248,7 +1261,7 @@ const animationFrames = computed(() =>
 );
 
 function openAnimationDialog(): void {
-  if (selectedIds.value.length < 2) return;
+  if (selectedIds.value.length < GALLERY_ANIMATION_MIN_FRAMES) return;
   animationDialogOpen.value = true;
 }
 
@@ -1325,7 +1338,7 @@ let exportClickInFlight = false;
 
 async function onExportClick(): Promise<void> {
   const shot = selected.value;
-  if (!shot || exportClickInFlight) return;
+  if (!shot || exportClickInFlight || isGalleryGifPath(shot.filePath)) return;
   exportClickInFlight = true;
   try {
     const dims = await App.getScreenshotImageDimensions(shot.id);

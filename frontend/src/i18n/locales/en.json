@@ -406,6 +406,7 @@
     "animationSaving": "Saving…",
     "animationSaved": "Saved to Gallery",
     "animationSaveFailed": "Could not save the animation",
+    "animationMaxFrames": "Animations can include at most {count} shots",
     "animationEstimateFailed": "Could not estimate the size",
     "animationRemoveFrame": "Remove this frame",
     "animationMoveLeft": "Move earlier",

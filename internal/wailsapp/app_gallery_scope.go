@@ -1,6 +1,7 @@
 package wailsapp
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -41,13 +42,9 @@ func validateExportedRevealPath(path, galleryPrefix string) error {
 	return screenshotPathInGalleryScope(path, galleryPrefix)
 }
 
-func pathHasScopePrefix(path, prefix string, caseInsensitive bool) bool {
-	return media.PathHasGalleryScopePrefix(path, prefix, caseInsensitive)
-}
-
 func screenshotPathInGalleryScope(path, prefix string) error {
 	if err := media.ScreenshotPathInGalleryScope(path, prefix); err != nil {
-		if prefix == "" {
+		if errors.Is(err, media.ErrGalleryScopeUnresolved) {
 			return err
 		}
 		return fmt.Errorf("screenshot is out of gallery scope")

@@ -1,10 +1,36 @@
 package wailsapp
 
 import (
+	"context"
 	"fmt"
 
 	"vrchat-tweaker/internal/usecase"
 )
+
+func (a *App) nextAnimationEstimateContext() (context.Context, context.CancelFunc) {
+	a.galleryAnimEstimateMu.Lock()
+	defer a.galleryAnimEstimateMu.Unlock()
+	if a.galleryAnimEstimateCancel != nil {
+		a.galleryAnimEstimateCancel()
+	}
+	parent := a.ctx
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, cancel := context.WithCancel(parent)
+	a.galleryAnimEstimateCancel = cancel
+	return ctx, cancel
+}
+
+// CancelGalleryAnimationEstimate stops an in-flight size estimate.
+func (a *App) CancelGalleryAnimationEstimate() {
+	a.galleryAnimEstimateMu.Lock()
+	defer a.galleryAnimEstimateMu.Unlock()
+	if a.galleryAnimEstimateCancel != nil {
+		a.galleryAnimEstimateCancel()
+		a.galleryAnimEstimateCancel = nil
+	}
+}
 
 func toGalleryAnimationOptions(dto GalleryAnimationOptionsDTO) usecase.GalleryAnimationOptions {
 	return usecase.GalleryAnimationOptions{
@@ -48,11 +74,13 @@ func (a *App) EstimateGalleryAnimation(ids []string, opts GalleryAnimationOption
 	if err := a.requireReady(); err != nil {
 		return nil, err
 	}
+	ctx, cancel := a.nextAnimationEstimateContext()
+	defer cancel()
 	paths, err := a.resolveAnimationFramePaths(ids)
 	if err != nil {
 		return nil, err
 	}
-	res, err := usecase.EstimateGalleryAnimation(paths, toGalleryAnimationOptions(opts))
+	res, err := usecase.EstimateGalleryAnimation(ctx, paths, toGalleryAnimationOptions(opts))
 	if err != nil {
 		return nil, err
 	}

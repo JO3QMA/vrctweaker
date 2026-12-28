@@ -406,6 +406,7 @@
     "animationSaving": "保存中…",
     "animationSaved": "Galleryに保存しました",
     "animationSaveFailed": "アニメーションの保存に失敗しました",
+    "animationMaxFrames": "アニメーションは最大{count}枚までです",
     "animationEstimateFailed": "サイズの見積もりに失敗しました",
     "animationRemoveFrame": "このコマを外す",
     "animationMoveLeft": "前へ",

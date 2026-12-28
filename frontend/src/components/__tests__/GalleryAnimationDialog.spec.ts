@@ -8,6 +8,7 @@ import ja from "../../i18n/locales/ja.json";
 const {
   mockEstimate,
   mockCreate,
+  mockCancelEstimate,
   mockPreview,
   mockThumb,
   mockToastSuccess,
@@ -15,6 +16,7 @@ const {
 } = vi.hoisted(() => ({
   mockEstimate: vi.fn(),
   mockCreate: vi.fn(),
+  mockCancelEstimate: vi.fn(),
   mockPreview: vi.fn(),
   mockThumb: vi.fn(),
   mockToastSuccess: vi.fn(),
@@ -38,6 +40,7 @@ vi.mock("../../wails/app", async (importOriginal) => {
       ...actual.App,
       estimateGalleryAnimation: mockEstimate,
       createGalleryAnimation: mockCreate,
+      cancelGalleryAnimationEstimate: mockCancelEstimate,
       screenshotExportPreviewDataURL: mockPreview,
       screenshotThumbnailDataURL: mockThumb,
     },
@@ -86,6 +89,7 @@ describe("GalleryAnimationDialog", () => {
     vi.clearAllMocks();
     mockPreview.mockResolvedValue("data:image/jpeg;base64,xx");
     mockThumb.mockResolvedValue("data:image/jpeg;base64,yy");
+    mockCancelEstimate.mockResolvedValue(undefined);
     mockEstimate.mockResolvedValue({
       width: 720,
       height: 405,
@@ -267,6 +271,7 @@ describe("GalleryAnimationDialog", () => {
     await vi.advanceTimersByTimeAsync(300);
     await flushPromises();
     expect(mockEstimate.mock.calls.length).toBe(callsAfterOpen);
+    expect(mockCancelEstimate).toHaveBeenCalled();
     wrapper.unmount();
     vi.useRealTimers();
   });
@@ -339,6 +344,102 @@ describe("GalleryAnimationDialog", () => {
       "gallery-animation-frame-c",
     ]);
     wrapper.unmount();
+  });
+
+  it("keeps the current preview when an earlier frame is removed", async () => {
+    const four: ScreenshotDTO[] = [
+      ...frames,
+      {
+        id: "d",
+        filePath: "C:/VRChat/d.png",
+        worldId: "",
+        worldName: "",
+        takenAt: "2024-01-15T12:00:06Z",
+      },
+    ];
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: four },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const third = document.querySelector(
+      '[data-testid="gallery-animation-frame-c"]',
+    ) as HTMLElement | null;
+    third?.click();
+    await flushPromises();
+    const removeFirst = document.querySelector(
+      '[data-testid="gallery-animation-remove-b"]',
+    ) as HTMLButtonElement | null;
+    removeFirst?.click();
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="gallery-animation-frame-label"]')
+        ?.textContent,
+    ).toContain("2 / 3");
+    wrapper.unmount();
+  });
+
+  it("does not render an empty image src while thumbs are missing", async () => {
+    mockPreview.mockImplementation(() => new Promise(() => {}));
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const imgs = [
+      ...document.querySelectorAll(".gallery-animation-strip-img"),
+    ] as HTMLImageElement[];
+    expect(imgs.every((img) => img.getAttribute("src"))).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("clears a stale X-limit warning while a new estimate is pending", async () => {
+    vi.useFakeTimers();
+    mockEstimate.mockResolvedValue({
+      width: 1080,
+      height: 608,
+      byteSize: 18_000_000,
+      frameCount: 3,
+      exceedsXLimit: true,
+    });
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="gallery-animation-over-limit"]'),
+    ).toBeTruthy();
+    loopSwitchOff();
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="gallery-animation-over-limit"]'),
+    ).toBeFalsy();
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it("estimates once when the dialog is reopened", async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    await wrapper.setProps({ modelValue: false });
+    await flushPromises();
+    mockEstimate.mockClear();
+    await wrapper.setProps({ modelValue: true });
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(300);
+    await flushPromises();
+    expect(mockEstimate).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+    vi.useRealTimers();
   });
 
   it("warns when the estimate exceeds 15MB", async () => {
