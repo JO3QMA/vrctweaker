@@ -144,9 +144,10 @@ func (uc *UnityTempJunctionUseCase) Status() (UnityTempJunctionStatus, error) {
 
 	cacheDir, cacheErr := uc.savedCacheDirectory()
 	if cacheErr != nil {
-		return UnityTempJunctionStatus{}, cacheErr
-	}
-	if cacheDir == "" {
+		log.Printf("unity temp: saved cache directory: %v", cacheErr)
+		out.Available = false
+		out.UnavailableReason = UnityTempUnavailableCacheUnset
+	} else if cacheDir == "" {
 		out.Available = false
 		out.UnavailableReason = UnityTempUnavailableCacheUnset
 	} else {
@@ -432,7 +433,7 @@ func classifyUnityTempInspect(info unityTempInspect) (kind, target string) {
 		return UnityTempKindNormal, ""
 	}
 	if info.isReparse {
-		if info.reparseTag != ioReparseTagMountPoint {
+		if info.reparseTag != ioReparseTagMountPoint || isUnityTempVolumeMountTarget(info.target) {
 			return UnityTempKindOther, info.target
 		}
 		if info.targetExist {
@@ -443,7 +444,26 @@ func classifyUnityTempInspect(info unityTempInspect) (kind, target string) {
 	if info.isDir {
 		return UnityTempKindNormal, ""
 	}
-	return UnityTempKindBroken, ""
+	return UnityTempKindOther, ""
+}
+
+func isWindowsDriveVolume(vol string) bool {
+	if len(vol) != 2 || vol[1] != ':' {
+		return false
+	}
+	d := vol[0]
+	return (d >= 'A' && d <= 'Z') || (d >= 'a' && d <= 'z')
+}
+
+func stripWindowsExtendedPrefix(path string) string {
+	p := path
+	if len(p) >= 8 && strings.EqualFold(p[:8], `\\?\UNC\`) {
+		return `\\` + p[8:]
+	}
+	if len(p) >= 4 && (strings.EqualFold(p[:4], `\\?\`) || strings.EqualFold(p[:4], `\\.\`)) {
+		return p[4:]
+	}
+	return p
 }
 
 func windowsVolumeName(path string) string {
@@ -452,6 +472,7 @@ func windowsVolumeName(path string) string {
 		return ""
 	}
 	p = strings.ReplaceAll(p, "/", `\`)
+	p = stripWindowsExtendedPrefix(p)
 	if len(p) >= 2 && p[1] == ':' {
 		d := p[0]
 		if (d >= 'A' && d <= 'Z') || (d >= 'a' && d <= 'z') {
@@ -476,10 +497,18 @@ func unityTempCandidatePath(cacheDir string) (string, error) {
 		return "", err
 	}
 	vol := windowsVolumeName(cacheDir)
-	if vol == "" {
+	if !isWindowsDriveVolume(vol) {
 		return "", ErrUnityTempUnsafePath
 	}
 	return vol + `\VRChatTweaker\UnityTemp`, nil
+}
+
+func isUnityTempVolumeMountTarget(target string) bool {
+	t := strings.TrimSpace(strings.ReplaceAll(target, "/", `\`))
+	t = stripWindowsExtendedPrefix(t)
+	t = strings.TrimPrefix(t, `\??\`)
+	t = strings.TrimLeft(t, `\`)
+	return len(t) >= 7 && strings.EqualFold(t[:7], "Volume{")
 }
 
 func unityTempSameDrive(a, b string) bool {

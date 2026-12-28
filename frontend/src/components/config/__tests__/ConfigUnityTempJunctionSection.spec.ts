@@ -282,6 +282,51 @@ describe("ConfigUnityTempJunctionSection", () => {
     expect(statusSpy).toHaveBeenCalledTimes(2);
   });
 
+  it("clears a later status error after a successful recheck", async () => {
+    vi.spyOn(App, "getUnityTempJunctionStatus")
+      .mockResolvedValueOnce(normalStatus)
+      .mockRejectedValueOnce(new Error("unity temp junction failed"))
+      .mockResolvedValueOnce(normalStatus);
+    const wrapper = mountSection();
+    await flushPromises();
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    expect(wrapper.find("[data-testid='unity-temp-error']").exists()).toBe(
+      true,
+    );
+    await wrapper
+      .find("[data-testid='unity-temp-recheck-btn']")
+      .trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-testid='unity-temp-error']").exists()).toBe(
+      false,
+    );
+  });
+
+  it("clears an action error when recheck succeeds", async () => {
+    vi.spyOn(App, "getUnityTempJunctionStatus").mockResolvedValue(normalStatus);
+    vi.spyOn(App, "createUnityTempJunction").mockRejectedValue(
+      new Error("unity temp vrchat is running"),
+    );
+    vi.spyOn(ElMessageBox, "confirm").mockResolvedValue(undefined as never);
+    const wrapper = mountSection();
+    await flushPromises();
+    await wrapper
+      .find("[data-testid='unity-temp-create-btn']")
+      .trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-testid='unity-temp-error']").text()).toContain(
+      "VRChatが起動中",
+    );
+    await wrapper
+      .find("[data-testid='unity-temp-recheck-btn']")
+      .trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-testid='unity-temp-error']").exists()).toBe(
+      false,
+    );
+  });
+
   it("shows retry UI when the first status load fails", async () => {
     vi.spyOn(App, "getUnityTempJunctionStatus").mockRejectedValue(
       new Error("unity temp junction failed"),

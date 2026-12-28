@@ -32,9 +32,9 @@
     />
 
     <VtAlert
-      v-if="actionError"
+      v-if="visibleError"
       variant="danger"
-      :title="actionError"
+      :title="visibleError"
       class="unity-temp-junction-alert"
       data-testid="unity-temp-error"
     />
@@ -96,7 +96,7 @@
         variant="secondary"
         :loading="refreshLoading"
         data-testid="unity-temp-recheck-btn"
-        @click="refreshStatus"
+        @click="recheckStatus"
       >
         {{ t("config.unityTempRecheck") }}
       </VtButton>
@@ -121,6 +121,7 @@ const { t } = useI18n();
 
 const status = ref<UnityTempJunctionStatusDTO | null>(null);
 const actionError = ref("");
+const statusError = ref("");
 const actionLoading = ref(false);
 const refreshLoading = ref(false);
 const loadFailed = ref(false);
@@ -132,6 +133,8 @@ let refreshQueued = false;
 const showSection = computed(
   () => !!status.value?.supported || (status.value == null && loadFailed.value),
 );
+
+const visibleError = computed(() => actionError.value || statusError.value);
 
 const statusTagVariant = computed(() => {
   if (status.value?.kind === "junction") return "success";
@@ -220,16 +223,13 @@ async function refreshStatus() {
   try {
     const next = await App.getUnityTempJunctionStatus();
     if (gen !== loadGeneration) return;
-    const recovering = loadFailed.value;
     status.value = next;
     loadFailed.value = false;
-    if (recovering) {
-      actionError.value = "";
-    }
+    statusError.value = "";
   } catch (e) {
     if (gen !== loadGeneration) return;
     loadFailed.value = status.value == null;
-    actionError.value = classifyError(e);
+    statusError.value = classifyError(e);
   } finally {
     if (gen === loadGeneration) {
       refreshInFlight = false;
@@ -243,6 +243,11 @@ async function refreshStatus() {
 }
 
 function onWindowFocus() {
+  void refreshStatus();
+}
+
+function recheckStatus() {
+  actionError.value = "";
   void refreshStatus();
 }
 

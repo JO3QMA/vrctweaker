@@ -46,6 +46,10 @@ func (osUnityTempOps) inspect(path string) (unityTempInspect, error) {
 	}
 	out.reparseTag = tag
 	out.target = normalizeJunctionTarget(target)
+	if tag == 0 || isUnityTempVolumeMountTarget(target) || isUnityTempVolumeMountTarget(out.target) {
+		out.reparseTag = 0
+		return out, nil
+	}
 	if out.target != "" {
 		if st, statErr := os.Stat(out.target); statErr == nil && st.IsDir() {
 			out.targetExist = true
@@ -58,7 +62,7 @@ func (osUnityTempOps) createJunction(link, target string) error {
 	if strings.TrimSpace(target) == "" {
 		return fmt.Errorf("empty junction target")
 	}
-	if err := os.Mkdir(link, 0o755); err != nil && !os.IsExist(err) {
+	if err := os.Mkdir(link, 0o755); err != nil {
 		return err
 	}
 	if err := setMountPoint(link, target); err != nil {
@@ -185,7 +189,7 @@ func readMountPointTarget(path string) (uint32, string, error) {
 	); err != nil {
 		return 0, "", err
 	}
-	if returned < 16 {
+	if returned < 16 || int(returned) > len(buf) {
 		return 0, "", fmt.Errorf("short reparse buffer")
 	}
 	tag := binary.LittleEndian.Uint32(buf[0:4])
@@ -196,10 +200,15 @@ func readMountPointTarget(path string) (uint32, string, error) {
 	substLen := binary.LittleEndian.Uint16(buf[10:12])
 	printOff := binary.LittleEndian.Uint16(buf[12:14])
 	printLen := binary.LittleEndian.Uint16(buf[14:16])
-	pathBuf := buf[16:]
-	name := decodeReparseUTF16(pathBuf, printOff, printLen)
+	pathBuf := buf[16:returned]
+	subst := decodeReparseUTF16(pathBuf, substOff, substLen)
+	if isUnityTempVolumeMountTarget(subst) {
+		// Volume mount point, not a directory junction; tag 0 so callers classify as other.
+		return 0, strings.TrimSpace(subst), nil
+	}
+	name := subst
 	if name == "" {
-		name = decodeReparseUTF16(pathBuf, substOff, substLen)
+		name = decodeReparseUTF16(pathBuf, printOff, printLen)
 	}
 	return tag, name, nil
 }

@@ -20,6 +20,9 @@ func TestWindowsVolumeName(t *testing.T) {
 		{`d:\VRChat\Cache`, "D:"},
 		{`E:/cache`, "E:"},
 		{`\\server\share\cache`, `\\server\share`},
+		{`\\?\C:\VRChat\Cache`, "C:"},
+		{`\\.\D:\VRChat\Cache`, "D:"},
+		{`\\?\UNC\server\share\cache`, `\\server\share`},
 		{"", ""},
 		{"relative", ""},
 	}
@@ -40,11 +43,28 @@ func TestUnityTempCandidatePath(t *testing.T) {
 	if got != want {
 		t.Fatalf("candidate = %q, want %q", got, want)
 	}
-	if _, err := unityTempCandidatePath(""); err == nil {
+	if _, emptyErr := unityTempCandidatePath(""); emptyErr == nil {
 		t.Fatal("empty cache dir should fail")
 	}
-	if _, err := unityTempCandidatePath("D:\\VRChat\nCache"); err == nil {
+	if _, newlineErr := unityTempCandidatePath("D:\\VRChat\nCache"); newlineErr == nil {
 		t.Fatal("newline in cache dir should fail")
+	}
+	if _, uncErr := unityTempCandidatePath(`\\server\share\cache`); uncErr == nil {
+		t.Fatal("UNC cache dir should fail")
+	}
+	got, err = unityTempCandidatePath(`\\?\E:\VRChat\Cache`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != `E:\VRChatTweaker\UnityTemp` {
+		t.Fatalf("extended candidate = %q", got)
+	}
+}
+
+func TestUnityTempSameDrive_extendedPrefix(t *testing.T) {
+	t.Parallel()
+	if !unityTempSameDrive(`C:\Users\x\AppData\LocalLow\Unity\Temp`, `\\?\C:\VRChat\Cache`) {
+		t.Fatal(`\\?\C: should match C:`)
 	}
 }
 
@@ -131,6 +151,30 @@ func TestClassifyUnityTempReparse(t *testing.T) {
 	})
 	if kind != UnityTempKindOther {
 		t.Fatalf("unreadable reparse = %q, want other", kind)
+	}
+
+	kind, _ = classifyUnityTempInspect(unityTempInspect{exists: true, isDir: false})
+	if kind != UnityTempKindOther {
+		t.Fatalf("plain file = %q, want other", kind)
+	}
+
+	if !isUnityTempVolumeMountTarget(`\??\Volume{1234}\`) {
+		t.Fatal("volume mount substitute should be detected")
+	}
+	if isUnityTempVolumeMountTarget(`\??\D:\VRChatTweaker\UnityTemp`) {
+		t.Fatal("directory junction should not look like a volume mount")
+	}
+
+	kind, _ = classifyUnityTempInspect(unityTempInspect{
+		exists:      true,
+		isDir:       true,
+		isReparse:   true,
+		reparseTag:  ioReparseTagMountPoint,
+		target:      `Volume{1234}\`,
+		targetExist: false,
+	})
+	if kind != UnityTempKindOther {
+		t.Fatalf("volume mount = %q, want other", kind)
 	}
 }
 
@@ -454,6 +498,60 @@ func TestCreateUnityTempJunction_doesNotRestoreEmptyTarget(t *testing.T) {
 		if strings.TrimSpace(target) == "" {
 			t.Fatalf("createJunction restored empty target: %v", fake.createdTargets)
 		}
+	}
+}
+
+func TestStatusUnityTempJunction_keepsJunctionWhenCacheConfigInvalid(t *testing.T) {
+	tempRoot := t.TempDir()
+	tempPath := filepath.Join(tempRoot, "Unity", "Temp")
+	if err := os.MkdirAll(filepath.Dir(tempPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	uc := newFakeUnityTempUC(t, tempPath, stubVRChatRunning{}, `D:\VRChat\Cache`)
+	fake := uc.ops.(*fakeUnityTempOps)
+	target := filepath.Join(t.TempDir(), "UnityTemp")
+	if err := os.MkdirAll(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fake.setJunction(tempPath, target)
+	uc.readConfig = func() (*vrchatconfig.VRChatConfig, error) {
+		return nil, errors.New("config json broken")
+	}
+
+	st, err := uc.Status()
+	if err != nil {
+		t.Fatalf("Status should keep junction state: %v", err)
+	}
+	if st.Kind != UnityTempKindJunction {
+		t.Fatalf("kind = %q, want junction", st.Kind)
+	}
+	if st.Available {
+		t.Fatal("invalid cache config should not be available")
+	}
+	if err := uc.Remove(); err != nil {
+		t.Fatalf("Remove should still work: %v", err)
+	}
+}
+
+func TestRemoveUnityTempJunction_refusesPlainFile(t *testing.T) {
+	tempRoot := t.TempDir()
+	tempPath := filepath.Join(tempRoot, "Unity", "Temp")
+	if err := os.MkdirAll(filepath.Dir(tempPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(tempPath, []byte("not-a-dir"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	uc := newFakeUnityTempUC(t, tempPath, stubVRChatRunning{}, `D:\VRChat\Cache`)
+	st, err := uc.Status()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Kind != UnityTempKindOther {
+		t.Fatalf("kind = %q, want other", st.Kind)
+	}
+	if err := uc.Remove(); !errors.Is(err, ErrUnityTempNotJunction) {
+		t.Fatalf("Remove err = %v, want ErrUnityTempNotJunction", err)
 	}
 }
 
