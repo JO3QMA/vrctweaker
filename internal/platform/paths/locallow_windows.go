@@ -3,7 +3,6 @@
 package paths
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 
@@ -11,15 +10,13 @@ import (
 )
 
 // LocalAppDataLowDir returns %USERPROFILE%\AppData\LocalLow.
-// Prefers SHGetKnownFolderPath(FOLDERID_LocalAppDataLow); falls back to the LOCALAPPDATA sibling.
+// Prefers SHGetKnownFolderPath(FOLDERID_LocalAppDataLow).
+// Otherwise uses the LOCALAPPDATA sibling, then %USERPROFILE%\AppData\LocalLow.
 func LocalAppDataLowDir() (string, error) {
 	if p, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppDataLow, 0); err == nil && p != "" {
 		return p, nil
 	}
-	if dir := os.Getenv("LOCALAPPDATA"); dir != "" {
-		return filepath.Join(filepath.Dir(dir), "LocalLow"), nil
-	}
-	return "", fmt.Errorf("LocalLow directory not found")
+	return localAppDataLowFallback(os.Getenv("LOCALAPPDATA"), os.Getenv("USERPROFILE"))
 }
 
 // UnityTempDir returns LocalLow\Unity\Temp.
