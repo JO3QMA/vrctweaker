@@ -415,6 +415,63 @@ func TestWrite_preservesSymlinkTarget(t *testing.T) {
 	}
 }
 
+func TestDisable_symlinkClearsTargetAndPreservesLink(t *testing.T) {
+	uc, _, dir := newCookieUC(t)
+	realDir := t.TempDir()
+	realCfg := filepath.Join(realDir, "yt-dlp-config")
+	if err := os.WriteFile(realCfg, []byte("--cookies-from-browser chrome\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	linkCfg := filepath.Join(dir, "config")
+	if err := os.Symlink(realCfg, linkCfg); err != nil {
+		t.Skipf("symlink unsupported: %v", err)
+	}
+	ackCookie(t, uc)
+	if err := uc.Disable(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	lfi, err := os.Lstat(linkCfg)
+	if err != nil {
+		t.Fatalf("config symlink removed: %v", err)
+	}
+	if lfi.Mode()&os.ModeSymlink == 0 {
+		t.Fatalf("config is no longer a symlink (mode=%v)", lfi.Mode())
+	}
+	got, err := os.ReadFile(realCfg)
+	if err != nil {
+		t.Fatalf("real target missing: %v", err)
+	}
+	if strings.TrimSpace(string(got)) != "" {
+		t.Fatalf("real target still has stale content: %q", got)
+	}
+	if runtime.GOOS != "windows" {
+		fi, statErr := os.Stat(realCfg)
+		if statErr != nil {
+			t.Fatal(statErr)
+		}
+		if fi.Mode().Perm() != 0o600 {
+			t.Fatalf("real target mode %o want 0600", fi.Mode().Perm())
+		}
+	}
+	st, err := uc.GetStatus(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Enabled || st.SourceKind != CookieSourceNone {
+		t.Fatalf("status after disable = %+v, want disabled", st)
+	}
+	if setErr := uc.SetBrowserSource(context.Background(), "edge"); setErr != nil {
+		t.Fatalf("re-enable through preserved symlink failed: %v", setErr)
+	}
+	got, err = os.ReadFile(realCfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), "--cookies-from-browser edge") {
+		t.Fatalf("re-enabled target content = %q", got)
+	}
+}
+
 func TestGet_quotedCookiesPathWithSpaces(t *testing.T) {
 	uc, _, dir := newCookieUC(t)
 	sub := filepath.Join(dir, "my cookies")

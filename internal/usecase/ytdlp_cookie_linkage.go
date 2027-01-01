@@ -310,6 +310,26 @@ func (uc *CookieLinkageUseCase) writeManagedLocked(managedLine string) error {
 		return fmt.Errorf("cookie linkage config update: %w", err)
 	}
 	if strings.TrimSpace(next) == "" {
+		lfi, lstatErr := os.Lstat(target)
+		if lstatErr != nil {
+			if os.IsNotExist(lstatErr) {
+				return nil
+			}
+			return fmt.Errorf("remove empty yt-dlp user config: %w", lstatErr)
+		}
+		if lfi.Mode()&os.ModeSymlink != 0 {
+			// Preserve the symlink instead of removing it (which leaves stale
+			// lines in the target) or removing its target (which leaves a
+			// dangling symlink that breaks subsequent atomicfile.Write calls).
+			if err := atomicfile.Write(target, nil, atomicfile.Options{
+				TempPattern: ".ytdlp-config-*.tmp",
+				DefaultMode: 0o600,
+				Rename:      renameFile,
+			}); err != nil {
+				return fmt.Errorf("clear yt-dlp user config: %w", err)
+			}
+			return nil
+		}
 		if err := os.Remove(target); err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("remove empty yt-dlp user config: %w", err)
 		}
