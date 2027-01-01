@@ -120,8 +120,8 @@ import { showToast } from "../../utils/showToast";
 const { t } = useI18n();
 
 const status = ref<UnityTempJunctionStatusDTO | null>(null);
-const actionError = ref("");
-const statusError = ref("");
+const actionErrorCode = ref("");
+const statusErrorCode = ref("");
 const actionLoading = ref(false);
 const refreshLoading = ref(false);
 const loadFailed = ref(false);
@@ -136,18 +136,19 @@ const showSection = computed(
 
 const visibleError = computed(() => {
   if (
-    actionError.value === t("config.unityTempErrRunning") &&
+    actionErrorCode.value === UnityTempJunctionErr.VRCHAT_RUNNING &&
     status.value?.vrchatRunning
   ) {
-    return statusError.value;
+    return statusErrorText.value;
   }
   if (
-    actionError.value === t("config.unityTempUnavailable") &&
+    (actionErrorCode.value === UnityTempJunctionErr.CACHE_UNSET ||
+      actionErrorCode.value === UnityTempJunctionErr.SAME_DRIVE) &&
     showUnavailableReason.value
   ) {
-    return statusError.value;
+    return statusErrorText.value;
   }
-  return actionError.value || statusError.value;
+  return actionErrorText.value || statusErrorText.value;
 });
 
 const statusTagVariant = computed(() => {
@@ -170,9 +171,10 @@ const statusPath = computed(() => {
   if (status.value.kind === "normal") return status.value.tempPath;
   const path = status.value.targetPath || status.value.tempPath;
   if (
-    status.value.kind === "junction" ||
-    status.value.kind === "broken" ||
-    status.value.kind === "other"
+    (status.value.kind === "junction" ||
+      status.value.kind === "broken" ||
+      status.value.kind === "other") &&
+    status.value.targetPath
   ) {
     return t("config.unityTempLinkTarget", { path });
   }
@@ -207,8 +209,32 @@ function errorMessage(e: unknown): string {
   return "";
 }
 
-function classifyError(e: unknown): string {
-  switch (errorMessage(e)) {
+function classifyErrorCode(e: unknown): string {
+  const msg = errorMessage(e);
+  switch (msg) {
+    case UnityTempJunctionErr.VRCHAT_RUNNING:
+    case UnityTempJunctionErr.CACHE_UNSET:
+    case UnityTempJunctionErr.SAME_DRIVE:
+    case UnityTempJunctionErr.NOT_JUNCTION:
+    case UnityTempJunctionErr.UNSUPPORTED:
+    case UnityTempJunctionErr.UNSAFE_PATH:
+    case UnityTempJunctionErr.FAILED:
+    case UnityTempJunctionErr.RESTORE_FAILED:
+      return msg;
+    default:
+      return UnityTempJunctionErr.FAILED;
+  }
+}
+
+function classifyStatusErrorCode(e: unknown): string {
+  if (errorMessage(e) === UnityTempJunctionErr.UNSUPPORTED) {
+    return UnityTempJunctionErr.UNSUPPORTED;
+  }
+  return "status";
+}
+
+function errorText(code: string): string {
+  switch (code) {
     case UnityTempJunctionErr.VRCHAT_RUNNING:
       return t("config.unityTempErrRunning");
     case UnityTempJunctionErr.CACHE_UNSET:
@@ -222,36 +248,35 @@ function classifyError(e: unknown): string {
     case UnityTempJunctionErr.FAILED:
     case UnityTempJunctionErr.RESTORE_FAILED:
       return t("config.unityTempErrGeneric");
+    case "status":
+      return t("config.unityTempErrStatus");
     default:
-      return t("config.unityTempErrGeneric");
+      return "";
   }
 }
 
-function classifyStatusError(e: unknown): string {
-  if (errorMessage(e) === UnityTempJunctionErr.UNSUPPORTED) {
-    return t("config.unityTempErrUnsupported");
-  }
-  return t("config.unityTempErrStatus");
-}
+const actionErrorText = computed(() => errorText(actionErrorCode.value));
+const statusErrorText = computed(() => errorText(statusErrorCode.value));
 
 function applyStatus(next: UnityTempJunctionStatusDTO) {
   const previous = status.value;
   status.value = next;
   loadFailed.value = false;
-  statusError.value = "";
+  statusErrorCode.value = "";
   if (
-    actionError.value === t("config.unityTempErrRunning") &&
+    actionErrorCode.value === UnityTempJunctionErr.VRCHAT_RUNNING &&
     previous?.vrchatRunning &&
     !next.vrchatRunning
   ) {
-    actionError.value = "";
+    actionErrorCode.value = "";
   }
   if (
-    actionError.value === t("config.unityTempUnavailable") &&
+    (actionErrorCode.value === UnityTempJunctionErr.CACHE_UNSET ||
+      actionErrorCode.value === UnityTempJunctionErr.SAME_DRIVE) &&
     previous?.available === false &&
     next.available
   ) {
-    actionError.value = "";
+    actionErrorCode.value = "";
   }
 }
 
@@ -265,7 +290,7 @@ async function fetchStatusOnce() {
   } catch (e) {
     if (gen !== loadGeneration) return;
     loadFailed.value = status.value == null;
-    statusError.value = classifyStatusError(e);
+    statusErrorCode.value = classifyStatusErrorCode(e);
   } finally {
     if (gen === loadGeneration) {
       refreshLoading.value = false;
@@ -297,11 +322,12 @@ async function refreshStatus() {
 }
 
 function onWindowFocus() {
+  if (status.value?.supported === false) return;
   void refreshStatus();
 }
 
 function recheckStatus() {
-  actionError.value = "";
+  actionErrorCode.value = "";
   void refreshStatus();
 }
 
@@ -317,7 +343,7 @@ function confirmMessage(text: string) {
 }
 
 async function doCreate() {
-  actionError.value = "";
+  actionErrorCode.value = "";
   const current = status.value;
   if (!current?.available || current.vrchatRunning) return;
   try {
@@ -348,7 +374,7 @@ async function doCreate() {
     await refreshStatus();
   } catch (e) {
     if (gen !== actionGeneration) return;
-    actionError.value = classifyError(e);
+    actionErrorCode.value = classifyErrorCode(e);
     await refreshStatus();
   } finally {
     if (gen === actionGeneration) {
@@ -358,7 +384,7 @@ async function doCreate() {
 }
 
 async function doRemove() {
-  actionError.value = "";
+  actionErrorCode.value = "";
   const current = status.value;
   if (!current || current.vrchatRunning) return;
   try {
@@ -386,7 +412,7 @@ async function doRemove() {
     await refreshStatus();
   } catch (e) {
     if (gen !== actionGeneration) return;
-    actionError.value = classifyError(e);
+    actionErrorCode.value = classifyErrorCode(e);
     await refreshStatus();
   } finally {
     if (gen === actionGeneration) {

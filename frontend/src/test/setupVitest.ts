@@ -7,7 +7,7 @@ import ko from "../i18n/locales/ko.json";
 import zhTW from "../i18n/locales/zh-TW.json";
 import zhCN from "../i18n/locales/zh-CN.json";
 
-const testI18n = createI18n({
+export const testI18n = createI18n({
   legacy: false,
   locale: "ja",
   fallbackLocale: "en",

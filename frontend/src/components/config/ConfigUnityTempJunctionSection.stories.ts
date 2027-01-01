@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, within } from "storybook/test";
+import ja from "../../i18n/locales/ja.json";
 import ConfigUnityTempJunctionSection from "./ConfigUnityTempJunctionSection.vue";
 import {
   UNITY_TEMP_NORMAL_AVAILABLE,
@@ -39,7 +40,7 @@ export const SameDriveUnavailable: Story = {
     const canvas = within(canvasElement);
     await expect(
       await canvas.findByTestId("unity-temp-unavailable-reason"),
-    ).toHaveTextContent("保存すると利用できます");
+    ).toHaveTextContent(ja.config.unityTempUnavailable);
     await expect(canvas.getByTestId("unity-temp-create-btn")).toBeDisabled();
     await expect(canvas.getByTestId("unity-temp-recheck-btn")).toBeEnabled();
   },
@@ -60,7 +61,12 @@ export const JunctionSet: Story = {
     ).toBeVisible();
     await expect(
       canvas.getByTestId("unity-temp-status-path"),
-    ).toHaveTextContent("リンク先: D:\\VRChatTweaker\\UnityTemp");
+    ).toHaveTextContent(
+      ja.config.unityTempLinkTarget.replace(
+        "{path}",
+        "D:\\VRChatTweaker\\UnityTemp",
+      ),
+    );
   },
 };
 
@@ -76,7 +82,9 @@ export const BrokenJunction: Story = {
     const canvas = within(canvasElement);
     await expect(
       await canvas.findByTestId("unity-temp-status-path"),
-    ).toHaveTextContent("リンク先: D:\\missing");
+    ).toHaveTextContent(
+      ja.config.unityTempLinkTarget.replace("{path}", "D:\\missing"),
+    );
   },
 };
 

@@ -5,6 +5,7 @@ import ConfigUnityTempJunctionSection from "../ConfigUnityTempJunctionSection.vu
 import { App } from "../../../wails/app";
 import type { UnityTempJunctionStatusDTO } from "../../../wails/app";
 import { showToast } from "../../../utils/showToast";
+import { testI18n } from "../../../test/setupVitest";
 
 const normalStatus: UnityTempJunctionStatusDTO = {
   supported: true,
@@ -30,6 +31,7 @@ afterEach(() => {
     mounted.pop()?.unmount();
   }
   vi.restoreAllMocks();
+  testI18n.global.locale.value = "ja";
 });
 
 describe("ConfigUnityTempJunctionSection", () => {
@@ -348,6 +350,70 @@ describe("ConfigUnityTempJunctionSection", () => {
     expect(wrapper.find("[data-testid='unity-temp-create-btn']").exists()).toBe(
       false,
     );
+  });
+
+  it("shows a regular file path without a link-target prefix", async () => {
+    vi.spyOn(App, "getUnityTempJunctionStatus").mockResolvedValue({
+      ...normalStatus,
+      kind: "other",
+      targetPath: "",
+    });
+    const wrapper = mountSection();
+    await flushPromises();
+    const path = wrapper.find("[data-testid='unity-temp-status-path']").text();
+    expect(path).toBe(normalStatus.tempPath);
+    expect(path).not.toContain("リンク先:");
+  });
+
+  it("does not refetch on focus after an unsupported status", async () => {
+    const statusSpy = vi
+      .spyOn(App, "getUnityTempJunctionStatus")
+      .mockResolvedValue({
+        ...normalStatus,
+        supported: false,
+        kind: "unsupported",
+      });
+    mountSection();
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    expect(statusSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears a running action error after locale change and VRChat exit", async () => {
+    vi.spyOn(App, "getUnityTempJunctionStatus")
+      .mockResolvedValueOnce(normalStatus)
+      .mockResolvedValueOnce({
+        ...normalStatus,
+        vrchatRunning: true,
+      })
+      .mockResolvedValueOnce(normalStatus);
+    vi.spyOn(App, "createUnityTempJunction").mockRejectedValue(
+      new Error("unity temp vrchat is running"),
+    );
+    vi.spyOn(ElMessageBox, "confirm").mockResolvedValue(undefined as never);
+    const wrapper = mountSection();
+    await flushPromises();
+    await wrapper
+      .find("[data-testid='unity-temp-create-btn']")
+      .trigger("click");
+    await flushPromises();
+    testI18n.global.locale.value = "en";
+    await flushPromises();
+    expect(
+      wrapper.find("[data-testid='unity-temp-vrchat-running']").text(),
+    ).toContain("Cannot change this while VRChat is running");
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    expect(wrapper.find("[data-testid='unity-temp-error']").exists()).toBe(
+      false,
+    );
+    expect(
+      wrapper
+        .find("[data-testid='unity-temp-create-btn']")
+        .attributes("disabled"),
+    ).toBeUndefined();
   });
 
   it("shows a non-junction reparse without create or remove actions", async () => {

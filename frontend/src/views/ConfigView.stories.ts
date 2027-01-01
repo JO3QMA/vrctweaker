@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3-vite";
 import { expect, within } from "storybook/test";
+import ja from "../i18n/locales/ja.json";
 import ConfigView from "./ConfigView.vue";
 import {
   UNITY_TEMP_NORMAL_AVAILABLE,
@@ -48,6 +49,8 @@ export const UnityTempBroken: Story = {
     const canvas = within(canvasElement);
     await expect(
       await canvas.findByTestId("unity-temp-status-path"),
-    ).toHaveTextContent("リンク先: D:\\missing");
+    ).toHaveTextContent(
+      ja.config.unityTempLinkTarget.replace("{path}", "D:\\missing"),
+    );
   },
 };
