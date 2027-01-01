@@ -39,19 +39,29 @@ export function selectNearbyScreenshotIds(
   const windowMs = windowMinutes * 60_000;
   const next = new Set(selected);
   const candidates = list
-    .map((item) => ({ item, ms: takenAtMs(item) }))
-    .filter((row): row is { item: GalleryNearbyItem; ms: number } => {
-      if (row.ms === null) return false;
-      if (next.has(row.item.id)) return false;
-      if (row.item.filePath && isGalleryGifPath(row.item.filePath))
-        return false;
-      return anchors.some((anchor) => Math.abs(row.ms! - anchor) <= windowMs);
+    .map((item) => {
+      const ms = takenAtMs(item);
+      if (ms === null) return null;
+      let dist = Number.POSITIVE_INFINITY;
+      for (const anchor of anchors) {
+        const delta = Math.abs(ms - anchor);
+        if (delta < dist) dist = delta;
+      }
+      return { item, ms, dist };
     })
-    .sort((a, b) => {
-      const da = Math.min(...anchors.map((anchor) => Math.abs(a.ms - anchor)));
-      const db = Math.min(...anchors.map((anchor) => Math.abs(b.ms - anchor)));
-      return da - db || a.ms - b.ms || a.item.id.localeCompare(b.item.id);
-    });
+    .filter(
+      (row): row is { item: GalleryNearbyItem; ms: number; dist: number } => {
+        if (row === null) return false;
+        if (next.has(row.item.id)) return false;
+        if (row.item.filePath && isGalleryGifPath(row.item.filePath))
+          return false;
+        return row.dist <= windowMs;
+      },
+    )
+    .sort(
+      (a, b) =>
+        a.dist - b.dist || a.ms - b.ms || a.item.id.localeCompare(b.item.id),
+    );
 
   for (const row of candidates) {
     if (next.size >= maxTotal) break;

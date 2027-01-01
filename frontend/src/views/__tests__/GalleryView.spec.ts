@@ -1134,6 +1134,27 @@ describe("GalleryView", () => {
     ).toBe(false);
   });
 
+  it("does not allow selecting a GIF for animation", async () => {
+    mockScreenshots.mockResolvedValue([
+      sampleShot,
+      {
+        ...sampleShot,
+        id: "gif1",
+        filePath: "C:/VRChat/2024/anim.gif",
+        takenAt: "2024-01-15T12:01:00Z",
+      },
+    ]);
+    const wrapper = mount(GalleryView, { attachTo: host });
+    await flushPromises();
+    const gifCheck = wrapper.find('[data-testid="gallery-select-gif1"]');
+    expect((gifCheck.element as HTMLInputElement).disabled).toBe(true);
+    await gifCheck.setValue(true);
+    await flushPromises();
+    expect(
+      wrapper.find('[data-testid="gallery-select-toolbar"]').exists(),
+    ).toBe(false);
+  });
+
   it("shows a GIF badge and plays animation in the detail preview", async () => {
     mockScreenshots.mockResolvedValue([
       {

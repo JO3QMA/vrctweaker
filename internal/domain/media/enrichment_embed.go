@@ -20,6 +20,9 @@ func EmbedEnrichmentMetadata(path string, fields EnrichmentFields) error {
 		return err
 	}
 	ext := strings.ToLower(filepath.Ext(path))
+	if !IsGalleryMetadataExt(ext) {
+		return fmt.Errorf("unsupported image extension: %s", ext)
+	}
 	var updated []byte
 	switch ext {
 	case ".jpg", ".jpeg":
@@ -193,7 +196,7 @@ func atomicReplaceFile(path string, data []byte) error {
 // ReadEnrichmentFieldsFromFile extracts enrichment fields from an on-disk screenshot.
 func ReadEnrichmentFieldsFromFile(path string) (EnrichmentFields, error) {
 	ext := strings.ToLower(filepath.Ext(path))
-	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" {
+	if !IsGalleryMetadataExt(ext) {
 		return EnrichmentFields{}, nil
 	}
 	data, err := os.ReadFile(path)

@@ -242,6 +242,7 @@
                             <input
                               type="checkbox"
                               :checked="selectedIdSet.has(item.id)"
+                              :disabled="isGalleryGifPath(item.filePath)"
                               :aria-label="t('gallery.selectShot')"
                               :data-testid="`gallery-select-${item.id}`"
                               @change="toggleSelected(item.id, $event)"
@@ -1231,6 +1232,12 @@ function select(item: ScreenshotDTO): void {
 }
 
 function toggleSelected(id: string, event?: Event): void {
+  const item = list.value.find((shot) => shot.id === id);
+  if (item && isGalleryGifPath(item.filePath)) {
+    const input = event?.target;
+    if (input instanceof HTMLInputElement) input.checked = false;
+    return;
+  }
   if (selectedIds.value.includes(id)) {
     selectedIds.value = selectedIds.value.filter((x) => x !== id);
     return;
@@ -1259,7 +1266,10 @@ function onSelectNearby(): void {
 }
 
 const animationFrames = computed(() =>
-  list.value.filter((item) => selectedIdSet.value.has(item.id)),
+  list.value.filter(
+    (item) =>
+      selectedIdSet.value.has(item.id) && !isGalleryGifPath(item.filePath),
+  ),
 );
 
 function openAnimationDialog(): void {
@@ -1711,6 +1721,8 @@ onMounted(() => {
   background: rgba(0, 0, 0, 0.55);
   border-radius: var(--radius);
   opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .grid-item:hover .gallery-select-check,
@@ -1718,6 +1730,8 @@ onMounted(() => {
 .grid-item.checked .gallery-select-check,
 .gallery-grid-pane.is-selecting .gallery-select-check {
   opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .gallery-select-check input {

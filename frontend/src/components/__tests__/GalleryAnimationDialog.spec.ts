@@ -391,6 +391,85 @@ describe("GalleryAnimationDialog", () => {
     wrapper.unmount();
   });
 
+  it("waits for the current frame thumbnail before starting playback", async () => {
+    vi.useFakeTimers();
+    let resolveFirst: ((value: string) => void) | undefined;
+    mockPreview.mockImplementation((id: string) => {
+      if (id === "b") {
+        return new Promise<string>((resolve) => {
+          resolveFirst = resolve;
+        });
+      }
+      return Promise.resolve("data:image/jpeg;base64,xx");
+    });
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="gallery-animation-frame-label"]')
+        ?.textContent,
+    ).toContain("1 / 3");
+    resolveFirst?.("data:image/jpeg;base64,bb");
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(200);
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="gallery-animation-frame-label"]')
+        ?.textContent,
+    ).toContain("2 / 3");
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it("does not restart playback after the dialog closes", async () => {
+    vi.useFakeTimers();
+    const pending: Array<(value: string) => void> = [];
+    mockPreview.mockImplementation(
+      () =>
+        new Promise<string>((resolve) => {
+          pending.push(resolve);
+        }),
+    );
+    const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    await wrapper.setProps({ modelValue: false });
+    await flushPromises();
+    const callsAfterClose = setIntervalSpy.mock.calls.length;
+    pending.forEach((resolve) => resolve("data:image/jpeg;base64,xx"));
+    await flushPromises();
+    expect(setIntervalSpy.mock.calls.length).toBe(callsAfterClose);
+    wrapper.unmount();
+    setIntervalSpy.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it("reloads thumbnails after the dialog is closed and opened again", async () => {
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const firstCalls = mockPreview.mock.calls.length;
+    expect(firstCalls).toBeGreaterThan(0);
+    await wrapper.setProps({ modelValue: false });
+    await flushPromises();
+    await wrapper.setProps({ modelValue: true });
+    await flushPromises();
+    expect(mockPreview.mock.calls.length).toBeGreaterThan(firstCalls);
+    wrapper.unmount();
+  });
+
   it("does not render an empty image src while thumbs are missing", async () => {
     mockPreview.mockImplementation(() => new Promise(() => {}));
     const wrapper = mount(GalleryAnimationDialog, {

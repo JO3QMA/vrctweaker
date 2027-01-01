@@ -13,3 +13,12 @@ func TestIsGalleryImageExt(t *testing.T) {
 		t.Fatal("GIF path detection")
 	}
 }
+
+func TestIsGalleryMetadataExt(t *testing.T) {
+	if !IsGalleryMetadataExt(".jpg") || !IsGalleryMetadataExt(".JPEG") || !IsGalleryMetadataExt(".png") {
+		t.Fatal("jpeg and png should support gallery metadata")
+	}
+	if IsGalleryMetadataExt(".gif") || IsGalleryMetadataExt(".webp") {
+		t.Fatal("gif and other formats should not support gallery metadata")
+	}
+}

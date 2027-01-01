@@ -270,7 +270,11 @@ function stopPlay(): void {
 
 function startPlay(): void {
   stopPlay();
-  if (!playing.value || frames.value.length < GALLERY_ANIMATION_MIN_FRAMES)
+  if (
+    !props.modelValue ||
+    !playing.value ||
+    frames.value.length < GALLERY_ANIMATION_MIN_FRAMES
+  )
     return;
   playTimer = setInterval(() => {
     if (unmounted) return;
@@ -352,11 +356,22 @@ function onDrop(index: number): void {
   previewIndex.value = insertAt;
 }
 
+function currentFrameThumbReady(srcMap: Record<string, string>): boolean {
+  const frame = frames.value[previewIndex.value];
+  return Boolean(frame && srcMap[frame.id]);
+}
+
+function maybeStartPlay(srcMap: Record<string, string>): void {
+  if (!props.modelValue || !playing.value) return;
+  if (!currentFrameThumbReady(srcMap)) return;
+  startPlay();
+}
+
 async function loadThumbs(): Promise<void> {
+  if (!props.modelValue) return;
   const gen = ++thumbGeneration;
   const next: Record<string, string> = { ...thumbs.value };
-  let playbackStarted = Boolean(previewSrc.value);
-  if (playbackStarted && playing.value) startPlay();
+  maybeStartPlay(next);
   await Promise.all(
     frames.value.map(async (frame) => {
       if (next[frame.id]) return;
@@ -370,18 +385,15 @@ async function loadThumbs(): Promise<void> {
           src = "";
         }
       }
-      if (unmounted || gen !== thumbGeneration) return;
+      if (unmounted || gen !== thumbGeneration || !props.modelValue) return;
       next[frame.id] = src;
       thumbs.value = { ...next };
-      if (!playbackStarted && src) {
-        playbackStarted = true;
-        if (playing.value) startPlay();
-      }
+      maybeStartPlay(next);
     }),
   );
-  if (unmounted || gen !== thumbGeneration) return;
+  if (unmounted || gen !== thumbGeneration || !props.modelValue) return;
   thumbs.value = { ...next };
-  if (!playbackStarted && playing.value) startPlay();
+  if (playing.value) startPlay();
 }
 
 function clearEstimateTimer(): void {
@@ -474,6 +486,8 @@ function onBeforeClose(done: () => void): void {
 }
 
 function onClosed(): void {
+  thumbGeneration += 1;
+  thumbs.value = {};
   stopPlay();
   clearEstimateTimer();
   cancelBackendEstimate();
@@ -486,6 +500,8 @@ watch(
   () => props.modelValue,
   (open) => {
     if (!open) {
+      thumbGeneration += 1;
+      thumbs.value = {};
       stopPlay();
       clearEstimateTimer();
       cancelBackendEstimate();

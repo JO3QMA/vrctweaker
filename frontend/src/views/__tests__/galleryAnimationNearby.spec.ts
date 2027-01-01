@@ -55,6 +55,19 @@ describe("selectNearbyScreenshotIds", () => {
     expect(got).not.toContain("s0");
   });
 
+  it("prefers the nearer of two selected anchors when capping", () => {
+    const many = [
+      { id: "left", takenAt: "2024-01-15T12:00:00Z" },
+      { id: "near-left", takenAt: "2024-01-15T12:01:00Z" },
+      { id: "mid", takenAt: "2024-01-15T12:08:00Z" },
+      { id: "near-right", takenAt: "2024-01-15T12:14:00Z" },
+      { id: "right", takenAt: "2024-01-15T12:15:00Z" },
+    ];
+    const got = selectNearbyScreenshotIds(many, ["left", "right"], 15, 4);
+    expect(got).toEqual(["left", "near-left", "near-right", "right"]);
+    expect(got).not.toContain("mid");
+  });
+
   it("does not auto-select nearby gif files", () => {
     const withGif = [
       { id: "a", takenAt: "2024-01-15T12:00:00Z", filePath: "C:/VRChat/a.png" },

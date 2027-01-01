@@ -24,3 +24,13 @@ func IsGalleryImagePath(path string) bool {
 func IsGalleryGIFPath(path string) bool {
 	return strings.EqualFold(filepath.Ext(path), ".gif")
 }
+
+// IsGalleryMetadataExt reports whether ext (with leading dot) can store Gallery XMP/EXIF metadata.
+func IsGalleryMetadataExt(ext string) bool {
+	switch strings.ToLower(ext) {
+	case ".png", ".jpg", ".jpeg":
+		return true
+	default:
+		return false
+	}
+}

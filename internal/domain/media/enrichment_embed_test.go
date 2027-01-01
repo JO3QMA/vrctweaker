@@ -90,6 +90,21 @@ func TestEmbedEnrichmentMetadata_PNG_insertsITXtBeforeIEND(t *testing.T) {
 	}
 }
 
+func TestReadEnrichmentFieldsFromFile_GIFReturnsEmpty(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "anim.gif")
+	if err := os.WriteFile(path, []byte("GIF89a"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := ReadEnrichmentFieldsFromFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.InstanceID != "" || len(got.Participants) != 0 {
+		t.Fatalf("gif metadata = %+v, want empty", got)
+	}
+}
+
 func TestParseEnrichmentXMP(t *testing.T) {
 	xmp := `<rdf:Description vrctweaker:InstanceID="inst:1"><vrctweaker:Participants>[{"vrcUserId":"usr_1","displayName":"A"}]</vrctweaker:Participants>`
 	got := ParseEnrichmentXMP(xmp)
