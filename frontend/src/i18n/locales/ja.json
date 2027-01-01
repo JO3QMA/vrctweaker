@@ -865,6 +865,8 @@
     "unityTempCreate": "同じドライブへ移す",
     "unityTempRemove": "通常フォルダに戻す",
     "unityTempUnavailable": "キャッシュ先を別ドライブに設定して保存すると利用できます",
+    "unityTempErrCacheUnreadable": "キャッシュ設定を読み込めませんでした",
+    "unityTempErrUnsafeCache": "キャッシュ先のパスが安全でないため利用できません",
     "unityTempRecheck": "状態を再確認",
     "unityTempLinkTarget": "リンク先: {path}",
     "unityTempErrRunning": "VRChatが起動中のため変更できません。終了してから実行してください。",

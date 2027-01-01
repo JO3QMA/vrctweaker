@@ -56,11 +56,11 @@
     </div>
 
     <p
-      v-if="showUnavailableReason"
+      v-if="unavailableMessage"
       class="text-body-sm unity-temp-junction-reason"
       data-testid="unity-temp-unavailable-reason"
     >
-      {{ t("config.unityTempUnavailable") }}
+      {{ unavailableMessage }}
     </p>
 
     <p
@@ -179,6 +179,23 @@ const statusPath = computed(() => {
     return t("config.unityTempLinkTarget", { path });
   }
   return path;
+});
+
+const unavailableMessage = computed(() => {
+  if (status.value?.kind !== "normal" || status.value.available !== false) {
+    return "";
+  }
+  switch (status.value.unavailableReason) {
+    case "cache_unset":
+    case "same_drive":
+      return t("config.unityTempUnavailable");
+    case "cache_unreadable":
+      return t("config.unityTempErrCacheUnreadable");
+    case "unsafe_cache":
+      return t("config.unityTempErrUnsafeCache");
+    default:
+      return "";
+  }
 });
 
 const showUnavailableReason = computed(

@@ -865,6 +865,8 @@
     "unityTempCreate": "移到同一驱动器",
     "unityTempRemove": "恢复为普通文件夹",
     "unityTempUnavailable": "将缓存设置到其他驱动器并保存后即可使用",
+    "unityTempErrCacheUnreadable": "无法读取缓存设置",
+    "unityTempErrUnsafeCache": "缓存路径不安全，无法使用",
     "unityTempRecheck": "重新检查状态",
     "unityTempLinkTarget": "链接目标: {path}",
     "unityTempErrRunning": "VRChat正在运行，无法更改。请退出后再试。",

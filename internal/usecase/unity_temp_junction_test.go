@@ -61,6 +61,24 @@ func TestUnityTempCandidatePath(t *testing.T) {
 	}
 }
 
+func TestNormalizeJunctionTarget_unc(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		in, want string
+	}{
+		{`\??\C:\VRChatTweaker\UnityTemp`, `C:\VRChatTweaker\UnityTemp`},
+		{`\\?\D:\VRChatTweaker\UnityTemp`, `D:\VRChatTweaker\UnityTemp`},
+		{`\??\UNC\server\share\UnityTemp`, `\\server\share\UnityTemp`},
+		{`\\?\UNC\server\share\UnityTemp`, `\\server\share\UnityTemp`},
+		{`\??\unc\Server\Share\UnityTemp`, `\\Server\Share\UnityTemp`},
+	}
+	for _, tc := range cases {
+		if got := normalizeJunctionTarget(tc.in); got != tc.want {
+			t.Errorf("normalizeJunctionTarget(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
 func TestUnityTempSameDrive_extendedPrefix(t *testing.T) {
 	t.Parallel()
 	if !unityTempSameDrive(`C:\Users\x\AppData\LocalLow\Unity\Temp`, `\\?\C:\VRChat\Cache`) {
@@ -617,8 +635,31 @@ func TestStatusUnityTempJunction_keepsJunctionWhenCacheConfigInvalid(t *testing.
 	if st.Available {
 		t.Fatal("invalid cache config should not be available")
 	}
+	if st.UnavailableReason != UnityTempUnavailableCacheUnreadable {
+		t.Fatalf("reason = %q, want cache_unreadable", st.UnavailableReason)
+	}
 	if err := uc.Remove(); err != nil {
 		t.Fatalf("Remove should still work: %v", err)
+	}
+}
+
+func TestStatusUnityTempJunction_unsafeCacheIsNotUnset(t *testing.T) {
+	tempRoot := t.TempDir()
+	tempPath := filepath.Join(tempRoot, "Unity", "Temp")
+	if err := os.MkdirAll(tempPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	uc := newFakeUnityTempUC(t, tempPath, stubVRChatRunning{}, `\\server\share\cache`)
+	uc.candidatePath = unityTempCandidatePath
+	st, err := uc.Status()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Available {
+		t.Fatal("UNC cache should not be available")
+	}
+	if st.UnavailableReason != UnityTempUnavailableUnsafeCache {
+		t.Fatalf("reason = %q, want unsafe_cache", st.UnavailableReason)
 	}
 }
 

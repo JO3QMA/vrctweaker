@@ -84,6 +84,44 @@ describe("ConfigUnityTempJunctionSection", () => {
     ).toContain("別ドライブに設定して保存すると利用できます");
   });
 
+  it("does not tell the user to change drives when the cache cannot be read", async () => {
+    vi.spyOn(App, "getUnityTempJunctionStatus").mockResolvedValue({
+      ...normalStatus,
+      available: false,
+      unavailableReason: "cache_unreadable",
+      candidatePath: "",
+    });
+    const wrapper = mountSection();
+    await flushPromises();
+    const reason = wrapper.find(
+      "[data-testid='unity-temp-unavailable-reason']",
+    );
+    expect(reason.text()).toContain("キャッシュ設定を読み込めませんでした");
+    expect(reason.text()).not.toContain(
+      "別ドライブに設定して保存すると利用できます",
+    );
+  });
+
+  it("does not tell the user to change drives when the cache path is unsafe", async () => {
+    vi.spyOn(App, "getUnityTempJunctionStatus").mockResolvedValue({
+      ...normalStatus,
+      available: false,
+      unavailableReason: "unsafe_cache",
+      candidatePath: "",
+    });
+    const wrapper = mountSection();
+    await flushPromises();
+    const reason = wrapper.find(
+      "[data-testid='unity-temp-unavailable-reason']",
+    );
+    expect(reason.text()).toContain(
+      "キャッシュ先のパスが安全でないため利用できません",
+    );
+    expect(reason.text()).not.toContain(
+      "別ドライブに設定して保存すると利用できます",
+    );
+  });
+
   it("blocks actions while VRChat is running", async () => {
     vi.spyOn(App, "getUnityTempJunctionStatus").mockResolvedValue({
       ...normalStatus,

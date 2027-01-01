@@ -225,10 +225,3 @@ func decodeReparseUTF16(pathBuf []byte, off, length uint16) string {
 	}
 	return string(utf16.Decode(words))
 }
-
-func normalizeJunctionTarget(target string) string {
-	t := strings.TrimSpace(target)
-	t = strings.TrimPrefix(t, `\??\`)
-	t = strings.TrimPrefix(t, `\\?\`)
-	return t
-}

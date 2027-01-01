@@ -865,6 +865,8 @@
     "unityTempCreate": "Move to the same drive",
     "unityTempRemove": "Restore normal folder",
     "unityTempUnavailable": "Available after you set the cache to another drive and save",
+    "unityTempErrCacheUnreadable": "Could not read the saved cache settings",
+    "unityTempErrUnsafeCache": "The cache path cannot be used safely",
     "unityTempRecheck": "Recheck status",
     "unityTempLinkTarget": "Link target: {path}",
     "unityTempErrRunning": "Cannot change this while VRChat is running. Quit VRChat and try again.",

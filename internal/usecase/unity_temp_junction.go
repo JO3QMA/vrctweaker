@@ -18,9 +18,11 @@ const (
 	UnityTempKindOther       = "other"
 	UnityTempKindUnsupported = "unsupported"
 
-	UnityTempUnavailableCacheUnset  = "cache_unset"
-	UnityTempUnavailableSameDrive   = "same_drive"
-	UnityTempUnavailableUnsupported = "unsupported"
+	UnityTempUnavailableCacheUnset      = "cache_unset"
+	UnityTempUnavailableCacheUnreadable = "cache_unreadable"
+	UnityTempUnavailableUnsafeCache     = "unsafe_cache"
+	UnityTempUnavailableSameDrive       = "same_drive"
+	UnityTempUnavailableUnsupported     = "unsupported"
 
 	ioReparseTagMountPoint = 0xA0000003
 
@@ -146,7 +148,7 @@ func (uc *UnityTempJunctionUseCase) Status() (UnityTempJunctionStatus, error) {
 	if cacheErr != nil {
 		log.Printf("unity temp: saved cache directory: %v", cacheErr)
 		out.Available = false
-		out.UnavailableReason = UnityTempUnavailableCacheUnset
+		out.UnavailableReason = unityTempCacheUnavailableReason(cacheErr)
 	} else if cacheDir == "" {
 		out.Available = false
 		out.UnavailableReason = UnityTempUnavailableCacheUnset
@@ -155,7 +157,7 @@ func (uc *UnityTempJunctionUseCase) Status() (UnityTempJunctionStatus, error) {
 		if candErr != nil {
 			log.Printf("unity temp: candidate path: %v", candErr)
 			out.Available = false
-			out.UnavailableReason = UnityTempUnavailableCacheUnset
+			out.UnavailableReason = unityTempCacheUnavailableReason(candErr)
 		} else {
 			out.CandidatePath = candidate
 			if unityTempSameDriveVol(uc.volumeOf(tempPath), uc.volumeOf(cacheDir)) {
@@ -496,6 +498,25 @@ func windowsVolumeName(path string) string {
 		return vol
 	}
 	return ""
+}
+
+func unityTempCacheUnavailableReason(err error) string {
+	if errors.Is(err, ErrUnityTempUnsafePath) {
+		return UnityTempUnavailableUnsafeCache
+	}
+	return UnityTempUnavailableCacheUnreadable
+}
+
+func normalizeJunctionTarget(target string) string {
+	t := strings.TrimSpace(target)
+	for _, prefix := range []string{`\??\UNC\`, `\\?\UNC\`} {
+		if len(t) >= len(prefix) && strings.EqualFold(t[:len(prefix)], prefix) {
+			return `\\` + t[len(prefix):]
+		}
+	}
+	t = strings.TrimPrefix(t, `\??\`)
+	t = strings.TrimPrefix(t, `\\?\`)
+	return t
 }
 
 func unityTempCandidatePath(cacheDir string) (string, error) {

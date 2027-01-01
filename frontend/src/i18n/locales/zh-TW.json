@@ -865,6 +865,8 @@
     "unityTempCreate": "移到同一磁碟",
     "unityTempRemove": "還原為一般資料夾",
     "unityTempUnavailable": "將快取設定到其他磁碟並儲存後即可使用",
+    "unityTempErrCacheUnreadable": "無法讀取快取設定",
+    "unityTempErrUnsafeCache": "快取路徑不安全，無法使用",
     "unityTempRecheck": "重新檢查狀態",
     "unityTempLinkTarget": "連結目標: {path}",
     "unityTempErrRunning": "VRChat正在執行，無法變更。請結束後再試。",

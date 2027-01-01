@@ -866,6 +866,8 @@
     "unityTempCreate": "같은 드라이브로 이동",
     "unityTempRemove": "일반 폴더로 되돌리기",
     "unityTempUnavailable": "캐시를 다른 드라이브로 설정하고 저장하면 사용할 수 있습니다",
+    "unityTempErrCacheUnreadable": "캐시 설정을 읽지 못했습니다",
+    "unityTempErrUnsafeCache": "캐시 경로가 안전하지 않아 사용할 수 없습니다",
     "unityTempRecheck": "상태 다시 확인",
     "unityTempLinkTarget": "링크 대상: {path}",
     "unityTempErrRunning": "VRChat이 실행 중이어서 변경할 수 없습니다. 종료한 뒤 다시 시도하세요.",
