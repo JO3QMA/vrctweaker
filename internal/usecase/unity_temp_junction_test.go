@@ -431,6 +431,95 @@ func TestRemoveUnityTempJunction_brokenJunction(t *testing.T) {
 	}
 }
 
+func TestCreateUnityTempJunction_replacesLeftoverPlainBackup(t *testing.T) {
+	tempRoot := t.TempDir()
+	tempPath := filepath.Join(tempRoot, "Unity", "Temp")
+	if err := os.MkdirAll(tempPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	bak := tempPath + ".vrctweaker-bak"
+	if err := os.MkdirAll(bak, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bak, "old.tmp"), []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	uc := newFakeUnityTempUC(t, tempPath, stubVRChatRunning{}, `D:\VRChat\Cache`)
+	if err := uc.Create(); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	st, err := uc.Status()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Kind != UnityTempKindJunction {
+		t.Fatalf("kind = %q, want junction", st.Kind)
+	}
+	if _, err := os.Stat(bak); !os.IsNotExist(err) {
+		t.Fatal("leftover plain backup should be removed")
+	}
+}
+
+func TestCreateUnityTempJunction_refusesBackupJunction(t *testing.T) {
+	tempRoot := t.TempDir()
+	tempPath := filepath.Join(tempRoot, "Unity", "Temp")
+	if err := os.MkdirAll(tempPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	stay := filepath.Join(tempPath, "stay.tmp")
+	if err := os.WriteFile(stay, []byte("stay"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	keepTarget := filepath.Join(t.TempDir(), "bak-target")
+	if err := os.MkdirAll(keepTarget, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	keep := filepath.Join(keepTarget, "keep.bin")
+	if err := os.WriteFile(keep, []byte("keep"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	bak := tempPath + ".vrctweaker-bak"
+
+	uc := newFakeUnityTempUC(t, tempPath, stubVRChatRunning{}, `D:\VRChat\Cache`)
+	fake := uc.ops.(*fakeUnityTempOps)
+	fake.setJunction(bak, keepTarget)
+
+	if err := uc.Create(); !errors.Is(err, ErrUnityTempFailed) {
+		t.Fatalf("err = %v, want ErrUnityTempFailed", err)
+	}
+	if _, err := os.Stat(keep); err != nil {
+		t.Fatalf("backup junction target must remain: %v", err)
+	}
+	if _, err := os.Stat(stay); err != nil {
+		t.Fatalf("temp folder should stay in place: %v", err)
+	}
+}
+
+func TestCreateUnityTempJunction_keepsBackupWhenTempMissing(t *testing.T) {
+	tempRoot := t.TempDir()
+	tempPath := filepath.Join(tempRoot, "Unity", "Temp")
+	if err := os.MkdirAll(filepath.Dir(tempPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	bak := tempPath + ".vrctweaker-bak"
+	if err := os.MkdirAll(bak, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	keep := filepath.Join(bak, "original.tmp")
+	if err := os.WriteFile(keep, []byte("original"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	uc := newFakeUnityTempUC(t, tempPath, stubVRChatRunning{}, `D:\VRChat\Cache`)
+	if err := uc.Create(); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	if _, err := os.Stat(keep); err != nil {
+		t.Fatalf("backup that may be the only original must remain: %v", err)
+	}
+}
+
 func TestCreateUnityTempJunction_refusesNonJunctionReparse(t *testing.T) {
 	tempRoot := t.TempDir()
 	tempPath := filepath.Join(tempRoot, "Unity", "Temp")

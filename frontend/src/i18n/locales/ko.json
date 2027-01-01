@@ -877,6 +877,7 @@
     "unityTempErrNotJunction": "정션이 아니어서 되돌릴 수 없습니다.",
     "unityTempErrUnsupported": "이 환경에서는 Unity 임시 폴더 이동을 지원하지 않습니다.",
     "unityTempErrGeneric": "Unity 임시 폴더 변경에 실패했습니다",
+    "unityTempErrStatus": "Unity 임시 폴더 상태를 가져오지 못했습니다",
     "otherHeader": "기타",
     "richPresenceOff": "Discord / Steam Rich Presence 끄기",
     "save": "저장",

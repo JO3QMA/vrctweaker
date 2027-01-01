@@ -291,8 +291,8 @@ describe("ConfigUnityTempJunctionSection", () => {
     await flushPromises();
     window.dispatchEvent(new Event("focus"));
     await flushPromises();
-    expect(wrapper.find("[data-testid='unity-temp-error']").exists()).toBe(
-      true,
+    expect(wrapper.find("[data-testid='unity-temp-error']").text()).toContain(
+      "Unity一時フォルダの状態を取得できませんでした",
     );
     await wrapper
       .find("[data-testid='unity-temp-recheck-btn']")
@@ -337,8 +337,11 @@ describe("ConfigUnityTempJunctionSection", () => {
       true,
     );
     expect(wrapper.find("[data-testid='unity-temp-error']").text()).toContain(
-      "Unity一時フォルダの変更に失敗しました",
+      "Unity一時フォルダの状態を取得できませんでした",
     );
+    expect(
+      wrapper.find("[data-testid='unity-temp-error']").text(),
+    ).not.toContain("変更に失敗しました");
     expect(
       wrapper.find("[data-testid='unity-temp-recheck-btn']").exists(),
     ).toBe(true);
@@ -435,6 +438,92 @@ describe("ConfigUnityTempJunctionSection", () => {
     resolveRefresh?.(normalStatus);
     await flushPromises();
     expect(statusSpy).toHaveBeenCalledTimes(3);
+    expect(
+      wrapper.find("[data-testid='unity-temp-status-tag']").text(),
+    ).toContain("ジャンクション設定済み");
+  });
+
+  it("clears a stale running error after VRChat exits", async () => {
+    vi.spyOn(App, "getUnityTempJunctionStatus")
+      .mockResolvedValueOnce(normalStatus)
+      .mockResolvedValueOnce({
+        ...normalStatus,
+        vrchatRunning: true,
+      })
+      .mockResolvedValueOnce(normalStatus);
+    vi.spyOn(App, "createUnityTempJunction").mockRejectedValue(
+      new Error("unity temp vrchat is running"),
+    );
+    vi.spyOn(ElMessageBox, "confirm").mockResolvedValue(undefined as never);
+    const wrapper = mountSection();
+    await flushPromises();
+    await wrapper
+      .find("[data-testid='unity-temp-create-btn']")
+      .trigger("click");
+    await flushPromises();
+    expect(
+      wrapper.find("[data-testid='unity-temp-vrchat-running']").exists(),
+    ).toBe(true);
+    expect(wrapper.find("[data-testid='unity-temp-error']").exists()).toBe(
+      false,
+    );
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    expect(
+      wrapper.find("[data-testid='unity-temp-vrchat-running']").exists(),
+    ).toBe(false);
+    expect(wrapper.find("[data-testid='unity-temp-error']").exists()).toBe(
+      false,
+    );
+    expect(
+      wrapper
+        .find("[data-testid='unity-temp-create-btn']")
+        .attributes("disabled"),
+    ).toBeUndefined();
+  });
+
+  it("waits for a queued refresh before refreshStatus resolves", async () => {
+    let resolveFocus: ((value: UnityTempJunctionStatusDTO) => void) | undefined;
+    let resolveQueued:
+      ((value: UnityTempJunctionStatusDTO) => void) | undefined;
+    vi.spyOn(App, "getUnityTempJunctionStatus")
+      .mockResolvedValueOnce(normalStatus)
+      .mockImplementationOnce(
+        () =>
+          new Promise<UnityTempJunctionStatusDTO>((resolve) => {
+            resolveFocus = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<UnityTempJunctionStatusDTO>((resolve) => {
+            resolveQueued = resolve;
+          }),
+      );
+    const wrapper = mountSection();
+    await flushPromises();
+    window.dispatchEvent(new Event("focus"));
+    await flushPromises();
+    let settled = false;
+    const pending = (
+      wrapper.vm as unknown as { refreshStatus: () => Promise<void> }
+    )
+      .refreshStatus()
+      .then(() => {
+        settled = true;
+      });
+    await flushPromises();
+    expect(settled).toBe(false);
+    resolveFocus?.(normalStatus);
+    await flushPromises();
+    expect(settled).toBe(false);
+    resolveQueued?.({
+      ...normalStatus,
+      kind: "junction",
+      targetPath: "D:\\VRChatTweaker\\UnityTemp",
+    });
+    await pending;
+    expect(settled).toBe(true);
     expect(
       wrapper.find("[data-testid='unity-temp-status-tag']").text(),
     ).toContain("ジャンクション設定済み");

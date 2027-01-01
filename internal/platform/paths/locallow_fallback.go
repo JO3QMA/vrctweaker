@@ -7,10 +7,10 @@ import (
 )
 
 // localAppDataLowFallback builds LocalLow from LOCALAPPDATA's sibling, then USERPROFILE.
-// A relative LOCALAPPDATA has no parent directory (filepath.Dir returns "."), so it is not used.
+// Only an absolute LOCALAPPDATA is used as the LocalLow sibling. Relative values fall back to USERPROFILE.
 func localAppDataLowFallback(localAppData, userProfile string) (string, error) {
-	dir := strings.TrimSpace(localAppData)
-	if dir != "" {
+	dir := filepath.Clean(strings.TrimSpace(localAppData))
+	if filepath.IsAbs(dir) {
 		parent := filepath.Dir(dir)
 		if parent != "" && parent != "." && parent != dir {
 			return filepath.Join(parent, "LocalLow"), nil

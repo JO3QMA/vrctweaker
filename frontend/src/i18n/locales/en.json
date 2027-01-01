@@ -876,6 +876,7 @@
     "unityTempErrNotJunction": "Cannot restore because this is not a junction.",
     "unityTempErrUnsupported": "Moving the Unity temp folder is not supported on this platform.",
     "unityTempErrGeneric": "Failed to change the Unity temp folder",
+    "unityTempErrStatus": "Could not load the Unity temp folder status",
     "otherHeader": "Other",
     "richPresenceOff": "Disable Discord / Steam Rich Presence",
     "save": "Save",

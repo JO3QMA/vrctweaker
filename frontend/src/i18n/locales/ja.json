@@ -876,6 +876,7 @@
     "unityTempErrNotJunction": "ジャンクションではないため戻せません。",
     "unityTempErrUnsupported": "この環境ではUnity一時フォルダの移動に対応していません。",
     "unityTempErrGeneric": "Unity一時フォルダの変更に失敗しました",
+    "unityTempErrStatus": "Unity一時フォルダの状態を取得できませんでした",
     "otherHeader": "その他",
     "richPresenceOff": "Discord / Steam Rich Presenceを無効にする",
     "save": "保存",

@@ -876,6 +876,7 @@
     "unityTempErrNotJunction": "目前不是交會點，無法還原。",
     "unityTempErrUnsupported": "此環境不支援移動Unity暫存資料夾。",
     "unityTempErrGeneric": "變更Unity暫存資料夾失敗",
+    "unityTempErrStatus": "無法取得Unity暫存資料夾狀態",
     "otherHeader": "其他",
     "richPresenceOff": "停用 Discord / Steam Rich Presence",
     "save": "儲存",

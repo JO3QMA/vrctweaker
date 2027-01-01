@@ -127,14 +127,28 @@ const refreshLoading = ref(false);
 const loadFailed = ref(false);
 let loadGeneration = 0;
 let actionGeneration = 0;
-let refreshInFlight = false;
 let refreshQueued = false;
+let refreshPromise: Promise<void> | null = null;
 
 const showSection = computed(
   () => !!status.value?.supported || (status.value == null && loadFailed.value),
 );
 
-const visibleError = computed(() => actionError.value || statusError.value);
+const visibleError = computed(() => {
+  if (
+    actionError.value === t("config.unityTempErrRunning") &&
+    status.value?.vrchatRunning
+  ) {
+    return statusError.value;
+  }
+  if (
+    actionError.value === t("config.unityTempUnavailable") &&
+    showUnavailableReason.value
+  ) {
+    return statusError.value;
+  }
+  return actionError.value || statusError.value;
+});
 
 const statusTagVariant = computed(() => {
   if (status.value?.kind === "junction") return "success";
@@ -184,16 +198,17 @@ const removeDisabled = computed(
   () => !!status.value?.vrchatRunning || actionLoading.value,
 );
 
+function errorMessage(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (typeof e === "string") return e;
+  if (e && typeof e === "object" && "message" in e) {
+    return String((e as { message: unknown }).message);
+  }
+  return "";
+}
+
 function classifyError(e: unknown): string {
-  const msg =
-    e instanceof Error
-      ? e.message
-      : typeof e === "string"
-        ? e
-        : e && typeof e === "object" && "message" in e
-          ? String((e as { message: unknown }).message)
-          : "";
-  switch (msg) {
+  switch (errorMessage(e)) {
     case UnityTempJunctionErr.VRCHAT_RUNNING:
       return t("config.unityTempErrRunning");
     case UnityTempJunctionErr.CACHE_UNSET:
@@ -212,34 +227,73 @@ function classifyError(e: unknown): string {
   }
 }
 
-async function refreshStatus() {
-  if (refreshInFlight) {
-    refreshQueued = true;
-    return;
+function classifyStatusError(e: unknown): string {
+  if (errorMessage(e) === UnityTempJunctionErr.UNSUPPORTED) {
+    return t("config.unityTempErrUnsupported");
   }
-  refreshInFlight = true;
-  refreshLoading.value = true;
+  return t("config.unityTempErrStatus");
+}
+
+function applyStatus(next: UnityTempJunctionStatusDTO) {
+  const previous = status.value;
+  status.value = next;
+  loadFailed.value = false;
+  statusError.value = "";
+  if (
+    actionError.value === t("config.unityTempErrRunning") &&
+    previous?.vrchatRunning &&
+    !next.vrchatRunning
+  ) {
+    actionError.value = "";
+  }
+  if (
+    actionError.value === t("config.unityTempUnavailable") &&
+    previous?.available === false &&
+    next.available
+  ) {
+    actionError.value = "";
+  }
+}
+
+async function fetchStatusOnce() {
   const gen = loadGeneration;
+  refreshLoading.value = true;
   try {
     const next = await App.getUnityTempJunctionStatus();
     if (gen !== loadGeneration) return;
-    status.value = next;
-    loadFailed.value = false;
-    statusError.value = "";
+    applyStatus(next);
   } catch (e) {
     if (gen !== loadGeneration) return;
     loadFailed.value = status.value == null;
-    statusError.value = classifyError(e);
+    statusError.value = classifyStatusError(e);
   } finally {
     if (gen === loadGeneration) {
-      refreshInFlight = false;
       refreshLoading.value = false;
-      if (refreshQueued) {
-        refreshQueued = false;
-        void refreshStatus();
-      }
     }
   }
+}
+
+async function refreshStatus() {
+  if (refreshPromise) {
+    refreshQueued = true;
+    await refreshPromise;
+    if (refreshQueued) {
+      await refreshStatus();
+    }
+    return;
+  }
+  const gen = loadGeneration;
+  refreshPromise = (async () => {
+    try {
+      do {
+        refreshQueued = false;
+        await fetchStatusOnce();
+      } while (refreshQueued && gen === loadGeneration);
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+  await refreshPromise;
 }
 
 function onWindowFocus() {

@@ -253,7 +253,13 @@ func (uc *UnityTempJunctionUseCase) createFromNormal(tempPath, dest string, exis
 			return ErrUnityTempFailed
 		}
 		if bakInfo.exists {
-			return ErrUnityTempFailed
+			if bakInfo.isReparse || !bakInfo.isDir {
+				return ErrUnityTempFailed
+			}
+			if err := uc.ops.removeAllPlainDir(bak); err != nil {
+				log.Printf("unity temp: remove leftover backup: %v", err)
+				return ErrUnityTempFailed
+			}
 		}
 		if err := uc.ops.rename(tempPath, bak); err != nil {
 			log.Printf("unity temp: rename temp to backup: %v", err)

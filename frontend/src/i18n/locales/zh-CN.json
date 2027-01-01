@@ -876,6 +876,7 @@
     "unityTempErrNotJunction": "当前不是交接点，无法恢复。",
     "unityTempErrUnsupported": "此环境不支持移动Unity临时文件夹。",
     "unityTempErrGeneric": "更改Unity临时文件夹失败",
+    "unityTempErrStatus": "无法获取Unity临时文件夹状态",
     "otherHeader": "其他",
     "richPresenceOff": "禁用 Discord / Steam Rich Presence",
     "save": "保存",

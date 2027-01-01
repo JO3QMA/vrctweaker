@@ -29,6 +29,30 @@ func TestLocalAppDataLowFallback_relativeLocalAppDataUsesProfile(t *testing.T) {
 	}
 }
 
+func TestLocalAppDataLowFallback_trailingSeparatorUsesSibling(t *testing.T) {
+	local := filepath.Join(t.TempDir(), "AppData", "Local") + string(filepath.Separator)
+	got, err := localAppDataLowFallback(local, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(filepath.Dir(filepath.Clean(local)), "LocalLow")
+	if got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}
+
+func TestLocalAppDataLowFallback_relativeParentUsesProfile(t *testing.T) {
+	home := t.TempDir()
+	got, err := localAppDataLowFallback(filepath.Join("AppData", "Local"), home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(home, "AppData", "LocalLow")
+	if got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+}
+
 func TestLocalAppDataLowFallback_rejectsUnusableInputs(t *testing.T) {
 	if _, err := localAppDataLowFallback("", ""); err == nil {
 		t.Fatal("empty env should fail")
