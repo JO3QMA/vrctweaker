@@ -93,6 +93,7 @@ func (a *App) CreateGalleryAnimation(ids []string, opts GalleryAnimationOptionsD
 	if err := a.requireReady(); err != nil {
 		return nil, err
 	}
+	a.CancelGalleryAnimationEstimate()
 	paths, err := a.resolveAnimationFramePaths(ids)
 	if err != nil {
 		return nil, err

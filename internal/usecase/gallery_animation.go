@@ -31,7 +31,7 @@ const (
 	GalleryAnimationMaxFrames = 30
 	galleryAnimationMaxSource = 40 << 20
 	// galleryAnimationPlaybackGIFDataURLMaxBytes caps GIF bytes inlined as a data URL.
-	galleryAnimationPlaybackGIFDataURLMaxBytes = 32 << 20
+	galleryAnimationPlaybackGIFDataURLMaxBytes = 64 << 20
 	galleryAnimationPalette                    = 256
 )
 
@@ -127,6 +127,18 @@ func (w *countingWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+type cancelWriter struct {
+	ctx context.Context
+	w   io.Writer
+}
+
+func (w cancelWriter) Write(p []byte) (int, error) {
+	if err := w.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return w.w.Write(p)
+}
+
 func encodeGalleryAnimationGIF(ctx context.Context, paths []string, opts GalleryAnimationOptions, w io.Writer) (GalleryAnimationResult, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -198,8 +210,12 @@ func encodeGalleryAnimationGIF(ctx context.Context, paths []string, opts Gallery
 	}
 
 	counter := &countingWriter{}
-	if err := gif.EncodeAll(io.MultiWriter(w, counter), out); err != nil {
+	cw := cancelWriter{ctx: ctx, w: io.MultiWriter(w, counter)}
+	if err := gif.EncodeAll(cw, out); err != nil {
 		return GalleryAnimationResult{}, fmt.Errorf("encode gif: %w", err)
+	}
+	if err := ctx.Err(); err != nil {
+		return GalleryAnimationResult{}, err
 	}
 	res := GalleryAnimationResult{
 		Width:         canvasW,

@@ -12,6 +12,34 @@ import (
 	"vrchat-tweaker/internal/domain/media"
 )
 
+func TestCreateGalleryAnimation_cancelsInFlightEstimate(t *testing.T) {
+	a, galleryRoot, repo := newTestGalleryScopeApp(t)
+	in1 := filepath.Join(galleryRoot, "a.png")
+	in2 := filepath.Join(galleryRoot, "b.png")
+	if err := writeScopePNG(in1, color.RGBA{R: 255, A: 255}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeScopePNG(in2, color.RGBA{B: 255, A: 255}); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Save(context.Background(), &media.Screenshot{ID: "in1", FilePath: in1}); err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.Save(context.Background(), &media.Screenshot{ID: "in2", FilePath: in2}); err != nil {
+		t.Fatal(err)
+	}
+	canceled := false
+	a.galleryAnimEstimateCancel = func() { canceled = true }
+	if _, err := a.CreateGalleryAnimation([]string{"in1", "in2"}, GalleryAnimationOptionsDTO{
+		FrameIntervalMs: 200, Loop: true, MaxLongEdge: 480,
+	}); err != nil {
+		t.Fatalf("CreateGalleryAnimation: %v", err)
+	}
+	if !canceled {
+		t.Fatal("CreateGalleryAnimation should cancel an in-flight estimate")
+	}
+}
+
 func TestCreateGalleryAnimation_rejectsOutOfScopeIDs(t *testing.T) {
 	a, galleryRoot, repo := newTestGalleryScopeApp(t)
 

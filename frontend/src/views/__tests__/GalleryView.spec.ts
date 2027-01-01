@@ -1289,4 +1289,77 @@ describe("GalleryView", () => {
     wrapper.unmount();
     vi.useRealTimers();
   });
+
+  it("cancels the watcher reload scheduled before the saved gif is selected", async () => {
+    vi.useFakeTimers();
+    const shot2: ScreenshotDTO = {
+      ...sampleShot,
+      id: "s2",
+      filePath: "C:/VRChat/2024/shot2.png",
+      takenAt: "2024-01-15T12:03:00Z",
+    };
+    const gifShot: ScreenshotDTO = {
+      ...sampleShot,
+      id: "gif-saved",
+      filePath: "C:/VRChat/vrctweaker-exports/animation.gif",
+      takenAt: "2024-01-15T12:10:00Z",
+    };
+    let resolveCreate:
+      | ((
+          value: Awaited<ReturnType<typeof App.createGalleryAnimation>>,
+        ) => void)
+      | undefined;
+    mockScreenshots
+      .mockResolvedValueOnce([sampleShot, shot2])
+      .mockResolvedValue([sampleShot, shot2, gifShot]);
+    vi.mocked(App.estimateGalleryAnimation).mockResolvedValue({
+      width: 720,
+      height: 405,
+      byteSize: 900_000,
+      frameCount: 2,
+      exceedsXLimit: false,
+    } as Awaited<ReturnType<typeof App.estimateGalleryAnimation>>);
+    vi.mocked(App.createGalleryAnimation).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+    mockScreenshotPlaybackDataURL.mockResolvedValue(
+      "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+    );
+
+    const wrapper = mount(GalleryView, { attachTo: host });
+    await flushPromises();
+    await wrapper.find('[data-testid="gallery-select-s1"]').setValue(true);
+    await wrapper.find('[data-testid="gallery-select-s2"]').setValue(true);
+    await flushPromises();
+    await wrapper
+      .find('[data-testid="gallery-create-animation"]')
+      .trigger("click");
+    await flushPromises();
+    const save = document.querySelector(
+      '[data-testid="gallery-animation-save"]',
+    ) as HTMLButtonElement | null;
+    save?.click();
+    await flushPromises();
+    wailsEventListeners["gallery:screenshots-changed"]?.();
+    resolveCreate?.({
+      outputPath: gifShot.filePath,
+      width: 720,
+      height: 405,
+      byteSize: 900_000,
+      frameCount: 2,
+      exceedsXLimit: false,
+      screenshot: gifShot,
+    } as Awaited<ReturnType<typeof App.createGalleryAnimation>>);
+    await flushPromises();
+    const callsAfterSave = mockScreenshots.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+    expect(mockScreenshots.mock.calls.length).toBe(callsAfterSave);
+    expect(mockScreenshotPlaybackDataURL).toHaveBeenCalledWith("gif-saved");
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
 });

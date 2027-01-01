@@ -1271,6 +1271,10 @@ async function onAnimationSaved(
   result: GalleryAnimationResultDTO,
 ): Promise<void> {
   selectedIds.value = [];
+  if (screenshotsChangedDebounceTimer !== null) {
+    clearTimeout(screenshotsChangedDebounceTimer);
+    screenshotsChangedDebounceTimer = null;
+  }
   const saved = result.screenshot;
   if (saved?.id) select(saved);
   await load(true);

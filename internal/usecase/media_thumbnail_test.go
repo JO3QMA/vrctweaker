@@ -150,6 +150,36 @@ func TestMediaUseCase_ScreenshotThumbnailDataURL_UnsupportedExt(t *testing.T) {
 	}
 }
 
+func TestMediaUseCase_ScreenshotThumbnailDataURL_rejectsOversizedGIFDimensions(t *testing.T) {
+	dir := t.TempDir()
+	gifPath := filepath.Join(dir, "huge.gif")
+	if err := writeTinyGIF(gifPath); err != nil {
+		t.Fatal(err)
+	}
+	raw, readErr := os.ReadFile(gifPath)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	if len(raw) < 10 {
+		t.Fatal("tiny gif is too short")
+	}
+	raw[6], raw[7] = 0x88, 0x23 // 9096
+	raw[8], raw[9] = 0x88, 0x23
+	if writeErr := os.WriteFile(gifPath, raw, 0o644); writeErr != nil {
+		t.Fatal(writeErr)
+	}
+	repo := newMockScreenshotRepo()
+	s := &media.Screenshot{ID: "gif-huge", FilePath: gifPath}
+	if saveErr := repo.Save(context.Background(), s); saveErr != nil {
+		t.Fatal(saveErr)
+	}
+	uc := NewMediaUseCase(repo, nil, nil)
+	_, err := uc.ScreenshotThumbnailDataURL(context.Background(), "gif-huge")
+	if !errors.Is(err, ErrGalleryExportDimensionsTooLarge) {
+		t.Fatalf("oversized GIF dimensions error = %v", err)
+	}
+}
+
 func TestMediaUseCase_ScreenshotThumbnailDataURL_GIFStillFrame(t *testing.T) {
 	dir := t.TempDir()
 	gifPath := filepath.Join(dir, "anim.gif")

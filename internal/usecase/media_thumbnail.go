@@ -64,11 +64,11 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 		return nil, fmt.Errorf("screenshot path is not a regular file")
 	}
 	sourceSize := info.Size()
-	maxSourceBytes := int64(screenshotMaxSourceBytes)
+	earlyMax := int64(screenshotMaxSourceBytes)
 	if media.IsGalleryGIFPath(path) {
-		maxSourceBytes = screenshotGIFMaxSourceBytes
+		earlyMax = screenshotGIFMaxSourceBytes
 	}
-	if sourceSize > maxSourceBytes {
+	if sourceSize > earlyMax {
 		return nil, fmt.Errorf("screenshot file too large")
 	}
 	sourceModUnix := info.ModTime().Unix()
@@ -90,6 +90,24 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 			err = errors.Join(err, fmt.Errorf("close screenshot: %w", cerr))
 		}
 	}()
+
+	cfg, cfgFormat, err := image.DecodeConfig(f)
+	if err != nil {
+		return nil, fmt.Errorf("decode image config: %w", err)
+	}
+	if dimErr := validateGalleryExportDimensions(cfg.Width, cfg.Height); dimErr != nil {
+		return nil, dimErr
+	}
+	maxSourceBytes := int64(screenshotMaxSourceBytes)
+	if cfgFormat == "gif" || media.IsGalleryGIFPath(path) {
+		maxSourceBytes = screenshotGIFMaxSourceBytes
+	}
+	if sourceSize > maxSourceBytes {
+		return nil, fmt.Errorf("screenshot file too large")
+	}
+	if _, seekErr := f.Seek(0, io.SeekStart); seekErr != nil {
+		return nil, fmt.Errorf("rewind screenshot: %w", seekErr)
+	}
 
 	limited := io.LimitReader(f, maxSourceBytes+1)
 	img, format, err := image.Decode(limited)

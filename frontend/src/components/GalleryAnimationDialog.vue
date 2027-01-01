@@ -7,6 +7,7 @@
     destroy-on-close
     :close-on-click-modal="false"
     :close-on-press-escape="!saving"
+    :before-close="onBeforeClose"
     data-testid="gallery-animation-dialog"
     @closed="onClosed"
   >
@@ -57,8 +58,8 @@
           :class="{ active: index === previewIndex }"
           draggable="true"
           :data-testid="`gallery-animation-frame-${frame.id}`"
-          @click="previewIndex = index"
-          @dragstart="onDragStart(index)"
+          @click="seekToFrame(index)"
+          @dragstart="onDragStart(index, $event)"
           @dragend="onDragEnd"
           @dragover.prevent
           @drop.prevent="onDrop(index)"
@@ -148,7 +149,7 @@
         {{ t("gallery.animationXGuide") }}
       </p>
       <VtAlert
-        v-if="estimate?.exceedsXLimit"
+        v-if="!estimating && estimate?.exceedsXLimit"
         variant="warning"
         :title="t('gallery.animationXOver')"
         :description="t('gallery.animationXHint')"
@@ -288,6 +289,11 @@ function startPlay(): void {
   }, intervalMs.value);
 }
 
+function seekToFrame(index: number): void {
+  previewIndex.value = index;
+  if (playing.value) startPlay();
+}
+
 function togglePlay(): void {
   playing.value = !playing.value;
   if (playing.value) {
@@ -320,8 +326,10 @@ function removeFrame(index: number): void {
   }
 }
 
-function onDragStart(index: number): void {
+function onDragStart(index: number, event: DragEvent): void {
   dragFrom = index;
+  event.dataTransfer?.setData("text/plain", String(index));
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
 }
 
 function onDragEnd(): void {
@@ -333,37 +341,47 @@ function onDrop(index: number): void {
     dragFrom = -1;
     return;
   }
+  const from = dragFrom;
   const copy = [...frames.value];
-  const [item] = copy.splice(dragFrom, 1);
+  const [item] = copy.splice(from, 1);
   dragFrom = -1;
   if (!item) return;
-  copy.splice(index, 0, item);
+  const insertAt = from < index ? index - 1 : index;
+  copy.splice(insertAt, 0, item);
   frames.value = copy;
-  previewIndex.value = index;
+  previewIndex.value = insertAt;
 }
 
 async function loadThumbs(): Promise<void> {
   const gen = ++thumbGeneration;
   const next: Record<string, string> = { ...thumbs.value };
+  let playbackStarted = Boolean(previewSrc.value);
+  if (playbackStarted && playing.value) startPlay();
   await Promise.all(
     frames.value.map(async (frame) => {
       if (next[frame.id]) return;
+      let src: string;
       try {
-        next[frame.id] = await App.screenshotExportPreviewDataURL(
-          frame.id,
-          480,
-        );
+        src = await App.screenshotExportPreviewDataURL(frame.id, 480);
       } catch {
         try {
-          next[frame.id] = await App.screenshotThumbnailDataURL(frame.id);
+          src = await App.screenshotThumbnailDataURL(frame.id);
         } catch {
-          next[frame.id] = "";
+          src = "";
         }
+      }
+      if (unmounted || gen !== thumbGeneration) return;
+      next[frame.id] = src;
+      thumbs.value = { ...next };
+      if (!playbackStarted && src) {
+        playbackStarted = true;
+        if (playing.value) startPlay();
       }
     }),
   );
   if (unmounted || gen !== thumbGeneration) return;
-  thumbs.value = next;
+  thumbs.value = { ...next };
+  if (!playbackStarted && playing.value) startPlay();
 }
 
 function clearEstimateTimer(): void {
@@ -375,6 +393,8 @@ function clearEstimateTimer(): void {
 
 function scheduleEstimate(): void {
   clearEstimateTimer();
+  estimateGeneration += 1;
+  cancelBackendEstimate();
   estimate.value = null;
   estimateError.value = null;
   estimating.value = true;
@@ -386,6 +406,7 @@ function scheduleEstimate(): void {
 
 async function refreshEstimate(): Promise<void> {
   const gen = ++estimateGeneration;
+  estimate.value = null;
   estimateError.value = null;
   if (frames.value.length < GALLERY_ANIMATION_MIN_FRAMES) {
     estimate.value = null;
@@ -434,7 +455,7 @@ async function onSave(): Promise<void> {
         maxLongEdge: maxLongEdge.value,
       },
     );
-    if (unmounted) return;
+    if (unmounted || !props.modelValue) return;
     showToast.success(t("gallery.animationSaved"));
     emit("saved", res);
     dialogVisible.value = false;
@@ -447,10 +468,18 @@ async function onSave(): Promise<void> {
   }
 }
 
+function onBeforeClose(done: () => void): void {
+  if (saving.value) return;
+  done();
+}
+
 function onClosed(): void {
   stopPlay();
   clearEstimateTimer();
   cancelBackendEstimate();
+  estimate.value = null;
+  estimateError.value = null;
+  estimating.value = false;
 }
 
 watch(
@@ -469,10 +498,11 @@ watch(
     intervalMs.value = 200;
     loop.value = true;
     maxLongEdge.value = 720;
+    estimate.value = null;
+    estimateError.value = null;
     void loadThumbs();
     clearEstimateTimer();
     void refreshEstimate();
-    startPlay();
     void nextTick(() => {
       suppressOptionWatch = false;
     });

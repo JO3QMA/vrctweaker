@@ -528,6 +528,252 @@ describe("GalleryAnimationDialog", () => {
     wrapper.unmount();
   });
 
+  it("shows each thumbnail as soon as that frame finishes loading", async () => {
+    let resolveRest: ((value: string) => void) | undefined;
+    mockPreview.mockImplementation((id: string) => {
+      if (id === "b") return Promise.resolve("data:image/jpeg;base64,bb");
+      return new Promise<string>((resolve) => {
+        resolveRest = resolve;
+      });
+    });
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const first = document.querySelector(
+      '[data-testid="gallery-animation-frame-b"] img',
+    ) as HTMLImageElement | null;
+    expect(first?.getAttribute("src")).toContain("base64,bb");
+    resolveRest?.("data:image/jpeg;base64,xx");
+    await flushPromises();
+    wrapper.unmount();
+  });
+
+  it("keeps a clicked strip frame until the next interval", async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(150);
+    const third = document.querySelector(
+      '[data-testid="gallery-animation-frame-c"]',
+    ) as HTMLElement | null;
+    third?.click();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(
+      document.querySelector('[data-testid="gallery-animation-frame-label"]')
+        ?.textContent,
+    ).toContain("3 / 3");
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it("reorders frames by dropping before the target frame", async () => {
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const from = document.querySelector(
+      '[data-testid="gallery-animation-frame-b"]',
+    ) as HTMLElement;
+    const to = document.querySelector(
+      '[data-testid="gallery-animation-frame-c"]',
+    ) as HTMLElement;
+    const transfer = {
+      data: "",
+      setData(_type: string, value: string) {
+        this.data = value;
+      },
+      effectAllowed: "none",
+    };
+    from.dispatchEvent(
+      Object.assign(new Event("dragstart", { bubbles: true }), {
+        dataTransfer: transfer,
+      }),
+    );
+    to.dispatchEvent(new Event("drop", { bubbles: true }));
+    await flushPromises();
+    const ids = [
+      ...document.querySelectorAll("[data-testid^='gallery-animation-frame-']"),
+    ]
+      .map((el) => el.getAttribute("data-testid"))
+      .filter((id) => id && !id.includes("label"));
+    expect(ids).toEqual([
+      "gallery-animation-frame-a",
+      "gallery-animation-frame-b",
+      "gallery-animation-frame-c",
+    ]);
+    expect(transfer.data).toBe("0");
+    wrapper.unmount();
+  });
+
+  it("ignores a stale estimate that finishes during the debounce", async () => {
+    vi.useFakeTimers();
+    let resolveFirst:
+      | ((value: {
+          width: number;
+          height: number;
+          byteSize: number;
+          frameCount: number;
+          exceedsXLimit: boolean;
+        }) => void)
+      | undefined;
+    mockEstimate.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    await changeIntervalTo01();
+    resolveFirst?.({
+      width: 1080,
+      height: 608,
+      byteSize: 18_000_000,
+      frameCount: 3,
+      exceedsXLimit: true,
+    });
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="gallery-animation-over-limit"]'),
+    ).toBeFalsy();
+    expect(mockCancelEstimate).toHaveBeenCalled();
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it("hides a previous over-limit warning when the dialog reopens", async () => {
+    mockEstimate.mockResolvedValueOnce({
+      width: 1080,
+      height: 608,
+      byteSize: 18_000_000,
+      frameCount: 3,
+      exceedsXLimit: true,
+    });
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="gallery-animation-over-limit"]'),
+    ).toBeTruthy();
+    await wrapper.setProps({ modelValue: false });
+    await flushPromises();
+    mockEstimate.mockImplementation(() => new Promise(() => undefined));
+    await wrapper.setProps({ modelValue: true });
+    await flushPromises();
+    expect(
+      document.querySelector('[data-testid="gallery-animation-over-limit"]'),
+    ).toBeFalsy();
+    wrapper.unmount();
+  });
+
+  it("keeps the dialog open while a save is in progress", async () => {
+    let resolveCreate:
+      | ((value: {
+          width: number;
+          height: number;
+          byteSize: number;
+          frameCount: number;
+          exceedsXLimit: boolean;
+          screenshot: { id: string; filePath: string };
+        }) => void)
+      | undefined;
+    mockCreate.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const save = document.querySelector(
+      '[data-testid="gallery-animation-save"]',
+    ) as HTMLButtonElement;
+    save.click();
+    await flushPromises();
+    const close = document.querySelector(
+      ".el-dialog__headerbtn",
+    ) as HTMLButtonElement | null;
+    close?.click();
+    await flushPromises();
+    expect(wrapper.props("modelValue")).toBe(true);
+    resolveCreate?.({
+      width: 720,
+      height: 405,
+      byteSize: 1_000_000,
+      frameCount: 3,
+      exceedsXLimit: false,
+      screenshot: { id: "gif", filePath: "C:/VRChat/anim.gif" },
+    });
+    await flushPromises();
+    expect(wrapper.emitted("saved")).toBeTruthy();
+    wrapper.unmount();
+  });
+
+  it("does not emit saved if the dialog closed before save finished", async () => {
+    let resolveCreate:
+      | ((value: {
+          width: number;
+          height: number;
+          byteSize: number;
+          frameCount: number;
+          exceedsXLimit: boolean;
+          screenshot: { id: string; filePath: string };
+        }) => void)
+      | undefined;
+    mockCreate.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const save = document.querySelector(
+      '[data-testid="gallery-animation-save"]',
+    ) as HTMLButtonElement;
+    save.click();
+    await flushPromises();
+    await wrapper.setProps({ modelValue: false });
+    await flushPromises();
+    resolveCreate?.({
+      width: 720,
+      height: 405,
+      byteSize: 1_000_000,
+      frameCount: 3,
+      exceedsXLimit: false,
+      screenshot: { id: "gif", filePath: "C:/VRChat/anim.gif" },
+    });
+    await flushPromises();
+    expect(wrapper.emitted("saved")).toBeFalsy();
+    expect(mockToastSuccess).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
   it("warns when the estimate exceeds 15MB", async () => {
     mockEstimate.mockResolvedValue({
       width: 1080,

@@ -335,6 +335,45 @@ func TestEncodeGalleryAnimationGIF_respectsCanceledContext(t *testing.T) {
 	}
 }
 
+func TestEncodeGalleryAnimationGIF_stopsWhenCanceledDuringEncodeAll(t *testing.T) {
+	dir := t.TempDir()
+	p1 := filepath.Join(dir, "a.png")
+	p2 := filepath.Join(dir, "b.png")
+	if err := writeSolidPNG(p1, 240, 180, color.RGBA{R: 40, G: 80, B: 120, A: 255}); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeSolidPNG(p2, 240, 180, color.RGBA{R: 200, G: 40, B: 40, A: 255}); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	w := &cancelOnFirstWrite{cancel: cancel}
+	_, err := encodeGalleryAnimationGIF(ctx, []string{p1, p2}, GalleryAnimationOptions{
+		FrameIntervalMs: 200, Loop: true, MaxLongEdge: 480,
+	}, w)
+	if err == nil {
+		t.Fatal("expected cancel during gif.EncodeAll to stop encoding")
+	}
+}
+
+type cancelOnFirstWrite struct {
+	cancel context.CancelFunc
+	writes int
+}
+
+func (w *cancelOnFirstWrite) Write(p []byte) (int, error) {
+	w.writes++
+	if w.writes == 1 {
+		w.cancel()
+	}
+	return len(p), nil
+}
+
+func TestGalleryAnimationPlaybackGIFDataURLMaxBytes_coversEncoderMax(t *testing.T) {
+	if galleryAnimationPlaybackGIFDataURLMaxBytes < 64<<20 {
+		t.Fatalf("playback cap = %d, want at least 64MiB", galleryAnimationPlaybackGIFDataURLMaxBytes)
+	}
+}
+
 func TestXAnimationGIFTargetBytes_usesDecimalMegabytes(t *testing.T) {
 	if XAnimationGIFTargetBytes != 15_000_000 {
 		t.Fatalf("XAnimationGIFTargetBytes = %d, want 15000000", XAnimationGIFTargetBytes)
