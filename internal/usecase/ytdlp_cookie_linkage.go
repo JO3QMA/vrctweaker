@@ -321,6 +321,7 @@ func (uc *CookieLinkageUseCase) writeManagedLocked(managedLine string) error {
 	}
 	if err := atomicfile.Write(target, []byte(next), atomicfile.Options{
 		TempPattern: ".ytdlp-config-*.tmp",
+		DefaultMode: 0o600,
 		Rename:      renameFile,
 	}); err != nil {
 		return fmt.Errorf("replace yt-dlp user config: %w", err)

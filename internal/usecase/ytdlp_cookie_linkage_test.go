@@ -359,6 +359,24 @@ func TestWrite_preservesFileMode(t *testing.T) {
 	}
 }
 
+func TestWrite_newFileUsesPrivateMode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX permission bits")
+	}
+	uc, _, dir := newCookieUC(t)
+	ackCookie(t, uc)
+	if err := uc.SetBrowserSource(context.Background(), "chrome"); err != nil {
+		t.Fatal(err)
+	}
+	fi, err := os.Stat(filepath.Join(dir, "config"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fi.Mode().Perm() != 0o600 {
+		t.Fatalf("new config mode %o want 0600", fi.Mode().Perm())
+	}
+}
+
 func TestWrite_preservesSymlinkTarget(t *testing.T) {
 	uc, _, dir := newCookieUC(t)
 	realDir := t.TempDir()
