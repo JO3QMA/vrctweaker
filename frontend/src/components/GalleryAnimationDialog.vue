@@ -421,6 +421,10 @@ async function onSave(): Promise<void> {
   if (saving.value || frames.value.length < GALLERY_ANIMATION_MIN_FRAMES)
     return;
   saving.value = true;
+  estimating.value = false;
+  clearEstimateTimer();
+  estimateGeneration += 1;
+  cancelBackendEstimate();
   try {
     const res = await App.createGalleryAnimation(
       frames.value.map((f) => f.id),
@@ -437,6 +441,7 @@ async function onSave(): Promise<void> {
   } catch {
     if (unmounted) return;
     showToast.error(t("gallery.animationSaveFailed"));
+    if (props.modelValue) void refreshEstimate();
   } finally {
     if (!unmounted) saving.value = false;
   }
@@ -475,9 +480,14 @@ watch(
   { immediate: true },
 );
 
-watch([frames, intervalMs, loop, maxLongEdge], () => {
+watch([frames, intervalMs, maxLongEdge], () => {
   if (!props.modelValue || suppressOptionWatch) return;
   scheduleEstimate();
+  if (playing.value) startPlay();
+});
+
+watch(loop, () => {
+  if (!props.modelValue || suppressOptionWatch) return;
   if (playing.value) startPlay();
 });
 

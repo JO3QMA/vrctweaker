@@ -84,6 +84,19 @@ function loopSwitchOff(): void {
   loopSwitch?.click();
 }
 
+async function changeIntervalTo01(): Promise<void> {
+  const select = document.querySelector(
+    '[data-testid="gallery-animation-interval"]',
+  ) as HTMLElement | null;
+  select?.click();
+  await flushPromises();
+  const option = [
+    ...document.querySelectorAll(".el-select-dropdown__item"),
+  ].find((el) => el.textContent?.includes("0.1")) as HTMLElement | undefined;
+  option?.click();
+  await flushPromises();
+}
+
 describe("GalleryAnimationDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -213,8 +226,7 @@ describe("GalleryAnimationDialog", () => {
     });
     await flushPromises();
     const callsAfterOpen = mockEstimate.mock.calls.length;
-    loopSwitchOff();
-    await flushPromises();
+    await changeIntervalTo01();
     expect(mockEstimate.mock.calls.length).toBe(callsAfterOpen);
     await vi.advanceTimersByTimeAsync(300);
     await flushPromises();
@@ -264,8 +276,7 @@ describe("GalleryAnimationDialog", () => {
     });
     await flushPromises();
     const callsAfterOpen = mockEstimate.mock.calls.length;
-    loopSwitchOff();
-    await flushPromises();
+    await changeIntervalTo01();
     await wrapper.setProps({ modelValue: false });
     await flushPromises();
     await vi.advanceTimersByTimeAsync(300);
@@ -413,8 +424,7 @@ describe("GalleryAnimationDialog", () => {
     expect(
       document.querySelector('[data-testid="gallery-animation-over-limit"]'),
     ).toBeTruthy();
-    loopSwitchOff();
-    await flushPromises();
+    await changeIntervalTo01();
     expect(
       document.querySelector('[data-testid="gallery-animation-over-limit"]'),
     ).toBeFalsy();
@@ -440,6 +450,82 @@ describe("GalleryAnimationDialog", () => {
     expect(mockEstimate).toHaveBeenCalledTimes(1);
     wrapper.unmount();
     vi.useRealTimers();
+  });
+
+  it("does not re-estimate when only the loop switch changes", async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const callsAfterOpen = mockEstimate.mock.calls.length;
+    loopSwitchOff();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(300);
+    await flushPromises();
+    expect(mockEstimate.mock.calls.length).toBe(callsAfterOpen);
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
+  it("cancels an in-flight estimate when saving starts", async () => {
+    let resolveEstimate:
+      | ((value: {
+          width: number;
+          height: number;
+          byteSize: number;
+          frameCount: number;
+          exceedsXLimit: boolean;
+        }) => void)
+      | undefined;
+    mockEstimate.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveEstimate = resolve;
+        }),
+    );
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const save = document.querySelector(
+      '[data-testid="gallery-animation-save"]',
+    ) as HTMLButtonElement;
+    save.click();
+    await flushPromises();
+    expect(mockCancelEstimate).toHaveBeenCalled();
+    resolveEstimate?.({
+      width: 720,
+      height: 405,
+      byteSize: 1_000_000,
+      frameCount: 3,
+      exceedsXLimit: false,
+    });
+    await flushPromises();
+    wrapper.unmount();
+  });
+
+  it("re-estimates after a failed save", async () => {
+    mockCreate.mockRejectedValueOnce(new Error("save failed"));
+    const wrapper = mount(GalleryAnimationDialog, {
+      props: { modelValue: true, screenshots: frames },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const callsAfterOpen = mockEstimate.mock.calls.length;
+    const save = document.querySelector(
+      '[data-testid="gallery-animation-save"]',
+    ) as HTMLButtonElement;
+    save.click();
+    await flushPromises();
+    expect(mockToastError).toHaveBeenCalled();
+    expect(mockEstimate.mock.calls.length).toBeGreaterThan(callsAfterOpen);
+    wrapper.unmount();
   });
 
   it("warns when the estimate exceeds 15MB", async () => {

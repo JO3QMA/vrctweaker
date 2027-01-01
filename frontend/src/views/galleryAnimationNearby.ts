@@ -47,7 +47,11 @@ export function selectNearbyScreenshotIds(
         return false;
       return anchors.some((anchor) => Math.abs(row.ms! - anchor) <= windowMs);
     })
-    .sort((a, b) => a.ms - b.ms || a.item.id.localeCompare(b.item.id));
+    .sort((a, b) => {
+      const da = Math.min(...anchors.map((anchor) => Math.abs(a.ms - anchor)));
+      const db = Math.min(...anchors.map((anchor) => Math.abs(b.ms - anchor)));
+      return da - db || a.ms - b.ms || a.item.id.localeCompare(b.item.id);
+    });
 
   for (const row of candidates) {
     if (next.size >= maxTotal) break;

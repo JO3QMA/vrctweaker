@@ -1073,12 +1073,14 @@ describe("GalleryView", () => {
       await wrapper.find(`[data-testid="gallery-select-s${i}"]`).setValue(true);
     }
     await flushPromises();
-    await wrapper.find('[data-testid="gallery-select-s31"]').setValue(true);
+    const extra = wrapper.find('[data-testid="gallery-select-s31"]');
+    await extra.setValue(true);
     await flushPromises();
     expect(
       wrapper.find('[data-testid="gallery-select-count"]').text(),
     ).toContain("30");
     expect(mockShowToastWarning).toHaveBeenCalled();
+    expect((extra.element as HTMLInputElement).checked).toBe(false);
   });
 
   it("hides export for a selected GIF", async () => {
@@ -1207,5 +1209,84 @@ describe("GalleryView", () => {
     expect(
       wrapper.find('[data-testid="gallery-detail-preview"]').exists(),
     ).toBe(true);
+  });
+
+  it("keeps the saved gif selected when a newer gallery reload wins", async () => {
+    vi.useFakeTimers();
+    const shot2: ScreenshotDTO = {
+      ...sampleShot,
+      id: "s2",
+      filePath: "C:/VRChat/2024/shot2.png",
+      takenAt: "2024-01-15T12:03:00Z",
+    };
+    const gifShot: ScreenshotDTO = {
+      ...sampleShot,
+      id: "gif-saved",
+      filePath: "C:/VRChat/vrctweaker-exports/animation.gif",
+      takenAt: "2024-01-15T12:10:00Z",
+    };
+    let resolveStaleReload: ((value: ScreenshotDTO[]) => void) | undefined;
+    let resolveFreshReload: ((value: ScreenshotDTO[]) => void) | undefined;
+    mockScreenshots
+      .mockResolvedValueOnce([sampleShot, shot2])
+      .mockImplementationOnce(
+        () =>
+          new Promise<ScreenshotDTO[]>((resolve) => {
+            resolveStaleReload = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<ScreenshotDTO[]>((resolve) => {
+            resolveFreshReload = resolve;
+          }),
+      );
+    vi.mocked(App.estimateGalleryAnimation).mockResolvedValue({
+      width: 720,
+      height: 405,
+      byteSize: 900_000,
+      frameCount: 2,
+      exceedsXLimit: false,
+    } as Awaited<ReturnType<typeof App.estimateGalleryAnimation>>);
+    vi.mocked(App.createGalleryAnimation).mockResolvedValue({
+      outputPath: gifShot.filePath,
+      width: 720,
+      height: 405,
+      byteSize: 900_000,
+      frameCount: 2,
+      exceedsXLimit: false,
+      screenshot: gifShot,
+    } as Awaited<ReturnType<typeof App.createGalleryAnimation>>);
+    mockScreenshotPlaybackDataURL.mockResolvedValue(
+      "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+    );
+
+    const wrapper = mount(GalleryView, { attachTo: host });
+    await flushPromises();
+    await wrapper.find('[data-testid="gallery-select-s1"]').setValue(true);
+    await wrapper.find('[data-testid="gallery-select-s2"]').setValue(true);
+    await flushPromises();
+    await wrapper
+      .find('[data-testid="gallery-create-animation"]')
+      .trigger("click");
+    await flushPromises();
+    const save = document.querySelector(
+      '[data-testid="gallery-animation-save"]',
+    ) as HTMLButtonElement | null;
+    save?.click();
+    await flushPromises();
+    wailsEventListeners["gallery:screenshots-changed"]?.();
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+    resolveStaleReload?.([sampleShot, shot2]);
+    await flushPromises();
+    resolveFreshReload?.([sampleShot, shot2, gifShot]);
+    await flushPromises();
+    expect(mockScreenshotPlaybackDataURL).toHaveBeenCalledWith("gif-saved");
+    expect(
+      wrapper.find('[data-testid="gallery-detail-preview"]').exists(),
+    ).toBe(true);
+    wrapper.unmount();
+    vi.useRealTimers();
   });
 });

@@ -244,7 +244,7 @@
                               :checked="selectedIdSet.has(item.id)"
                               :aria-label="t('gallery.selectShot')"
                               :data-testid="`gallery-select-${item.id}`"
-                              @change="toggleSelected(item.id)"
+                              @change="toggleSelected(item.id, $event)"
                             />
                           </label>
                         </div>
@@ -1230,7 +1230,7 @@ function select(item: ScreenshotDTO): void {
   detailActionError.value = null;
 }
 
-function toggleSelected(id: string): void {
+function toggleSelected(id: string, event?: Event): void {
   if (selectedIds.value.includes(id)) {
     selectedIds.value = selectedIds.value.filter((x) => x !== id);
     return;
@@ -1239,6 +1239,8 @@ function toggleSelected(id: string): void {
     showToast.warning(
       t("gallery.animationMaxFrames", { count: GALLERY_ANIMATION_MAX_FRAMES }),
     );
+    const input = event?.target;
+    if (input instanceof HTMLInputElement) input.checked = false;
     return;
   }
   selectedIds.value = [...selectedIds.value, id];
@@ -1269,8 +1271,10 @@ async function onAnimationSaved(
   result: GalleryAnimationResultDTO,
 ): Promise<void> {
   selectedIds.value = [];
+  const saved = result.screenshot;
+  if (saved?.id) select(saved);
   await load(true);
-  const id = result.screenshot?.id;
+  const id = saved?.id;
   if (!id) return;
   const item = list.value.find((shot) => shot.id === id);
   if (item) select(item);
