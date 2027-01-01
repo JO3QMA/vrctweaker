@@ -135,6 +135,36 @@ func TestEncodeGalleryAnimationGIF_mixedSizesIntervalAndLoop(t *testing.T) {
 	}
 }
 
+func TestSampleAnimationColors_streamedFramesMatchBatch(t *testing.T) {
+	frameA := image.NewRGBA(image.Rect(0, 0, 6, 4))
+	frameB := image.NewRGBA(image.Rect(0, 0, 5, 5))
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 6; x++ {
+			frameA.SetRGBA(x, y, color.RGBA{R: uint8(x * 20), G: uint8(y * 30), B: 40, A: 255})
+		}
+	}
+	for y := 0; y < 5; y++ {
+		for x := 0; x < 5; x++ {
+			frameB.SetRGBA(x, y, color.RGBA{R: 10, G: uint8(x * 15), B: uint8(y * 25), A: 255})
+		}
+	}
+	frames := []*image.RGBA{frameA, frameB}
+	batch := sampleAnimationColors(frames, 12)
+	streamed := make([]color.RGBA, 0, 12)
+	per := 12 / len(frames)
+	for _, fr := range frames {
+		streamed = appendAnimationFrameSamples(streamed, fr, per, 12)
+	}
+	if len(batch) != len(streamed) {
+		t.Fatalf("sample count batch=%d streamed=%d", len(batch), len(streamed))
+	}
+	for i := range batch {
+		if batch[i] != streamed[i] {
+			t.Fatalf("sample %d batch=%v streamed=%v", i, batch[i], streamed[i])
+		}
+	}
+}
+
 func TestEstimateGalleryAnimation_matchesEncodeSize(t *testing.T) {
 	dir := t.TempDir()
 	p1 := filepath.Join(dir, "a.png")

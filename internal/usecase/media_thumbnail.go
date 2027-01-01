@@ -35,6 +35,13 @@ func isJpegBlob(b []byte) bool {
 	return len(b) >= 3 && b[0] == 0xff && b[1] == 0xd8 && b[2] == 0xff
 }
 
+func screenshotThumbnailMaxSourceBytes(path string) int64 {
+	if media.IsGalleryGIFPath(path) {
+		return screenshotGIFMaxSourceBytes
+	}
+	return screenshotMaxSourceBytes
+}
+
 // prepareScreenshotThumbnailJPEG loads or generates the JPEG thumbnail bytes for id.
 // One code path avoids duplicate GetByID/Stat/GetThumbnail and the TOCTOU from comparing
 // an outer stat against a thumbnail written from a later stat.
@@ -64,11 +71,8 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 		return nil, fmt.Errorf("screenshot path is not a regular file")
 	}
 	sourceSize := info.Size()
-	earlyMax := int64(screenshotMaxSourceBytes)
-	if media.IsGalleryGIFPath(path) {
-		earlyMax = screenshotGIFMaxSourceBytes
-	}
-	if sourceSize > earlyMax {
+	maxSourceBytes := screenshotThumbnailMaxSourceBytes(path)
+	if sourceSize > maxSourceBytes {
 		return nil, fmt.Errorf("screenshot file too large")
 	}
 	sourceModUnix := info.ModTime().Unix()
@@ -91,19 +95,12 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 		}
 	}()
 
-	cfg, cfgFormat, err := image.DecodeConfig(f)
+	cfg, _, err := image.DecodeConfig(f)
 	if err != nil {
 		return nil, fmt.Errorf("decode image config: %w", err)
 	}
 	if dimErr := validateGalleryExportDimensions(cfg.Width, cfg.Height); dimErr != nil {
 		return nil, dimErr
-	}
-	maxSourceBytes := int64(screenshotMaxSourceBytes)
-	if cfgFormat == "gif" || media.IsGalleryGIFPath(path) {
-		maxSourceBytes = screenshotGIFMaxSourceBytes
-	}
-	if sourceSize > maxSourceBytes {
-		return nil, fmt.Errorf("screenshot file too large")
 	}
 	if _, seekErr := f.Seek(0, io.SeekStart); seekErr != nil {
 		return nil, fmt.Errorf("rewind screenshot: %w", seekErr)

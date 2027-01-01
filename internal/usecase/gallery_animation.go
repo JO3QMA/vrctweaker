@@ -108,7 +108,8 @@ func EstimateGalleryAnimation(ctx context.Context, paths []string, opts GalleryA
 
 // EncodeGalleryAnimationGIF builds an animated GIF from still frames.
 // Mixed aspect ratios are letterboxed onto the first frame's aspect ratio, then
-// scaled so the long edge matches opts.MaxLongEdge. Frames are decoded one at a time.
+// scaled so the long edge matches opts.MaxLongEdge. Palette sampling and dithering
+// each decode frames one at a time so fitted RGBA canvases are not all retained.
 func EncodeGalleryAnimationGIF(ctx context.Context, paths []string, opts GalleryAnimationOptions) ([]byte, GalleryAnimationResult, error) {
 	var buf bytes.Buffer
 	res, err := encodeGalleryAnimationGIF(ctx, paths, opts, &buf)
@@ -154,35 +155,36 @@ func encodeGalleryAnimationGIF(ctx context.Context, paths []string, opts Gallery
 		return GalleryAnimationResult{}, vErr
 	}
 
-	first, err := decodeAnimationSourceFrame(paths[0])
-	if err != nil {
-		return GalleryAnimationResult{}, err
-	}
-	canvasW, canvasH := animationCanvasSize(first.Bounds().Dx(), first.Bounds().Dy(), opts.MaxLongEdge)
-	if canvasW < 1 || canvasH < 1 {
-		return GalleryAnimationResult{}, fmt.Errorf("invalid canvas size")
+	const sampleLimit = 12_000
+	perFrameSamples := sampleLimit / len(paths)
+	if perFrameSamples < 1 {
+		perFrameSamples = 1
 	}
 
-	fitted := make([]*image.RGBA, 0, len(paths))
-	frame0 := fitAnimationFrame(first, canvasW, canvasH)
-	fitted = append(fitted, frame0)
-	first = nil
-
-	for i := 1; i < len(paths); i++ {
+	var canvasW, canvasH int
+	samples := make([]color.RGBA, 0, sampleLimit)
+	for i, path := range paths {
 		if err := ctx.Err(); err != nil {
 			return GalleryAnimationResult{}, err
 		}
-		src, decErr := decodeAnimationSourceFrame(paths[i])
+		src, decErr := decodeAnimationSourceFrame(path)
 		if decErr != nil {
 			return GalleryAnimationResult{}, decErr
 		}
-		fitted = append(fitted, fitAnimationFrame(src, canvasW, canvasH))
+		if i == 0 {
+			canvasW, canvasH = animationCanvasSize(src.Bounds().Dx(), src.Bounds().Dy(), opts.MaxLongEdge)
+			if canvasW < 1 || canvasH < 1 {
+				return GalleryAnimationResult{}, fmt.Errorf("invalid canvas size")
+			}
+		}
+		fitted := fitAnimationFrame(src, canvasW, canvasH)
+		samples = appendAnimationFrameSamples(samples, fitted, perFrameSamples, sampleLimit)
 	}
 
 	if err := ctx.Err(); err != nil {
 		return GalleryAnimationResult{}, err
 	}
-	palette := buildAnimationPalette(fitted, galleryAnimationPalette)
+	palette := buildAnimationPaletteFromSamples(samples, galleryAnimationPalette)
 	delay := GalleryAnimationDelayCs(opts.FrameIntervalMs)
 	loopCount := -1
 	if opts.Loop {
@@ -190,8 +192,8 @@ func encodeGalleryAnimationGIF(ctx context.Context, paths []string, opts Gallery
 	}
 
 	out := &gif.GIF{
-		Image:     make([]*image.Paletted, 0, len(fitted)),
-		Delay:     make([]int, 0, len(fitted)),
+		Image:     make([]*image.Paletted, 0, len(paths)),
+		Delay:     make([]int, 0, len(paths)),
 		LoopCount: loopCount,
 		Config: image.Config{
 			ColorModel: palette,
@@ -199,12 +201,17 @@ func encodeGalleryAnimationGIF(ctx context.Context, paths []string, opts Gallery
 			Height:     canvasH,
 		},
 	}
-	for _, rgba := range fitted {
+	for _, path := range paths {
 		if err := ctx.Err(); err != nil {
 			return GalleryAnimationResult{}, err
 		}
-		paletted := image.NewPaletted(rgba.Bounds(), palette)
-		xdraw.FloydSteinberg.Draw(paletted, paletted.Bounds(), rgba, image.Point{})
+		src, decErr := decodeAnimationSourceFrame(path)
+		if decErr != nil {
+			return GalleryAnimationResult{}, decErr
+		}
+		fitted := fitAnimationFrame(src, canvasW, canvasH)
+		paletted := image.NewPaletted(fitted.Bounds(), palette)
+		xdraw.FloydSteinberg.Draw(paletted, paletted.Bounds(), fitted, image.Point{})
 		out.Image = append(out.Image, paletted)
 		out.Delay = append(out.Delay, delay)
 	}
@@ -335,14 +342,13 @@ type colorBox struct {
 	colors []color.RGBA
 }
 
-func buildAnimationPalette(frames []*image.RGBA, maxColors int) color.Palette {
+func buildAnimationPaletteFromSamples(samples []color.RGBA, maxColors int) color.Palette {
 	if maxColors < 2 {
 		maxColors = 2
 	}
 	if maxColors > 256 {
 		maxColors = 256
 	}
-	samples := sampleAnimationColors(frames, 12_000)
 	if len(samples) == 0 {
 		return color.Palette{color.Black, color.White}
 	}
@@ -385,30 +391,41 @@ func sampleAnimationColors(frames []*image.RGBA, limit int) []color.RGBA {
 		per = 1
 	}
 	for _, fr := range frames {
-		b := fr.Bounds()
-		w, h := b.Dx(), b.Dy()
-		if w <= 0 || h <= 0 {
-			continue
+		out = appendAnimationFrameSamples(out, fr, per, limit)
+		if len(out) >= limit {
+			return out
 		}
-		step := 1
-		total := w * h
-		if total > per {
-			step = total / per
-			if step < 1 {
-				step = 1
-			}
+	}
+	return out
+}
+
+func appendAnimationFrameSamples(out []color.RGBA, fr *image.RGBA, per, limit int) []color.RGBA {
+	if fr == nil || per < 1 || limit <= 0 || len(out) >= limit {
+		return out
+	}
+	b := fr.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w <= 0 || h <= 0 {
+		return out
+	}
+	step := 1
+	total := w * h
+	if total > per {
+		step = total / per
+		if step < 1 {
+			step = 1
 		}
-		i := 0
-		for y := b.Min.Y; y < b.Max.Y; y++ {
-			for x := b.Min.X; x < b.Max.X; x++ {
-				if i%step == 0 {
-					out = append(out, fr.RGBAAt(x, y))
-					if len(out) >= limit {
-						return out
-					}
+	}
+	i := 0
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if i%step == 0 {
+				out = append(out, fr.RGBAAt(x, y))
+				if len(out) >= limit {
+					return out
 				}
-				i++
 			}
+			i++
 		}
 	}
 	return out
