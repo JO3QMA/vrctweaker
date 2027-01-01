@@ -13,6 +13,7 @@ import (
 	"sync"
 	"unicode"
 
+	"vrchat-tweaker/internal/platform/atomicfile"
 	"vrchat-tweaker/internal/platform/paths"
 )
 
@@ -288,7 +289,6 @@ func (uc *CookieLinkageUseCase) writeManagedLocked(managedLine string) error {
 	}
 	// Read failure must block writes (do not treat as empty).
 	var existing string
-	var existingMode os.FileMode
 	fi, statErr := os.Stat(target)
 	switch {
 	case statErr == nil && fi.IsDir():
@@ -299,7 +299,6 @@ func (uc *CookieLinkageUseCase) writeManagedLocked(managedLine string) error {
 			return fmt.Errorf("cookie linkage config read: %w", readErr)
 		}
 		existing = string(raw)
-		existingMode = fi.Mode().Perm()
 	case os.IsNotExist(statErr):
 		existing = ""
 	default:
@@ -311,6 +310,26 @@ func (uc *CookieLinkageUseCase) writeManagedLocked(managedLine string) error {
 		return fmt.Errorf("cookie linkage config update: %w", err)
 	}
 	if strings.TrimSpace(next) == "" {
+		lfi, lstatErr := os.Lstat(target)
+		if lstatErr != nil {
+			if os.IsNotExist(lstatErr) {
+				return nil
+			}
+			return fmt.Errorf("remove empty yt-dlp user config: %w", lstatErr)
+		}
+		if lfi.Mode()&os.ModeSymlink != 0 {
+			// Preserve the symlink instead of removing it (which leaves stale
+			// lines in the target) or removing its target (which leaves a
+			// dangling symlink that breaks subsequent atomicfile.Write calls).
+			if err := atomicfile.Write(target, nil, atomicfile.Options{
+				TempPattern: ".ytdlp-config-*.tmp",
+				DefaultMode: 0o600,
+				Rename:      renameFile,
+			}); err != nil {
+				return fmt.Errorf("clear yt-dlp user config: %w", err)
+			}
+			return nil
+		}
 		if err := os.Remove(target); err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("remove empty yt-dlp user config: %w", err)
 		}
@@ -320,32 +339,11 @@ func (uc *CookieLinkageUseCase) writeManagedLocked(managedLine string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return fmt.Errorf("create yt-dlp config dir: %w", err)
 	}
-	return atomicWriteFile(target, []byte(next), existingMode)
-}
-
-func atomicWriteFile(path string, data []byte, existingMode os.FileMode) error {
-	dir := filepath.Dir(path)
-	tmp, err := os.CreateTemp(dir, ".ytdlp-config-*.tmp")
-	if err != nil {
-		return fmt.Errorf("create temp config: %w", err)
-	}
-	tmpName := tmp.Name()
-	defer func() { _ = os.Remove(tmpName) }()
-
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		return fmt.Errorf("write temp config: %w", err)
-	}
-	if existingMode != 0 {
-		if err := tmp.Chmod(existingMode); err != nil {
-			_ = tmp.Close()
-			return fmt.Errorf("chmod temp config: %w", err)
-		}
-	}
-	if err := tmp.Close(); err != nil {
-		return fmt.Errorf("close temp config: %w", err)
-	}
-	if err := renameFile(tmpName, path); err != nil {
+	if err := atomicfile.Write(target, []byte(next), atomicfile.Options{
+		TempPattern: ".ytdlp-config-*.tmp",
+		DefaultMode: 0o600,
+		Rename:      renameFile,
+	}); err != nil {
 		return fmt.Errorf("replace yt-dlp user config: %w", err)
 	}
 	return nil
