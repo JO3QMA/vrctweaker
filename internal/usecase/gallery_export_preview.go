@@ -8,8 +8,6 @@ import (
 	"os"
 	"sync"
 	"sync/atomic"
-
-	lru "github.com/hashicorp/golang-lru/v2"
 )
 
 const (
@@ -31,37 +29,44 @@ type exportPreviewCacheVal struct {
 }
 
 type exportPreviewJPEGCacheStore struct {
-	mu    sync.Mutex
-	cache *lru.Cache[exportPreviewCacheKey, exportPreviewCacheVal]
+	mu         sync.Mutex
+	maxEntries int
+	cache      map[exportPreviewCacheKey]exportPreviewCacheVal
 }
 
 func newExportPreviewJPEGCacheStore(maxEntries int) *exportPreviewJPEGCacheStore {
 	if maxEntries < 1 {
 		maxEntries = 1
 	}
-	c, err := lru.New[exportPreviewCacheKey, exportPreviewCacheVal](maxEntries)
-	if err != nil {
-		panic(fmt.Sprintf("export preview jpeg cache: %v", err))
+	return &exportPreviewJPEGCacheStore{
+		maxEntries: maxEntries,
+		cache:      make(map[exportPreviewCacheKey]exportPreviewCacheVal, maxEntries),
 	}
-	return &exportPreviewJPEGCacheStore{cache: c}
 }
 
 func (s *exportPreviewJPEGCacheStore) get(key exportPreviewCacheKey) (exportPreviewCacheVal, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.cache.Get(key)
+	val, ok := s.cache[key]
+	return val, ok
 }
 
 func (s *exportPreviewJPEGCacheStore) add(key exportPreviewCacheKey, val exportPreviewCacheVal) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.cache.Add(key, val)
+	if _, exists := s.cache[key]; !exists && len(s.cache) >= s.maxEntries {
+		for evictKey := range s.cache {
+			delete(s.cache, evictKey)
+			break
+		}
+	}
+	s.cache[key] = val
 }
 
 func (s *exportPreviewJPEGCacheStore) len() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.cache.Len()
+	return len(s.cache)
 }
 
 var exportPreviewJPEGCache atomic.Pointer[exportPreviewJPEGCacheStore]
@@ -75,7 +80,7 @@ func activeExportPreviewJPEGCache() *exportPreviewJPEGCacheStore {
 }
 
 // ExportPreviewJPEG encodes a preview JPEG from the source file scaled to maxLongEdge (CatmullRom).
-// Returns JPEG bytes and output dimensions. Encoded previews are cached per path, mtime (nanosecond), size, and maxEdge with LRU eviction.
+// Returns JPEG bytes and output dimensions. Encoded previews are cached per path, mtime (nanosecond), size, and maxEdge, dropping one entry when the cache is full.
 func ExportPreviewJPEG(sourcePath string, maxLongEdge int) ([]byte, int, int, error) {
 	if maxLongEdge < 1 {
 		maxLongEdge = 1
