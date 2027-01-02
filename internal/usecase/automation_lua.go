@@ -8,31 +8,9 @@ import (
 	"time"
 
 	"vrchat-tweaker/internal/domain/automation"
-	"vrchat-tweaker/internal/infrastructure/powerplan"
 
 	lua "github.com/yuin/gopher-lua"
 )
-
-// PowerPlanService sets the active OS power plan.
-type PowerPlanService interface {
-	ListDetected(ctx context.Context) ([]powerplan.Plan, error)
-	SetActive(ctx context.Context, guid string) error
-	ResolvePreset(ctx context.Context, preset string) (string, error)
-}
-
-type realPowerPlanService struct{}
-
-func (realPowerPlanService) ListDetected(ctx context.Context) ([]powerplan.Plan, error) {
-	return powerplan.ListDetected(ctx)
-}
-
-func (realPowerPlanService) SetActive(ctx context.Context, guid string) error {
-	return powerplan.SetActive(ctx, guid)
-}
-
-func (realPowerPlanService) ResolvePreset(ctx context.Context, preset string) (string, error) {
-	return powerplan.ResolvePreset(ctx, preset)
-}
 
 type scriptRunner struct {
 	execTimeout time.Duration

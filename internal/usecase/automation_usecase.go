@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"vrchat-tweaker/internal/domain/automation"
+	"vrchat-tweaker/internal/infrastructure/powerplan"
 )
 
 // StatusSetter sets the user's VRChat status (for change_status action).
@@ -40,7 +41,6 @@ type AutomationUseCase struct {
 	itemRepo         automationItemRepo
 	statusSetter     StatusSetter
 	procChecker      automation.VRChatProcessChecker
-	powerPlan        PowerPlanService
 	windowResizer    VRChatWindowResizer
 	displayNamer     UserDisplayNamer
 	eventsMu         sync.RWMutex
@@ -64,7 +64,6 @@ func NewAutomationUseCase(itemRepo automationItemRepo, statusSetter StatusSetter
 		itemRepo:      itemRepo,
 		statusSetter:  statusSetter,
 		procChecker:   procChecker,
-		powerPlan:     realPowerPlanService{},
 		windowResizer: realVRChatWindowResizer{},
 		runLog:        newRunLogStore(),
 		failLimiter:   newFailureLogLimiter(automation.FailureLogRateLimit),
@@ -179,10 +178,7 @@ func (uc *AutomationUseCase) GetRunLog() []automation.RunLogEntry {
 
 // ListDetectedPowerPlans returns OS power plans (empty off Windows).
 func (uc *AutomationUseCase) ListDetectedPowerPlans() ([]automation.DetectedPowerPlan, error) {
-	if uc.powerPlan == nil {
-		return nil, nil
-	}
-	plans, err := uc.powerPlan.ListDetected(context.Background())
+	plans, err := powerplan.ListDetected(context.Background())
 	if err != nil {
 		return nil, err
 	}

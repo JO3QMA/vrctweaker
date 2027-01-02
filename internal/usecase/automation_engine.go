@@ -9,10 +9,9 @@ import (
 	"time"
 
 	"vrchat-tweaker/internal/domain/automation"
+	"vrchat-tweaker/internal/infrastructure/powerplan"
 	"vrchat-tweaker/internal/infrastructure/vrchatwindow"
 )
-
-var errUnsupportedPowerPlan = fmt.Errorf("set_power_plan: unsupported platform")
 
 func (uc *AutomationUseCase) startPlatform(ctx context.Context) {
 	runCtx, cancel := context.WithCancel(ctx)
@@ -207,21 +206,18 @@ func (uc *AutomationUseCase) runActionStep(ctx context.Context, actionType strin
 }
 
 func (uc *AutomationUseCase) runSetPowerPlan(ctx context.Context, payload map[string]interface{}) error {
-	if uc.powerPlan == nil {
-		return errUnsupportedPowerPlan
-	}
 	if payload == nil {
 		return fmt.Errorf("set_power_plan: empty payload")
 	}
 	if preset, _ := payload["preset"].(string); preset != "" {
-		guid, err := uc.powerPlan.ResolvePreset(ctx, preset)
+		guid, err := powerplan.ResolvePreset(ctx, preset)
 		if err != nil {
 			return err
 		}
-		return uc.powerPlan.SetActive(ctx, guid)
+		return powerplan.SetActive(ctx, guid)
 	}
 	if guid, _ := payload["guid"].(string); guid != "" {
-		return uc.powerPlan.SetActive(ctx, guid)
+		return powerplan.SetActive(ctx, guid)
 	}
 	return fmt.Errorf("set_power_plan: preset or guid required")
 }
