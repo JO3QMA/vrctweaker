@@ -56,7 +56,7 @@ func (*errListLaunchRepo) List(context.Context) ([]*launcher.LaunchProfile, erro
 
 func TestGetDashboardLaunchBlock_listProfilesError(t *testing.T) {
 	a := &App{ctx: context.Background()}
-	a.activity = usecase.NewActivityUseCase(&memRejoinPlayRepo{}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil)
+	a.activity = usecase.NewActivityUseCase(&memRejoinPlayRepo{}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	a.launcher = usecase.NewLauncherUseCase(&errListLaunchRepo{})
 	a.settings = usecase.NewSettingsUseCase(&memSettingsRepo{m: map[string]string{}})
 	got, err := a.GetDashboardLaunchBlock()
@@ -67,7 +67,7 @@ func TestGetDashboardLaunchBlock_listProfilesError(t *testing.T) {
 
 func TestGetDashboardLaunchBlock_continuesWithoutRejoinOnRejoinInfraFailure(t *testing.T) {
 	a := &App{ctx: context.Background()}
-	a.activity = usecase.NewActivityUseCase(errRejoinPlayRepo{}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil)
+	a.activity = usecase.NewActivityUseCase(errRejoinPlayRepo{}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	a.launcher = usecase.NewLauncherUseCase(&memLaunchRepo{profiles: []*launcher.LaunchProfile{{ID: "p1", Name: "P"}}})
 	a.settings = usecase.NewSettingsUseCase(&memSettingsRepo{m: map[string]string{}})
 	got, err := a.GetDashboardLaunchBlock()
@@ -99,7 +99,10 @@ func TestGetDashboardLaunchBlock_noProfiles(t *testing.T) {
 	a := &App{ctx: context.Background()}
 	a.activity = usecase.NewActivityUseCase(&memRejoinPlayRepo{latest: &activity.PlaySession{
 		ID: "s1", StartTime: time.Now().UTC(), InstanceID: "wrld_x:1~public",
-	}}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil)
+	}}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil,
+		nil,
+		nil,
+	)
 	a.launcher = usecase.NewLauncherUseCase(&memLaunchRepo{})
 	a.settings = usecase.NewSettingsUseCase(&memSettingsRepo{m: map[string]string{}})
 	got, err := a.GetDashboardLaunchBlock()
@@ -113,7 +116,7 @@ func TestGetDashboardLaunchBlock_noProfiles(t *testing.T) {
 
 func TestGetDashboardLaunchBlock_withoutRejoin(t *testing.T) {
 	a := &App{ctx: context.Background()}
-	a.activity = usecase.NewActivityUseCase(&memRejoinPlayRepo{}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil)
+	a.activity = usecase.NewActivityUseCase(&memRejoinPlayRepo{}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	a.launcher = usecase.NewLauncherUseCase(&memLaunchRepo{profiles: []*launcher.LaunchProfile{{ID: "p1", Name: "P"}}})
 	a.settings = usecase.NewSettingsUseCase(&memSettingsRepo{m: map[string]string{}})
 	got, err := a.GetDashboardLaunchBlock()
@@ -128,7 +131,10 @@ func TestGetDashboardLaunchBlock_withRejoin(t *testing.T) {
 	s := &activity.PlaySession{ID: "s1", StartTime: time.Now().UTC(), InstanceID: inst}
 	a := &App{ctx: context.Background()}
 	a.activity = usecase.NewActivityUseCase(&memRejoinPlayRepo{latest: s, byID: map[string]*activity.PlaySession{"s1": s}},
-		nil, &memSettingsRepo{m: map[string]string{}}, nil, &memRejoinWorldRepo{names: map[string]string{wid: "Test World"}})
+		nil, &memSettingsRepo{m: map[string]string{}}, nil, &memRejoinWorldRepo{names: map[string]string{wid: "Test World"}},
+		nil,
+		nil,
+	)
 	a.launcher = usecase.NewLauncherUseCase(&memLaunchRepo{profiles: []*launcher.LaunchProfile{{ID: "p1", Name: "P"}}})
 	a.settings = usecase.NewSettingsUseCase(&memSettingsRepo{m: map[string]string{}})
 	got, err := a.GetDashboardLaunchBlock()
@@ -142,7 +148,7 @@ func TestGetDashboardLaunchBlock_withRejoin(t *testing.T) {
 
 func TestGetDashboardLaunchBlock_selectedLast(t *testing.T) {
 	a := &App{ctx: context.Background()}
-	a.activity = usecase.NewActivityUseCase(&memRejoinPlayRepo{}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil)
+	a.activity = usecase.NewActivityUseCase(&memRejoinPlayRepo{}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	a.launcher = usecase.NewLauncherUseCase(&memLaunchRepo{profiles: []*launcher.LaunchProfile{
 		{ID: "p1", Name: "P1"},
 		{ID: "p2", Name: "P2", IsDefault: true},
@@ -160,7 +166,10 @@ func TestInstanceRejoin_profileNotFound(t *testing.T) {
 	s := &activity.PlaySession{ID: "s1", StartTime: time.Now().UTC(), InstanceID: "wrld_x:1~public"}
 	a := &App{ctx: context.Background()}
 	a.activity = usecase.NewActivityUseCase(&memRejoinPlayRepo{latest: s, byID: map[string]*activity.PlaySession{"s1": s}},
-		nil, &memSettingsRepo{m: map[string]string{}}, nil, nil)
+		nil, &memSettingsRepo{m: map[string]string{}}, nil, nil,
+		nil,
+		nil,
+	)
 	a.launcher = usecase.NewLauncherUseCase(&memLaunchRepo{profiles: []*launcher.LaunchProfile{{ID: "p1", Name: "P"}}})
 	a.settings = usecase.NewSettingsUseCase(&memSettingsRepo{m: map[string]string{}})
 	err := a.InstanceRejoin("missing", "s1")
@@ -178,7 +187,10 @@ func TestInstanceRejoin_stalePlaySessionID(t *testing.T) {
 	a.activity = usecase.NewActivityUseCase(&memRejoinPlayRepo{
 		latest: newest,
 		byID:   map[string]*activity.PlaySession{"old": old, "new": newest},
-	}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil)
+	}, nil, &memSettingsRepo{m: map[string]string{}}, nil, nil,
+		nil,
+		nil,
+	)
 	a.launcher = usecase.NewLauncherUseCase(&memLaunchRepo{profiles: []*launcher.LaunchProfile{{ID: "p1", Name: "P"}}})
 	a.settings = usecase.NewSettingsUseCase(&memSettingsRepo{m: map[string]string{}})
 	err := a.InstanceRejoin("p1", "old")

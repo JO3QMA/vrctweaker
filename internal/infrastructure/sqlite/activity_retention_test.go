@@ -28,9 +28,7 @@ func TestActivityRetention_purgesExpiredRowsAndBlocksReingest(t *testing.T) {
 	videoRepo := sqlite.NewVideoPlaybackRepository(db)
 	avatarRepo := sqlite.NewFriendAvatarObservationRepository(db)
 	worldRepo := sqlite.NewWorldInfoRepository(db)
-	uc := usecase.NewActivityUseCase(playRepo, encRepo, settings, nil, worldRepo).
-		WithVideoPlaybackRepo(videoRepo).
-		WithFriendAvatarObservationRepo(avatarRepo)
+	uc := usecase.NewActivityUseCase(playRepo, encRepo, settings, nil, worldRepo, videoRepo, avatarRepo)
 
 	const logSrc = `C:\VRChat\output_log.txt`
 	now := time.Now().UTC().Truncate(time.Second)

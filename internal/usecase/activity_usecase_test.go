@@ -200,7 +200,7 @@ func TestActivityUseCase_CloseOpenPlaySessionAtLastLogLine_sameDay(t *testing.T)
 	ctx := context.Background()
 	const logSource = "/logs/output_log.txt"
 	repo := &fakePlaySessionRepo{}
-	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 	start := time.Date(2024, 3, 18, 10, 0, 0, 0, time.Local)
 	_ = repo.Save(ctx, &activity.PlaySession{
@@ -233,7 +233,7 @@ func TestActivityUseCase_CloseOpenPlaySessionAtLastLogLine_splitsTwoLocalDays(t 
 	ctx := context.Background()
 	const logSource = "/logs/output_log.txt"
 	repo := &fakePlaySessionRepo{}
-	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 	start := time.Date(2024, 3, 18, 23, 0, 0, 0, time.Local)
 	_ = repo.Save(ctx, &activity.PlaySession{
@@ -274,7 +274,7 @@ func TestActivityUseCase_CloseOpenPlaySessionAtLastLogLine_splitsThreeLocalDays(
 	ctx := context.Background()
 	const logSource = "/logs/output_log.txt"
 	repo := &fakePlaySessionRepo{}
-	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 	start := time.Date(2024, 3, 18, 20, 0, 0, 0, time.Local)
 	_ = repo.Save(ctx, &activity.PlaySession{
@@ -540,14 +540,14 @@ func newActivityUC(t *testing.T) (*ActivityUseCase, *fakePlaySessionRepo, *memEn
 	play := &fakePlaySessionRepo{}
 	enc := &memEncounterRepo{}
 	settings := &fakeAppSettingsRepo{m: make(map[string]string)}
-	return NewActivityUseCase(play, enc, settings, nil, nil), play, enc, settings
+	return NewActivityUseCase(play, enc, settings, nil, nil, nil, nil), play, enc, settings
 }
 
 func TestActivityUseCase_RecordEncounterAt_joinLeaveAndUserCache(t *testing.T) {
 	ctx := context.Background()
 	enc := &memEncounterRepo{}
 	users := &activityUserCacheRepo{}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, users, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, users, nil, nil, nil)
 
 	at := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
 	if err := uc.RecordEncounterAt(ctx, "", "usr_a", "Alice", activity.EncounterActionJoin, "wrld_x:1~abc", "", at); err != nil {
@@ -591,7 +591,7 @@ func (e *errActivityUserCacheRepo) GetByVRCUserID(_ context.Context, id string) 
 
 func TestActivityUseCase_RecordEncounterAt_userCacheGetError(t *testing.T) {
 	users := &errActivityUserCacheRepo{getErr: errors.New("read failed")}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, users, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, users, nil, nil, nil)
 	err := uc.RecordEncounterAt(context.Background(), "", "usr_x", "X", activity.EncounterActionJoin, "inst", "", time.Now())
 	if err == nil {
 		t.Fatal("expected error")
@@ -600,7 +600,7 @@ func TestActivityUseCase_RecordEncounterAt_userCacheGetError(t *testing.T) {
 
 func TestActivityUseCase_RecordEncounterAt_userCacheSaveError(t *testing.T) {
 	users := &errActivityUserCacheRepo{saveErr: errors.New("cache write failed")}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, users, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, users, nil, nil, nil)
 	err := uc.RecordEncounterAt(context.Background(), "", "usr_x", "X", activity.EncounterActionJoin, "inst", "", time.Now())
 	if err == nil {
 		t.Fatal("expected error")
@@ -609,7 +609,7 @@ func TestActivityUseCase_RecordEncounterAt_userCacheSaveError(t *testing.T) {
 
 func TestActivityUseCase_RecordEncounterAt_unknownActionNoOp(t *testing.T) {
 	enc := &memEncounterRepo{}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	if err := uc.RecordEncounterAt(context.Background(), "", "u", "U", "wave", "inst", "", time.Now()); err != nil {
 		t.Fatal(err)
 	}
@@ -620,7 +620,7 @@ func TestActivityUseCase_RecordEncounterAt_unknownActionNoOp(t *testing.T) {
 
 func TestActivityUseCase_RecordEncounter_delegatesToAt(t *testing.T) {
 	enc := &memEncounterRepo{}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	if err := uc.RecordEncounter(context.Background(), "usr_b", "Bob", activity.EncounterActionJoin, "wrld:1"); err != nil {
 		t.Fatal(err)
 	}
@@ -631,7 +631,7 @@ func TestActivityUseCase_RecordEncounter_delegatesToAt(t *testing.T) {
 
 func TestActivityUseCase_ApplyCommand_recordEncounterJoin(t *testing.T) {
 	enc := &memEncounterRepo{}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	at := time.Date(2026, 3, 22, 12, 0, 0, 0, time.UTC)
 	cmd := activity.RecordEncounterJoinCmd{
 		VRCUserID: "usr_x", DisplayName: "X", InstanceID: "wrld_a:1", WorldID: "wrld_a", At: at,
@@ -713,7 +713,7 @@ func TestActivityUseCase_Checkpoint_roundtripAndClear(t *testing.T) {
 func TestActivityUseCase_GetActivityLogCheckpoint_invalidJSON(t *testing.T) {
 	ctx := context.Background()
 	settings := &fakeAppSettingsRepo{m: map[string]string{"activity_log_checkpoint": "{"}}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, settings, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, settings, nil, nil, nil, nil)
 	if _, err := uc.GetActivityLogCheckpoint(ctx); err == nil {
 		t.Fatal("expected json error")
 	}
@@ -767,7 +767,7 @@ func TestActivityUseCase_ListWorldVisits(t *testing.T) {
 	at := time.Date(2025, 3, 1, 12, 0, 0, 0, time.UTC)
 	_ = play.Save(ctx, &activity.PlaySession{ID: "a", StartTime: at, InstanceID: "wrld_x:1~public"})
 	_ = play.Save(ctx, &activity.PlaySession{ID: "b", StartTime: at, InstanceID: "wrld_y:2~public"})
-	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 	visits, err := uc.ListWorldVisits(ctx, "wrld_x")
 	if err != nil {
@@ -784,7 +784,7 @@ func TestActivityUseCase_GetActivityStats_and_parseDateRangeError(t *testing.T) 
 	start := time.Date(2025, 3, 1, 22, 0, 0, 0, time.Local)
 	end := start.Add(3 * time.Hour)
 	_ = play.Save(ctx, &activity.PlaySession{ID: "s", StartTime: start, EndTime: &end, DurationSec: intPtr(10800)})
-	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 	stats, err := uc.GetActivityStats(ctx, "2025-03-01", "2025-03-02")
 	if err != nil || stats == nil {
@@ -811,7 +811,7 @@ func TestActivityUseCase_GetActivityStats_openSessionUsesCheckpoint(t *testing.T
 	settings := &fakeAppSettingsRepo{m: map[string]string{
 		"activity_log_checkpoint": `{"watchPath":"/l","file":"output_log.txt","byteOffset":1,"vrChatLineTime":"` + observed.Format(time.RFC3339) + `"}`,
 	}}
-	uc := NewActivityUseCase(play, &memEncounterRepo{}, settings, nil, nil)
+	uc := NewActivityUseCase(play, &memEncounterRepo{}, settings, nil, nil, nil, nil)
 
 	stats, err := uc.GetActivityStats(ctx, "2025-03-02", "2025-03-02")
 	if err != nil {
@@ -832,7 +832,7 @@ func TestActivityUseCase_GetActivityStats_excludesStaleOpenSessions(t *testing.T
 	_ = play.Save(ctx, &activity.PlaySession{
 		ID: "recent-closed", StartTime: recentStart, EndTime: &recentEnd, DurationSec: intPtr(7200),
 	})
-	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 	stats, err := uc.GetActivityStats(ctx, "2025-03-01", "2025-03-02")
 	if err != nil {
@@ -850,7 +850,7 @@ func TestActivityUseCase_GetActivityStats_excludesStaleOpenSessions(t *testing.T
 func TestActivityUseCase_SetActivityLogFileCheckpoint_concurrent(t *testing.T) {
 	ctx := context.Background()
 	settings := &fakeAppSettingsRepo{m: make(map[string]string)}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, settings, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, settings, nil, nil, nil, nil)
 
 	var wg sync.WaitGroup
 	for i := 0; i < 40; i++ {
@@ -878,7 +878,7 @@ func TestActivityUseCase_CloseOpenPlaySessionAtLastLogLine_lastLineBeforeStart(t
 	repo := &fakePlaySessionRepo{}
 	start := time.Date(2024, 3, 18, 20, 0, 0, 0, time.Local)
 	_ = repo.Save(ctx, &activity.PlaySession{ID: "s1", StartTime: start, LogSourcePath: logSource})
-	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	last := start.Add(-time.Hour)
 	if err := uc.CloseOpenPlaySessionAtLastLogLine(ctx, logSource, last); err != nil {
 		t.Fatal(err)
@@ -942,7 +942,7 @@ func TestActivityUseCase_EndPlaySession_HavanaDSTBoundaries(t *testing.T) {
 		ctx := context.Background()
 		const logSource = "/logs/output_log.txt"
 		repo := &cappedPlaySessionRepo{max: 8}
-		uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+		uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 		start := time.Date(2025, 3, 8, 22, 0, 0, 0, havana)
 		end := time.Date(2025, 3, 9, 2, 0, 0, 0, havana)
@@ -984,7 +984,7 @@ func TestActivityUseCase_EndPlaySession_HavanaDSTBoundaries(t *testing.T) {
 		ctx := context.Background()
 		const logSource = "/logs/output_log.txt"
 		repo := &cappedPlaySessionRepo{max: 8}
-		uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+		uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 		start := time.Date(2025, 11, 1, 22, 0, 0, 0, havana)
 		end := time.Date(2025, 11, 2, 2, 0, 0, 0, havana)
@@ -1014,7 +1014,7 @@ func TestActivityUseCase_EndPlaySession_HavanaDSTBoundaries(t *testing.T) {
 		ctx := context.Background()
 		const logSource = "/logs/output_log.txt"
 		repo := &cappedPlaySessionRepo{max: 8}
-		uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+		uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 		start := time.Date(2025, 3, 6, 22, 0, 0, 0, havana)
 		end := time.Date(2025, 3, 7, 2, 0, 0, 0, havana)
@@ -1041,7 +1041,7 @@ func TestActivityUseCase_CloseOpenPlaySessionAtLastLogLine_HavanaSpringDST(t *te
 	ctx := context.Background()
 	const logSource = "/logs/output_log.txt"
 	repo := &cappedPlaySessionRepo{max: 8}
-	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 	start := time.Date(2025, 3, 8, 23, 0, 0, 0, havana)
 	_ = repo.Save(ctx, &activity.PlaySession{
@@ -1076,7 +1076,7 @@ func TestActivityUseCase_FinalizeAllOpenActivity_HavanaSpringDST(t *testing.T) {
 
 	ctx := context.Background()
 	repo := &cappedPlaySessionRepo{max: 8}
-	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(repo, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 	start := time.Date(2025, 3, 8, 21, 0, 0, 0, havana)
 	_ = repo.Save(ctx, &activity.PlaySession{
@@ -1109,7 +1109,7 @@ func TestActivityUseCase_GetActivityStats_HavanaSkippedMidnight(t *testing.T) {
 	start := time.Date(2025, 3, 9, 1, 30, 0, 0, havana)
 	end := time.Date(2025, 3, 9, 2, 30, 0, 0, havana)
 	_ = play.Save(ctx, &activity.PlaySession{ID: "s", StartTime: start, EndTime: &end, DurationSec: intPtr(3600)})
-	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 	stats, err := uc.GetActivityStats(ctx, "2025-03-09", "2025-03-09")
 	if err != nil || stats == nil {
@@ -1186,7 +1186,7 @@ func TestActivityUseCase_IsActivityDatastoreEmpty(t *testing.T) {
 	ctx := context.Background()
 	play := &fakePlaySessionRepo{}
 	enc := &memEncounterRepo{}
-	uc := NewActivityUseCase(play, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(play, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 	empty, err := uc.IsActivityDatastoreEmpty(ctx)
 	if err != nil || !empty {
@@ -1203,7 +1203,7 @@ func TestActivityUseCase_WorldUpsertsAndBackfill(t *testing.T) {
 	ctx := context.Background()
 	world := &worldInfoLookupRepo{byWorld: map[string]*activity.WorldInfo{}}
 	enc := &memEncounterRepo{backfillN: 3}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, world)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, world, nil, nil)
 	at := time.Date(2025, 5, 1, 0, 0, 0, 0, time.UTC)
 
 	if err := uc.UpsertWorldVisit(ctx, "wrld_v", at); err != nil {
@@ -1237,7 +1237,7 @@ func TestActivityUseCase_RotateEncounters_respectsRetentionSetting(t *testing.T)
 			{ID: "new", StartTime: time.Now().UTC()},
 		},
 	}
-	uc := NewActivityUseCase(play, enc, settings, nil, nil)
+	uc := NewActivityUseCase(play, enc, settings, nil, nil, nil, nil)
 	n, err := uc.RotateEncounters(ctx)
 	if err != nil || n != 2 || len(enc.encounters) != 1 || len(play.sessions) != 1 {
 		t.Fatalf("RotateEncounters n=%d enc=%d play=%d err=%v", n, len(enc.encounters), len(play.sessions), err)
@@ -1246,7 +1246,7 @@ func TestActivityUseCase_RotateEncounters_respectsRetentionSetting(t *testing.T)
 
 func TestActivityUseCase_RotateEncounters_settingsError(t *testing.T) {
 	settings := &errOnGetSettingsRepo{fakeAppSettingsRepo: fakeAppSettingsRepo{m: make(map[string]string)}, getErr: errors.New("settings fail")}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, settings, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, settings, nil, nil, nil, nil)
 	_, err := uc.RotateEncounters(context.Background())
 	if err == nil {
 		t.Fatal("expected error")
@@ -1267,7 +1267,7 @@ func TestActivityUseCase_ListEncountersWithContext_enrichesWorldDisplayName(t *t
 			},
 		},
 	}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, world)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, world, nil, nil)
 	rows, err := uc.ListEncountersWithContext(ctx, nil)
 	if err != nil || len(rows) != 1 || rows[0].WorldDisplayName != "Cached World" {
 		t.Fatalf("rows = %+v err=%v", rows, err)
@@ -1276,7 +1276,7 @@ func TestActivityUseCase_ListEncountersWithContext_enrichesWorldDisplayName(t *t
 
 func TestActivityUseCase_ListEncounters_delegates(t *testing.T) {
 	enc := &memEncounterRepo{encounters: []*activity.UserEncounter{{VRCUserID: "u"}}}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	got, err := uc.ListEncounters(context.Background(), nil)
 	if err != nil || len(got) != 1 {
 		t.Fatalf("ListEncounters = %+v err=%v", got, err)
@@ -1285,7 +1285,7 @@ func TestActivityUseCase_ListEncounters_delegates(t *testing.T) {
 
 func TestActivityUseCase_CloseOpenEncountersAt_zeroTimeNoOp(t *testing.T) {
 	rec := &recordingEncounterRepo{}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, rec, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, rec, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	const logSource = "/logs/output_log.txt"
 	if err := uc.CloseOpenEncountersAt(context.Background(), logSource, time.Time{}); err != nil {
 		t.Fatal(err)
@@ -1310,7 +1310,7 @@ func TestActivityUseCase_ListEncountersWithContext_skipsWhenDisplayNameSet(t *te
 			WorldDisplayName: "Already Set",
 		}},
 	}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, world)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, world, nil, nil)
 	rows, err := uc.ListEncountersWithContext(context.Background(), nil)
 	if err != nil || rows[0].WorldDisplayName != "Already Set" {
 		t.Fatalf("rows = %+v err=%v", rows, err)
@@ -1328,7 +1328,7 @@ func TestActivityUseCase_ListEncountersWithContext_worldFromInstanceKey(t *testi
 			Encounter: &activity.UserEncounter{InstanceID: "wrld_inst:1~abc"},
 		}},
 	}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, world)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, world, nil, nil)
 	rows, err := uc.ListEncountersWithContext(context.Background(), nil)
 	if err != nil || rows[0].WorldDisplayName != "From Instance" {
 		t.Fatalf("rows = %+v err=%v", rows, err)
@@ -1349,7 +1349,7 @@ func (c *countingPlaySessionRepo) Count(_ context.Context) (int64, error) {
 
 func TestActivityUseCase_UpsertWorldRoomName_emptyNoOp(t *testing.T) {
 	world := &worldInfoLookupRepo{}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, world)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, world, nil, nil)
 	at := time.Now()
 	if err := uc.UpsertWorldRoomName(context.Background(), "wrld_x", "", at); err != nil {
 		t.Fatal(err)
@@ -1363,7 +1363,7 @@ func TestActivityUseCase_ListEncountersWithContext_nilWorldRepo(t *testing.T) {
 	enc := &memEncounterRepo{
 		contexts: []*activity.EncounterWithContext{{Encounter: &activity.UserEncounter{VRCUserID: "u"}}},
 	}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	rows, err := uc.ListEncountersWithContext(context.Background(), nil)
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("rows = %+v err=%v", rows, err)
@@ -1379,7 +1379,7 @@ func TestActivityUseCase_ListEncountersWithContextPage_returnsTotalAndSlice(t *t
 		}
 	}
 	enc := &memEncounterRepo{contexts: contexts}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	rows, total, err := uc.ListEncountersWithContextPage(ctx, &activity.EncounterFilter{
 		Limit:  2,
 		Offset: 1,
@@ -1397,7 +1397,7 @@ func TestActivityUseCase_ListEncountersWithContextPage_returnsTotalAndSlice(t *t
 
 func TestActivityUseCase_IsActivityDatastoreEmpty_countError(t *testing.T) {
 	play := &countingPlaySessionRepo{countErr: errors.New("db down")}
-	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(play, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	_, err := uc.IsActivityDatastoreEmpty(context.Background())
 	if err == nil {
 		t.Fatal("expected error")
@@ -1407,7 +1407,7 @@ func TestActivityUseCase_IsActivityDatastoreEmpty_countError(t *testing.T) {
 func TestActivityUseCase_RecordEncounterAt_idempotentJoin(t *testing.T) {
 	ctx := context.Background()
 	enc := &memEncounterRepo{}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	at := time.Date(2026, 6, 22, 22, 51, 17, 0, time.UTC)
 	inst := "wrld_a:1~region(jp)"
 	for i := 0; i < 2; i++ {
@@ -1427,7 +1427,7 @@ func TestActivityUseCase_CloseOpenEncountersAt_skipsFutureJoins(t *testing.T) {
 	ctx := context.Background()
 	const logSource = "/logs/output_log.txt"
 	enc := &memEncounterRepo{}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	early := time.Date(2026, 6, 22, 18, 45, 54, 0, time.UTC)
 	lateJoin := time.Date(2026, 6, 22, 22, 51, 17, 0, time.UTC)
 	if err := uc.RecordEncounterAt(ctx, logSource, "usr_a", "User A", activity.EncounterActionJoin, "wrld_b:1", "wrld_b", lateJoin); err != nil {
@@ -1447,7 +1447,7 @@ func TestActivityUseCase_logSourceScopedClose(t *testing.T) {
 	const logB = "/logs/output_log_b.txt"
 	play := &fakePlaySessionRepo{}
 	enc := &memEncounterRepo{}
-	uc := NewActivityUseCase(play, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(play, enc, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 
 	startA := time.Date(2026, 3, 21, 10, 0, 0, 0, time.UTC)
 	startB := time.Date(2026, 3, 21, 11, 0, 0, 0, time.UTC)
@@ -1624,8 +1624,7 @@ func (m *memFriendAvatarRepo) DeleteAll(_ context.Context) (int64, error) {
 func TestActivityUseCase_FriendAvatarSwitch_skipsUnresolvedVRCUserID(t *testing.T) {
 	ctx := context.Background()
 	avatarRepo := &memFriendAvatarRepo{}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil).
-		WithFriendAvatarObservationRepo(avatarRepo)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, avatarRepo)
 	at := time.Date(2026, 3, 18, 12, 0, 0, 0, time.UTC)
 	if err := uc.ApplyCommand(ctx, "/log.txt", activity.RecordFriendAvatarSwitchCmd{
 		VRCUserID: "", DisplayName: "Pal", AvatarName: "Fox", At: at,
@@ -1641,8 +1640,7 @@ func TestActivityUseCase_ListFriendAvatarUsage_ignoresUserCacheGetError(t *testi
 	ctx := context.Background()
 	avatarRepo := &memFriendAvatarRepo{}
 	users := &errActivityUserCacheRepo{getErr: errors.New("cache down")}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, users, nil).
-		WithFriendAvatarObservationRepo(avatarRepo)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, users, nil, nil, avatarRepo)
 	at := time.Date(2026, 3, 18, 12, 0, 0, 0, time.UTC)
 	_ = avatarRepo.Save(ctx, &activity.FriendAvatarObservation{
 		ID: "1", VRCUserID: "usr_x", DisplayName: "Pal", AvatarName: "Fox", ObservedAt: at,
@@ -1659,8 +1657,7 @@ func TestActivityUseCase_ListFriendAvatarUsage_ignoresUserCacheGetError(t *testi
 func TestActivityUseCase_FriendAvatarSwitch_applyAndList(t *testing.T) {
 	ctx := context.Background()
 	avatarRepo := &memFriendAvatarRepo{}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil).
-		WithFriendAvatarObservationRepo(avatarRepo)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, avatarRepo)
 	at := time.Date(2026, 3, 18, 12, 0, 0, 0, time.UTC)
 	if err := uc.ApplyCommand(ctx, "/log.txt", activity.RecordFriendAvatarSwitchCmd{
 		VRCUserID: "usr_x", DisplayName: "Pal", AvatarName: "Fox", At: at,
@@ -1681,8 +1678,7 @@ func TestActivityUseCase_VideoPlayback_applyCommandsAndList(t *testing.T) {
 	video := &memVideoPlaybackRepo{
 		worldNames: map[string]string{"wrld_v": "Clip World"},
 	}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil).
-		WithVideoPlaybackRepo(video)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, video, nil)
 	at := time.Date(2026, 3, 18, 12, 0, 0, 0, time.UTC)
 	const logSrc = "/logs/a.txt"
 
@@ -1723,8 +1719,7 @@ func TestActivityUseCase_RotateEncounters_alsoDeletesVideoPlayback(t *testing.T)
 			{ID: "new", AttemptedAt: time.Now().UTC(), URL: "https://b"},
 		},
 	}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, settings, nil, nil).
-		WithVideoPlaybackRepo(video)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, settings, nil, nil, video, nil)
 	n, err := uc.RotateEncounters(ctx)
 	if err != nil || n != 1 || len(video.rows) != 1 || video.rows[0].ID != "new" {
 		t.Fatalf("n=%d rows=%+v err=%v", n, video.rows, err)
@@ -1732,10 +1727,26 @@ func TestActivityUseCase_RotateEncounters_alsoDeletesVideoPlayback(t *testing.T)
 }
 
 func TestActivityUseCase_ListVideoPlaybackHistory_nilRepo(t *testing.T) {
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	rows, err := uc.ListVideoPlaybackHistory(context.Background())
 	if err != nil || rows == nil || len(rows) != 0 {
 		t.Fatalf("rows=%v err=%v", rows, err)
+	}
+}
+
+func TestActivityUseCase_ListFriendAvatarUsage_nilRepo(t *testing.T) {
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
+	list, err := uc.ListFriendAvatarUsageByVRCUserID(context.Background(), "usr_x")
+	if err != nil || list == nil || len(list) != 0 {
+		t.Fatalf("list=%v err=%v", list, err)
+	}
+}
+
+func TestActivityUseCase_RecordFriendAvatarSwitch_nilRepo(t *testing.T) {
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
+	err := uc.RecordFriendAvatarSwitchAt(context.Background(), "/log.txt", "usr_x", "Pal", "Fox", "inst", "wrld", time.Now().UTC())
+	if err != nil {
+		t.Fatalf("nil friend avatar repo must skip persist: %v", err)
 	}
 }
 
@@ -1791,7 +1802,7 @@ func TestActivityEventPurged_cachesWatermark(t *testing.T) {
 	repo := &countingSettingsRepo{fakeAppSettingsRepo: fakeAppSettingsRepo{m: map[string]string{
 		activityPurgedBeforeKey: cutoff.Format(time.RFC3339),
 	}}}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, repo, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, repo, nil, nil, nil, nil)
 	old := cutoff.Add(-time.Hour)
 	purged, err := uc.activityEventPurged(ctx, old)
 	if err != nil || !purged {
@@ -1824,7 +1835,7 @@ func TestActivityEventPurged_doesNotCacheReadError(t *testing.T) {
 		fakeAppSettingsRepo: fakeAppSettingsRepo{m: map[string]string{}},
 		getErr:              errors.New("settings down"),
 	}
-	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, repo, nil, nil)
+	uc := NewActivityUseCase(&fakePlaySessionRepo{}, &memEncounterRepo{}, repo, nil, nil, nil, nil)
 	at := time.Date(2026, 10, 23, 0, 0, 0, 0, time.UTC)
 	if _, err := uc.activityEventPurged(ctx, at); err == nil {
 		t.Fatal("expected settings error")

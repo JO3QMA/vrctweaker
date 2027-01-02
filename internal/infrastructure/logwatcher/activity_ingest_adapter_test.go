@@ -219,7 +219,7 @@ func TestActivityIngestAdapter_SuppressEncounterNotify_skipsOnAfterEncounter(t *
 	base := time.Date(2026, 3, 22, 12, 0, 0, 0, time.UTC)
 	var calls int
 	cb := func() { calls++ }
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	a := NewActivityIngestAdapter(uc, ctx, nil, cb, testLogSource)
 	a.Handle(&activity.SessionEvent{Type: activity.SessionEventStart, InstanceID: testFullInstance, OccurredAt: base})
 
@@ -254,7 +254,7 @@ func TestActivityIngestAdapter_EndToEndEncounterPersistence(t *testing.T) {
 	otherUser := testvrc.OtherPlayerUserID
 
 	spy := &spyEncounterRepo{}
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, spy, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, spy, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	a := NewActivityIngestAdapter(uc, ctx, nil, nil, testLogSource)
 
 	a.Handle(&activity.DestinationSetEvent{
@@ -297,7 +297,7 @@ func TestActivityIngestAdapter_ReingestDoesNotDuplicateJoin(t *testing.T) {
 	otherUser := testvrc.OtherPlayerUserID
 
 	spy := &spyEncounterRepo{}
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, spy, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, spy, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, nil, nil)
 	a := NewActivityIngestAdapter(uc, ctx, nil, nil, testLogSource)
 
 	play := func() {
@@ -369,7 +369,7 @@ func TestActivityIngestAdapter_LogsUpsertErrors(t *testing.T) {
 		visitErr:   errors.New("visit fail"),
 		displayErr: errors.New("display fail"),
 	}
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, worldRepo)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, worldRepo, nil, nil)
 	buf := &raceSafeLogBuffer{}
 	h := NewActivityIngestAdapter(uc, ctx, buf.logger(), nil, testLogSource)
 
@@ -390,7 +390,7 @@ func TestActivityIngestAdapter_LogsUpsertErrors(t *testing.T) {
 func TestActivityIngestAdapter_SessionStartEmptyInstanceIgnored(t *testing.T) {
 	ctx := context.Background()
 	h := NewActivityIngestAdapter(
-		usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil),
+		usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil),
 		ctx, nil, nil, testLogSource,
 	)
 	h.Handle(&activity.SessionEvent{Type: activity.SessionEventStart, InstanceID: "", OccurredAt: time.Now()})
@@ -400,7 +400,7 @@ func TestActivityIngestAdapter_EncounterRecordErrorLogged(t *testing.T) {
 	ctx := context.Background()
 	buf := &raceSafeLogBuffer{}
 	encRepo := &errEncounterRepo{}
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, encRepo, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, encRepo, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	h := NewActivityIngestAdapter(uc, ctx, buf.logger(), nil, testLogSource)
 	h.Handle(&activity.SessionEvent{Type: activity.SessionEventStart, InstanceID: testFullInstance, OccurredAt: time.Now()})
 	h.Handle(&activity.EncounterEvent{
@@ -416,7 +416,7 @@ func TestActivityIngestAdapter_SessionErrorsLogged(t *testing.T) {
 	buf := &raceSafeLogBuffer{}
 	playRepo := &errPlaySessionRepo{}
 	encRepo := &errEncounterRepo{}
-	uc := usecase.NewActivityUseCase(playRepo, encRepo, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := usecase.NewActivityUseCase(playRepo, encRepo, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	h := NewActivityIngestAdapter(uc, ctx, buf.logger(), nil, testLogSource)
 	h.Handle(&activity.SessionEvent{Type: activity.SessionEventStart, InstanceID: testFullInstance, OccurredAt: time.Now()})
 	h.Handle(&activity.SessionEvent{Type: activity.SessionEventEnd, OccurredAt: time.Now()})
@@ -428,7 +428,7 @@ func TestActivityIngestAdapter_SessionErrorsLogged(t *testing.T) {
 func TestActivityIngestAdapter_DefaultLoggerOnUpsertError(t *testing.T) {
 	ctx := context.Background()
 	worldRepo := &errWorldInfoRepo{visitErr: errors.New("visit fail")}
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, worldRepo)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, worldRepo, nil, nil)
 	h := NewActivityIngestAdapter(uc, ctx, nil, nil, testLogSource)
 	h.Handle(&activity.DestinationSetEvent{WorldID: testWorldID, OccurredAt: time.Now()})
 }
@@ -453,8 +453,7 @@ func TestActivityIngestAdapter_VideoPlaybackNotify(t *testing.T) {
 	ctx := context.Background()
 	base := time.Date(2026, 3, 18, 0, 10, 0, 0, time.UTC)
 	var videoCalls, encCalls int
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil).
-		WithVideoPlaybackRepo(&stubVideoPlaybackRepo{})
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: make(map[string]string)}, nil, nil, &stubVideoPlaybackRepo{}, nil)
 	a := NewActivityIngestAdapter(uc, ctx, nil, func() { encCalls++ }, testLogSource)
 	a.SetOnAfterVideoPlayback(func() { videoCalls++ })
 
@@ -515,8 +514,7 @@ func TestActivityIngestAdapter_retryVideoAttempt_idempotent(t *testing.T) {
 	base := time.Date(2026, 3, 18, 0, 10, 0, 0, time.UTC)
 	const url = "https://youtu.be/retry-once"
 	videoRepo := &failOnceVideoSaveRepo{}
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil).
-		WithVideoPlaybackRepo(videoRepo)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, videoRepo, nil)
 	a := NewActivityIngestAdapter(uc, ctx, nil, nil, testLogSource)
 	a.Handle(&activity.SessionEvent{Type: activity.SessionEventStart, InstanceID: testFullInstance, OccurredAt: base})
 
@@ -541,8 +539,7 @@ func TestActivityIngestAdapter_retryVideoError_idempotent(t *testing.T) {
 	base := time.Date(2026, 3, 18, 0, 10, 0, 0, time.UTC)
 	const url = "https://youtu.be/error-retry"
 	videoRepo := &failOnceVideoCompleteFailureRepo{}
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil).
-		WithVideoPlaybackRepo(videoRepo)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, stubEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, videoRepo, nil)
 	a := NewActivityIngestAdapter(uc, ctx, nil, nil, testLogSource)
 	a.Handle(&activity.SessionEvent{Type: activity.SessionEventStart, InstanceID: testFullInstance, OccurredAt: base})
 	if err := a.Handle(&activity.VideoPlaybackEvent{URL: url, OccurredAt: base.Add(time.Second)}); err != nil {

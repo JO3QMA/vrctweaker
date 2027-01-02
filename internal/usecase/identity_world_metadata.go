@@ -34,11 +34,6 @@ type WorldMetadataBundle struct {
 	Status        WorldMetadataStatus
 }
 
-// SetWorldInfoRepo attaches persisted world_info for API metadata caching.
-func (uc *IdentityUseCase) SetWorldInfoRepo(r worldInfoRepo) {
-	uc.worldInfoRepo = r
-}
-
 // ResolveWorldMetadata returns cached or freshly fetched world metadata when logged in.
 func (uc *IdentityUseCase) ResolveWorldMetadata(ctx context.Context, worldID string) (WorldMetadataBundle, error) {
 	worldID = strings.TrimSpace(worldID)

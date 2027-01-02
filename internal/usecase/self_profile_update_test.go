@@ -80,7 +80,7 @@ func TestIdentityUseCase_UpdateSelfEditableProfile_callsAPIsAndRefreshesCache(t 
 			LastUpdated:        time.Now().UTC(),
 		},
 	}
-	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 
 	got, err := uc.UpdateSelfEditableProfile(ctx, SelfProfileUpdate{
 		Bio:      "new bio",
@@ -123,7 +123,7 @@ func TestIdentityUseCase_fetchAndUpsertCurrentUser_preservesBioWhenMergeFails(t 
 		},
 		getPublicProfileErr: errors.New("public profile unavailable"),
 	}
-	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 
 	if _, err := uc.fetchAndUpsertCurrentUser(ctx, fp); err != nil {
 		t.Fatalf("fetchAndUpsertCurrentUser: %v", err)
@@ -160,7 +160,7 @@ func TestIdentityUseCase_UpdateSelfEditableProfile_persistsBioWhenPronounsFails(
 			LastUpdated:        time.Now().UTC(),
 		},
 	}
-	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 
 	got, err := uc.UpdateSelfEditableProfile(ctx, SelfProfileUpdate{
 		Bio:      "new bio",
@@ -205,7 +205,7 @@ func TestIdentityUseCase_fetchAndUpsertCurrentUser_propagatesSessionExpiredOnMer
 		},
 		getPublicProfileErr: fmt.Errorf("wrapped: %w", vrchatapi.ErrSessionExpired),
 	}
-	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 
 	_, err := uc.fetchAndUpsertCurrentUser(ctx, fp)
 	if !errors.Is(err, vrchatapi.ErrSessionExpired) {
@@ -242,7 +242,7 @@ func TestIdentityUseCase_UpdateSelfEditableProfile_returnsLocalWhenRefreshFails(
 			LastUpdated:        time.Now().UTC(),
 		},
 	}
-	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 
 	got, err := uc.UpdateSelfEditableProfile(ctx, SelfProfileUpdate{
 		Bio:      "new bio",

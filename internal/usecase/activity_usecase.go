@@ -171,32 +171,25 @@ type ActivityUseCase struct {
 }
 
 // NewActivityUseCase creates a new ActivityUseCase.
+// videoRepo and friendAvatarRepo are optional; pass nil to skip those features.
 func NewActivityUseCase(
 	playRepo playSessionRepo,
 	encounterRepo userEncounterRepo,
 	settingsRepo appSettingsRepo,
 	userCacheRepo userCacheRepo,
 	worldRepo worldInfoRepo,
+	videoRepo videoPlaybackRepo,
+	friendAvatarRepo friendAvatarObservationRepo,
 ) *ActivityUseCase {
 	return &ActivityUseCase{
-		playRepo:      playRepo,
-		encounterRepo: encounterRepo,
-		settingsRepo:  settingsRepo,
-		userCacheRepo: userCacheRepo,
-		worldRepo:     worldRepo,
+		playRepo:         playRepo,
+		encounterRepo:    encounterRepo,
+		settingsRepo:     settingsRepo,
+		userCacheRepo:    userCacheRepo,
+		worldRepo:        worldRepo,
+		videoRepo:        videoRepo,
+		friendAvatarRepo: friendAvatarRepo,
 	}
-}
-
-// WithVideoPlaybackRepo attaches the video playback history repository.
-func (uc *ActivityUseCase) WithVideoPlaybackRepo(r videoPlaybackRepo) *ActivityUseCase {
-	uc.videoRepo = r
-	return uc
-}
-
-// WithFriendAvatarObservationRepo enables log-derived friend avatar usage persistence.
-func (uc *ActivityUseCase) WithFriendAvatarObservationRepo(r friendAvatarObservationRepo) *ActivityUseCase {
-	uc.friendAvatarRepo = r
-	return uc
 }
 
 // ListEncounters returns user encounters with optional filter.

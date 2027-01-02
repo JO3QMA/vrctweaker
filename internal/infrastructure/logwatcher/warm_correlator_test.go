@@ -41,6 +41,8 @@ func TestWarmSessionCorrelatorFromLogFile_restoresPendingDestinationBeforeResume
 		&fakeAppSettingsRepo{m: make(map[string]string)},
 		nil,
 		worldRepo,
+		nil,
+		nil,
 	)
 	parser := activity.NewLogParser()
 

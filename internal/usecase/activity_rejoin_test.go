@@ -115,7 +115,7 @@ func (f *fakeRejoinWorldRepo) GetByWorldID(_ context.Context, worldID string) (*
 }
 
 func TestGetRejoinTarget_noSessions(t *testing.T) {
-	uc := NewActivityUseCase(&fakeRejoinPlayRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := NewActivityUseCase(&fakeRejoinPlayRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	got, err := uc.GetRejoinTarget(context.Background())
 	if err != nil || got != nil {
 		t.Fatalf("got=%v err=%v", got, err)
@@ -129,7 +129,7 @@ func TestGetRejoinTarget_skipsEmptyInstanceID(t *testing.T) {
 		{ID: "empty", StartTime: t1, InstanceID: ""},
 		{ID: "good", StartTime: t0, InstanceID: testRejoinInst},
 	}}
-	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	got, err := uc.GetRejoinTarget(context.Background())
 	if err != nil || got == nil || got.InstanceID != testRejoinInst {
 		t.Fatalf("got=%v err=%v", got, err)
@@ -143,7 +143,7 @@ func TestGetRejoinTarget_picksLatestStartTime(t *testing.T) {
 		{ID: "old", StartTime: t0, InstanceID: "wrld_old:1~public"},
 		{ID: "new", StartTime: t1, InstanceID: testRejoinInst},
 	}}
-	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	got, err := uc.GetRejoinTarget(context.Background())
 	if err != nil || got == nil || got.PlaySessionID != "new" {
 		t.Fatalf("got=%v err=%v", got, err)
@@ -156,7 +156,7 @@ func TestGetRejoinTarget_withWorldDisplayName(t *testing.T) {
 		{ID: "s1", StartTime: time.Now().UTC(), InstanceID: testRejoinInst},
 	}}
 	world := &fakeRejoinWorldRepo{names: map[string]string{wid: "Test World"}}
-	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, world)
+	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, world, nil, nil)
 	got, err := uc.GetRejoinTarget(context.Background())
 	if err != nil || got == nil || got.WorldDisplayName != "Test World" {
 		t.Fatalf("got=%v err=%v", got, err)
@@ -165,7 +165,7 @@ func TestGetRejoinTarget_withWorldDisplayName(t *testing.T) {
 
 func TestGetRejoinTarget_dbError(t *testing.T) {
 	repo := &fakeRejoinPlayRepo{err: errors.New("db down")}
-	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	got, err := uc.GetRejoinTarget(context.Background())
 	if err == nil || got != nil {
 		t.Fatalf("got=%v err=%v", got, err)
@@ -173,7 +173,7 @@ func TestGetRejoinTarget_dbError(t *testing.T) {
 }
 
 func TestResolveRejoinTarget_emptyPlaySessionID(t *testing.T) {
-	uc := NewActivityUseCase(&fakeRejoinPlayRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := NewActivityUseCase(&fakeRejoinPlayRepo{}, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	_, err := uc.ResolveRejoinTarget(context.Background(), "")
 	if err == nil {
 		t.Fatal("expected error")
@@ -184,7 +184,7 @@ func TestResolveRejoinTarget_stillLatest(t *testing.T) {
 	repo := &fakeRejoinPlayRepo{sessions: []*activity.PlaySession{
 		{ID: "s1", StartTime: time.Now().UTC(), InstanceID: testRejoinInst},
 	}}
-	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	got, err := uc.ResolveRejoinTarget(context.Background(), "s1")
 	if err != nil || got == nil || got.PlaySessionID != "s1" {
 		t.Fatalf("got=%v err=%v", got, err)
@@ -198,7 +198,7 @@ func TestResolveRejoinTarget_staleSession(t *testing.T) {
 		{ID: "old", StartTime: t0, InstanceID: "wrld_old:1~public"},
 		{ID: "new", StartTime: t1, InstanceID: testRejoinInst},
 	}}
-	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := NewActivityUseCase(repo, &memEncounterRepo{}, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	_, err := uc.ResolveRejoinTarget(context.Background(), "old")
 	if err == nil {
 		t.Fatal("expected stale error")

@@ -187,12 +187,8 @@ func (a *App) wireUseCases(ctx context.Context, db *sql.DB, dataDir string) erro
 		Enrichment:   enrichmentRepo,
 		Settings:     settingsRepo,
 	})
-	a.activity = usecase.NewActivityUseCase(playRepo, encounterRepo, settingsRepo, userCacheRepo, worldRepo).
-		WithVideoPlaybackRepo(videoPlaybackRepo).
-		WithFriendAvatarObservationRepo(friendAvatarRepo)
-	a.identity = usecase.NewIdentityUseCase(userCacheRepo, apiClient, credStore, settingsRepo, notify)
-	a.identity.SetAvatarNameCacheRepo(sqlite.NewAvatarNameCacheRepository(db))
-	a.identity.SetWorldInfoRepo(worldRepo)
+	a.activity = usecase.NewActivityUseCase(playRepo, encounterRepo, settingsRepo, userCacheRepo, worldRepo, videoPlaybackRepo, friendAvatarRepo)
+	a.identity = usecase.NewIdentityUseCase(userCacheRepo, apiClient, credStore, settingsRepo, notify, sqlite.NewAvatarNameCacheRepository(db), worldRepo)
 	a.identity.SetSelfCacheChangedHook(func() {
 		a.eventsEmit(selfCacheChangedEvent, struct{}{})
 	})

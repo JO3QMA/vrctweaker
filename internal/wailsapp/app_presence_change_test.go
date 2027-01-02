@@ -185,7 +185,7 @@ func newAppPresenceIdentity(t *testing.T, loggedIn bool) *appPresenceIdentity {
 	t.Helper()
 	api := &mockAPIClientPresence{}
 	userRepo := &mockUserCacheRepoPresence{}
-	uc := usecase.NewIdentityUseCase(userRepo, api, vrchatapi.NewStubCredentialStore(), &memSettingsRepo{m: map[string]string{}}, nil)
+	uc := usecase.NewIdentityUseCase(userRepo, api, vrchatapi.NewStubCredentialStore(), &memSettingsRepo{m: map[string]string{}}, nil, nil, nil)
 	h := &appPresenceIdentity{uc: uc, api: api, userRepo: userRepo}
 	if !loggedIn {
 		return h

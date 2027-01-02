@@ -53,7 +53,7 @@ func TestTailOutputLogFile_retriesTransientIngestOnce(t *testing.T) {
 
 	spy := &spyEncounterRepo{}
 	repo := &failOnceSaveEncounterRepo{spyEncounterRepo: spy}
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, repo, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, repo, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	adapter := NewActivityIngestAdapter(uc, context.Background(), nil, nil, path)
 
 	var (
