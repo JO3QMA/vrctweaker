@@ -6,11 +6,6 @@ import (
 	"time"
 )
 
-// SettingGetter reads whether sleep suppression while VRChat runs is enabled.
-type SettingGetter interface {
-	SuppressSleepWhileVRChat(ctx context.Context) (bool, error)
-}
-
 // ProcessChecker reports whether the VRChat client process is running.
 type ProcessChecker interface {
 	VRChatRunning() (bool, error)
@@ -25,7 +20,13 @@ type ExecutionState interface {
 // Run polls until ctx is cancelled, then clears execution state. Returns ctx.Err().
 // On Windows, SetThreadExecutionState applies per OS thread; LockOSThread keeps all
 // SetSuppress calls on one thread so flags are not left set after migration or shutdown.
-func Run(ctx context.Context, interval time.Duration, settings SettingGetter, proc ProcessChecker, exec ExecutionState) error {
+func Run(
+	ctx context.Context,
+	interval time.Duration,
+	settings func(context.Context) (bool, error),
+	proc func() (bool, error),
+	setSuppress func(bool) error,
+) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 
@@ -35,7 +36,7 @@ func Run(ctx context.Context, interval time.Duration, settings SettingGetter, pr
 	suppressing := false
 	clearSuppress := func() {
 		if suppressing {
-			_ = exec.SetSuppress(false)
+			_ = setSuppress(false)
 			suppressing = false
 		}
 	}
@@ -43,10 +44,10 @@ func Run(ctx context.Context, interval time.Duration, settings SettingGetter, pr
 	for {
 		select {
 		case <-ctx.Done():
-			_ = exec.SetSuppress(false)
+			_ = setSuppress(false)
 			return ctx.Err()
 		case <-ticker.C:
-			enabled, err := settings.SuppressSleepWhileVRChat(ctx)
+			enabled, err := settings(ctx)
 			if err != nil {
 				continue
 			}
@@ -54,12 +55,12 @@ func Run(ctx context.Context, interval time.Duration, settings SettingGetter, pr
 				clearSuppress()
 				continue
 			}
-			running, err := proc.VRChatRunning()
+			running, err := proc()
 			if err != nil {
 				continue
 			}
 			if running {
-				if err := exec.SetSuppress(true); err == nil {
+				if err := setSuppress(true); err == nil {
 					suppressing = true
 				}
 			} else {
