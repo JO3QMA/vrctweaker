@@ -2,25 +2,35 @@ import { describe, it, expect } from "vitest";
 import {
   REJOIN_WORLD_NAME_MAX_LEN,
   truncateRejoinWorldName,
-  truncateText,
 } from "../truncateText";
 
-describe("truncateText", () => {
+describe("truncateRejoinWorldName", () => {
+  it("keeps the rejoin world name max length at 12", () => {
+    expect(REJOIN_WORLD_NAME_MAX_LEN).toBe(12);
+  });
+
   it("returns text unchanged when within max length", () => {
-    expect(truncateText("short", 12)).toBe("short");
+    expect(truncateRejoinWorldName("short")).toBe("short");
+  });
+
+  it("returns text unchanged at the max length", () => {
+    const exact = "a".repeat(REJOIN_WORLD_NAME_MAX_LEN);
+    expect(truncateRejoinWorldName(exact)).toBe(exact);
   });
 
   it("appends ellipsis when text exceeds max length", () => {
-    expect(truncateText("abcdefghijklmnop", 12)).toBe("abcdefghi...");
+    expect(truncateRejoinWorldName("abcdefghijklmnop")).toBe("abcdefghi...");
   });
 
-  it("returns empty string for non-positive maxLength", () => {
-    expect(truncateText("hello", 0)).toBe("");
-    expect(truncateText("hello", -1)).toBe("");
+  it("trims surrounding whitespace before truncating", () => {
+    expect(truncateRejoinWorldName("  short  ")).toBe("short");
+    expect(
+      truncateRejoinWorldName(
+        `  ${"a".repeat(REJOIN_WORLD_NAME_MAX_LEN + 4)}  `,
+      ),
+    ).toBe(`${"a".repeat(REJOIN_WORLD_NAME_MAX_LEN - 3)}...`);
   });
-});
 
-describe("truncateRejoinWorldName", () => {
   it("uses rejoin world name max length", () => {
     const long = "あ".repeat(REJOIN_WORLD_NAME_MAX_LEN + 5);
     expect(truncateRejoinWorldName(long)).toBe(
