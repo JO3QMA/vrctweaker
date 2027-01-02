@@ -34,22 +34,3 @@ func (r *AppSettingsRepository) Set(ctx context.Context, key, value string) erro
 		key, value, now)
 	return err
 }
-
-// GetAll returns all settings.
-func (r *AppSettingsRepository) GetAll(ctx context.Context) (map[string]string, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT key, value FROM app_settings`)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-
-	result := make(map[string]string)
-	for rows.Next() {
-		var k, v string
-		if err := rows.Scan(&k, &v); err != nil {
-			return nil, err
-		}
-		result[k] = v
-	}
-	return result, rows.Err()
-}

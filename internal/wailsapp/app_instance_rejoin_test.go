@@ -258,13 +258,6 @@ func (r *memSettingsRepo) Set(_ context.Context, key, value string) error {
 	r.m[key] = value
 	return nil
 }
-func (r *memSettingsRepo) GetAll(_ context.Context) (map[string]string, error) {
-	out := make(map[string]string, len(r.m))
-	for k, v := range r.m {
-		out[k] = v
-	}
-	return out, nil
-}
 
 type memLaunchRepo struct {
 	profiles []*launcher.LaunchProfile

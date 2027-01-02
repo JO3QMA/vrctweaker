@@ -25,14 +25,6 @@ func (s *memSettings) Set(_ context.Context, key, value string) error {
 	return nil
 }
 
-func (s *memSettings) GetAll(_ context.Context) (map[string]string, error) {
-	out := make(map[string]string, len(s.m))
-	for k, v := range s.m {
-		out[k] = v
-	}
-	return out, nil
-}
-
 func TestAppUpdateUseCase_CheckForUpdate_skipsWhenDevVersion(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		t.Error("unexpected release fetch for dev build")
