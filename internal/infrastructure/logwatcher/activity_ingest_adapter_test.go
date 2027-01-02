@@ -204,14 +204,6 @@ func (f *fakeAppSettingsRepo) Set(_ context.Context, key, value string) error {
 	return nil
 }
 
-func (f *fakeAppSettingsRepo) GetAll(_ context.Context) (map[string]string, error) {
-	out := make(map[string]string, len(f.m))
-	for k, v := range f.m {
-		out[k] = v
-	}
-	return out, nil
-}
-
 const testLogSource = "/tmp/output_log.txt"
 
 func TestActivityIngestAdapter_SuppressEncounterNotify_skipsOnAfterEncounter(t *testing.T) {

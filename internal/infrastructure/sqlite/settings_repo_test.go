@@ -9,7 +9,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-func TestAppSettingsRepository_GetSetGetAll(t *testing.T) {
+func TestAppSettingsRepository_GetSet(t *testing.T) {
 	dir := t.TempDir()
 	db, err := sql.Open("sqlite", filepath.Join(dir, "t.db"))
 	if err != nil {
@@ -43,14 +43,11 @@ func TestAppSettingsRepository_GetSetGetAll(t *testing.T) {
 		t.Fatalf("Get theme: %q err=%v", got, err)
 	}
 
-	all, err := repo.GetAll(ctx)
+	seeded, err := repo.Get(ctx, "log_retention_days")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if all["theme"] != "light" {
-		t.Fatalf("GetAll theme: %q", all["theme"])
-	}
-	if all["log_retention_days"] != "30" {
-		t.Fatalf("seeded log_retention_days: %q", all["log_retention_days"])
+	if seeded != "30" {
+		t.Fatalf("seeded log_retention_days: %q", seeded)
 	}
 }

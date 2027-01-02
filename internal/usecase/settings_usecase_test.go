@@ -26,14 +26,6 @@ func (f *fakeAppSettingsRepo) Set(_ context.Context, key, value string) error {
 	return nil
 }
 
-func (f *fakeAppSettingsRepo) GetAll(_ context.Context) (map[string]string, error) {
-	result := make(map[string]string, len(f.m))
-	for k, v := range f.m {
-		result[k] = v
-	}
-	return result, nil
-}
-
 func TestSettingsUseCase_GetPathSettings_SetPathSettings_roundtrip(t *testing.T) {
 	repo := &fakeAppSettingsRepo{m: make(map[string]string)}
 	uc := NewSettingsUseCase(repo)

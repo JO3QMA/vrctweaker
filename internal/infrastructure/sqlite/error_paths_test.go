@@ -137,8 +137,11 @@ func TestRepositories_returnErrorWhenDBClosed(t *testing.T) {
 		db := openTestDB(t)
 		repo := NewAppSettingsRepository(db)
 		_ = db.Close()
-		if _, err := repo.GetAll(ctx); err == nil {
-			t.Fatal("GetAll expected error")
+		if _, err := repo.Get(ctx, "theme"); err == nil {
+			t.Fatal("Get expected error")
+		}
+		if err := repo.Set(ctx, "theme", "dark"); err == nil {
+			t.Fatal("Set expected error")
 		}
 	})
 

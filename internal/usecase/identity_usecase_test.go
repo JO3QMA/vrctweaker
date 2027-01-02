@@ -38,14 +38,6 @@ func (m *mockSettingsRepo) Set(_ context.Context, key, value string) error {
 	return nil
 }
 
-func (m *mockSettingsRepo) GetAll(context.Context) (map[string]string, error) {
-	out := make(map[string]string, len(m.m))
-	for k, v := range m.m {
-		out[k] = v
-	}
-	return out, nil
-}
-
 // mockUserCacheRepo implements userCacheRepo for tests.
 type mockUserCacheRepo struct {
 	list                             []*identity.UserCache

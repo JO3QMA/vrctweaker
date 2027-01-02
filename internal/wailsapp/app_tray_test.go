@@ -34,14 +34,6 @@ func (f *fakeAppSettingsRepo) Set(_ context.Context, key, value string) error {
 	return nil
 }
 
-func (f *fakeAppSettingsRepo) GetAll(_ context.Context) (map[string]string, error) {
-	result := make(map[string]string, len(f.m))
-	for k, v := range f.m {
-		result[k] = v
-	}
-	return result, nil
-}
-
 func TestApp_closeToTrayEffective_defaultsWithoutTray(t *testing.T) {
 	a := &App{}
 	if a.closeToTrayEffective(t.Context()) {
