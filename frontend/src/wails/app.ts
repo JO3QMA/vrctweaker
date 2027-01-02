@@ -124,6 +124,8 @@ export type LocalPlayerModerationEntryDTO =
   WailsDTO<usecase.LocalPlayerModerationEntry>;
 export type LocalPlayerModerationSaveEntryDTO =
   WailsDTO<usecase.LocalPlayerModerationSaveEntry>;
+export type UnityTempJunctionStatusDTO =
+  WailsDTO<usecase.UnityTempJunctionStatus>;
 
 const CALL_APP_BINDINGS_MISSING = Symbol("callAppBindingsMissing");
 
@@ -421,6 +423,17 @@ const EMPTY_PARTICLE_LIMITER_SETTINGS: ParticleLimiterSettingsDTO = {
   configExists: false,
   limiterEnabled: { value: false, isSet: false, default: false },
   fields: [],
+};
+
+const EMPTY_UNITY_TEMP_JUNCTION_STATUS: UnityTempJunctionStatusDTO = {
+  supported: false,
+  kind: "unsupported",
+  tempPath: "",
+  targetPath: "",
+  candidatePath: "",
+  available: false,
+  unavailableReason: "unsupported",
+  vrchatRunning: false,
 };
 
 const EMPTY_VRCHAT_CONFIG: VRChatConfigDTO = {
@@ -1007,6 +1020,18 @@ export const App = {
     "",
   ),
   clearVRChatAssetCache: bindGo((a) => a.ClearVRChatAssetCache(), 0),
+  getUnityTempJunctionStatus: bindGo(
+    (a) => a.GetUnityTempJunctionStatus(),
+    EMPTY_UNITY_TEMP_JUNCTION_STATUS,
+  ),
+  createUnityTempJunction: bindGo(
+    (a) => a.CreateUnityTempJunction(),
+    undefined,
+  ),
+  removeUnityTempJunction: bindGo(
+    (a) => a.RemoveUnityTempJunction(),
+    undefined,
+  ),
   getLocalPlayerModerationStatus: bindGo(
     (a) => a.GetLocalPlayerModerationStatus(),
     emptyLocalPlayerModerationStatus(),

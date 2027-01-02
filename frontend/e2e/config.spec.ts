@@ -19,6 +19,21 @@ test.describe("Config", () => {
     await expect(page.getByTestId("picture-output-folder-input")).toBeVisible();
     await expect(page.getByTestId("disk-usage-panel-cache")).toBeVisible();
     await expect(page.getByTestId("disk-usage-panel-picture")).toBeVisible();
+    await expect(page.getByTestId("unity-temp-junction")).toBeVisible();
+    await expect(page.getByTestId("unity-temp-create-btn")).toBeDisabled();
+    await expect(page.getByTestId("unity-temp-recheck-btn")).toBeEnabled();
+    await expect(
+      page.getByTestId("unity-temp-unavailable-reason"),
+    ).toContainText("保存すると利用できます");
+    const clearBox = await page
+      .getByTestId("asset-cache-clear-btn")
+      .boundingBox();
+    const unityBox = await page
+      .getByTestId("unity-temp-junction")
+      .boundingBox();
+    expect(clearBox).toBeTruthy();
+    expect(unityBox).toBeTruthy();
+    expect(clearBox!.y).toBeLessThan(unityBox!.y);
   });
 
   test("particle limiter section on config view", async ({ page }) => {

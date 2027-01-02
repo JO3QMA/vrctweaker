@@ -222,6 +222,13 @@ func (a *App) wireUseCases(ctx context.Context, db *sql.DB, dataDir string) erro
 		func() (string, error) { return a.DefaultVRChatPictureFolder() },
 		paths.VRChatDataDir,
 	)
+	a.unityTemp = usecase.NewUnityTempJunctionUseCase(
+		func() (*vrchatconfig.VRChatConfig, error) {
+			return a.vrchatConfigRepo.Read()
+		},
+		sleepsuppress.NewVRChatProcessChecker(),
+		paths.UnityTempDir,
+	)
 	lpmUC, lpmErr := usecase.NewLocalPlayerModerationsUseCase(
 		sleepsuppress.NewVRChatProcessChecker(),
 		usecase.NewIdentityDisplayNameResolver(a.identity),
@@ -308,6 +315,7 @@ func (a *App) teardownCoreLocked() {
 	a.presenceChange = nil
 	a.dbMaintenance = nil
 	a.assetCache = nil
+	a.unityTemp = nil
 	a.localPlayerModerations = nil
 	a.diskUsage = nil
 	a.ytdlp = nil

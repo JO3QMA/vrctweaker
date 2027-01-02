@@ -743,6 +743,91 @@ describe("ConfigView asset cache clear", () => {
     validateSpy.mockRestore();
   });
 
+  it("shows unity temp junction block when status is supported", async () => {
+    vi.spyOn(App, "vrchatConfigExists").mockResolvedValue(false);
+    vi.spyOn(App, "saveVRChatConfig").mockResolvedValue(undefined);
+    vi.spyOn(App, "getUnityTempJunctionStatus").mockResolvedValue({
+      supported: true,
+      kind: "normal",
+      tempPath: "C:\\Users\\x\\AppData\\LocalLow\\Unity\\Temp",
+      targetPath: "",
+      candidatePath: "D:\\VRChatTweaker\\UnityTemp",
+      available: true,
+      unavailableReason: "",
+      vrchatRunning: false,
+    });
+    const wrapper = await mountEditor();
+    expect(wrapper.find("[data-testid='unity-temp-junction']").exists()).toBe(
+      true,
+    );
+    expect(
+      wrapper.find("[data-testid='unity-temp-recheck-btn']").exists(),
+    ).toBe(true);
+    const html = wrapper.html();
+    expect(html.indexOf("asset-cache-clear-btn")).toBeGreaterThan(-1);
+    expect(html.indexOf("unity-temp-junction")).toBeGreaterThan(
+      html.indexOf("asset-cache-clear-btn"),
+    );
+  });
+
+  it("refreshes unity temp status after saving a cache directory on another drive", async () => {
+    vi.spyOn(App, "vrchatConfigExists").mockResolvedValue(true);
+    vi.spyOn(App, "getVRChatConfig")
+      .mockResolvedValueOnce(sampleConfig)
+      .mockResolvedValue({
+        ...sampleConfig,
+        cacheDirectory: "D:\\VRChat\\Cache",
+      });
+    vi.spyOn(App, "saveVRChatConfig").mockResolvedValue(undefined);
+    const statusSpy = vi
+      .spyOn(App, "getUnityTempJunctionStatus")
+      .mockResolvedValueOnce({
+        supported: true,
+        kind: "normal",
+        tempPath: "C:\\Users\\x\\AppData\\LocalLow\\Unity\\Temp",
+        targetPath: "",
+        candidatePath: "",
+        available: false,
+        unavailableReason: "same_drive",
+        vrchatRunning: false,
+      })
+      .mockResolvedValue({
+        supported: true,
+        kind: "normal",
+        tempPath: "C:\\Users\\x\\AppData\\LocalLow\\Unity\\Temp",
+        targetPath: "",
+        candidatePath: "D:\\VRChatTweaker\\UnityTemp",
+        available: true,
+        unavailableReason: "",
+        vrchatRunning: false,
+      });
+    await router.push("/config");
+    await router.isReady();
+    const wrapper = mount(ConfigView, { global: { plugins: [router] } });
+    await flushPromises();
+    expect(
+      wrapper.find("[data-testid='unity-temp-unavailable-reason']").exists(),
+    ).toBe(true);
+    expect(statusSpy).toHaveBeenCalledTimes(1);
+
+    await textInput(wrapper, "cache-directory-input").setValue(
+      "D:\\VRChat\\Cache",
+    );
+    await wrapper.find("[data-testid='save-config-btn']").trigger("click");
+    await flushPromises();
+
+    expect(App.saveVRChatConfig).toHaveBeenCalled();
+    expect(statusSpy.mock.calls.length).toBeGreaterThan(1);
+    expect(
+      wrapper.find("[data-testid='unity-temp-unavailable-reason']").exists(),
+    ).toBe(false);
+    expect(
+      wrapper
+        .find("[data-testid='unity-temp-create-btn']")
+        .attributes("disabled"),
+    ).toBeUndefined();
+  });
+
   it("shows asset cache clear blocked when vrchat running", async () => {
     vi.spyOn(App, "vrchatConfigExists").mockResolvedValue(false);
     vi.spyOn(App, "saveVRChatConfig").mockResolvedValue(undefined);

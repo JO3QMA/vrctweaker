@@ -396,6 +396,7 @@
               : t("config.assetCacheClear")
           }}
         </VtButton>
+        <ConfigUnityTempJunctionSection ref="unityTempSectionRef" />
       </el-card>
 
       <!-- Rich Presence -->
@@ -443,6 +444,7 @@ import { useI18n } from "vue-i18n";
 import { ElMessageBox, type FormInstance, type FormRules } from "element-plus";
 import DirectoryDiskUsagePanel from "../components/DirectoryDiskUsagePanel.vue";
 import ConfigParticleLimiterSection from "../components/config/ConfigParticleLimiterSection.vue";
+import ConfigUnityTempJunctionSection from "../components/config/ConfigUnityTempJunctionSection.vue";
 import VtAlert from "../components/VtAlert.vue";
 import VtButton from "../components/VtButton.vue";
 import {
@@ -479,6 +481,9 @@ const route = useRoute();
 
 const particleSectionRef = ref<InstanceType<
   typeof ConfigParticleLimiterSection
+> | null>(null);
+const unityTempSectionRef = ref<InstanceType<
+  typeof ConfigUnityTempJunctionSection
 > | null>(null);
 const particleSectionExpanded = ref(false);
 
@@ -829,6 +834,7 @@ async function saveConfig() {
     await App.saveVRChatConfig(dto);
     const refreshed = await App.getVRChatConfig();
     syncFromConfig(refreshed);
+    await unityTempSectionRef.value?.refreshStatus();
     saveSuccess.value = true;
     setTimeout(() => {
       saveSuccess.value = false;

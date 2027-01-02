@@ -920,6 +920,19 @@ export function getMockWailsInitScript(options: MockWailsOptions = {}): string {
         ResolveVRChatAssetCachePath: () =>
           Promise.resolve('C:\\\\VRChat\\\\Cache'),
         ClearVRChatAssetCache: () => Promise.resolve(0),
+        GetUnityTempJunctionStatus: () =>
+          Promise.resolve({
+            supported: true,
+            kind: 'normal',
+            tempPath: 'C:\\\\Users\\\\example\\\\AppData\\\\LocalLow\\\\Unity\\\\Temp',
+            targetPath: '',
+            candidatePath: '',
+            available: false,
+            unavailableReason: 'cache_unset',
+            vrchatRunning: false,
+          }),
+        CreateUnityTempJunction: () => Promise.resolve(),
+        RemoveUnityTempJunction: () => Promise.resolve(),
         GetLocalPlayerModerationStatus: () =>
           Promise.resolve({
             supported: true,
