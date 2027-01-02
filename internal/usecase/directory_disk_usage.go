@@ -51,23 +51,13 @@ type DirectoryDiskUsageDTO struct {
 	Error            string `json:"error,omitempty"`
 }
 
-// DirByteSizer measures directory size on disk.
-type DirByteSizer interface {
-	DirSize(path string) (int64, error)
-}
-
-// VolumeByteSpacer reports volume total and free bytes for a path.
-type VolumeByteSpacer interface {
-	VolumeBytes(path string) (total, free int64, err error)
-}
-
 // DirectoryDiskUsageUseCase resolves VRChat paths and measures disk usage.
 type DirectoryDiskUsageUseCase struct {
 	readConfig     func() (*vrchatconfig.VRChatConfig, error)
 	defaultCache   func() (string, error)
 	defaultPicture func() (string, error)
-	dirSize        DirByteSizer
-	volume         VolumeByteSpacer
+	dirSize        func(path string) (int64, error)
+	volume         func(path string) (total, free int64, err error)
 }
 
 // NewDirectoryDiskUsageUseCase wires disk usage queries against saved config.json.
@@ -75,8 +65,8 @@ func NewDirectoryDiskUsageUseCase(
 	readConfig func() (*vrchatconfig.VRChatConfig, error),
 	defaultCache func() (string, error),
 	defaultPicture func() (string, error),
-	dirSize DirByteSizer,
-	volume VolumeByteSpacer,
+	dirSize func(path string) (int64, error),
+	volume func(path string) (total, free int64, err error),
 ) *DirectoryDiskUsageUseCase {
 	return &DirectoryDiskUsageUseCase{
 		readConfig:     readConfig,
@@ -113,14 +103,14 @@ func (uc *DirectoryDiskUsageUseCase) Get(kind string) (DirectoryDiskUsageDTO, er
 		dto.LimitBytes = &limit
 	}
 
-	dirBytes, dirErr := uc.dirSize.DirSize(resolved)
+	dirBytes, dirErr := uc.dirSize(resolved)
 	if dirErr != nil {
 		dto.Error = mapDirSizeErrCode(dirErr)
 	} else {
 		dto.DirectoryBytes = dirBytes
 	}
 
-	total, free, volErr := uc.volume.VolumeBytes(resolved)
+	total, free, volErr := uc.volume(resolved)
 	if volErr != nil {
 		log.Printf("disk usage: volume for %s: %v", resolved, volErr)
 		if dto.Error == "" {
