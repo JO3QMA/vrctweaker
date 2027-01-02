@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	_ "image/gif" // register GIF decoder (first frame for still thumbnails)
 	"image/jpeg"
 	_ "image/png" // register PNG decoder
 	"io"
@@ -20,9 +21,10 @@ import (
 )
 
 const (
-	screenshotThumbMaxEdge     = 400
-	screenshotThumbJPEGQuality = 80
-	screenshotMaxSourceBytes   = 40 << 20 // 40 MiB
+	screenshotThumbMaxEdge      = 400
+	screenshotThumbJPEGQuality  = 80
+	screenshotMaxSourceBytes    = 40 << 20 // 40 MiB
+	screenshotGIFMaxSourceBytes = 128 << 20
 )
 
 var (
@@ -31,6 +33,13 @@ var (
 
 func isJpegBlob(b []byte) bool {
 	return len(b) >= 3 && b[0] == 0xff && b[1] == 0xd8 && b[2] == 0xff
+}
+
+func screenshotThumbnailMaxSourceBytes(path string) int64 {
+	if media.IsGalleryGIFPath(path) {
+		return screenshotGIFMaxSourceBytes
+	}
+	return screenshotMaxSourceBytes
 }
 
 // prepareScreenshotThumbnailJPEG loads or generates the JPEG thumbnail bytes for id.
@@ -50,9 +59,7 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 
 	path := filepath.Clean(s.FilePath)
 	ext := strings.ToLower(filepath.Ext(path))
-	switch ext {
-	case ".png", ".jpg", ".jpeg":
-	default:
+	if !media.IsGalleryImageExt(ext) {
 		return nil, fmt.Errorf("unsupported image extension: %s", ext)
 	}
 
@@ -64,7 +71,8 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 		return nil, fmt.Errorf("screenshot path is not a regular file")
 	}
 	sourceSize := info.Size()
-	if sourceSize > screenshotMaxSourceBytes {
+	maxSourceBytes := screenshotThumbnailMaxSourceBytes(path)
+	if sourceSize > maxSourceBytes {
 		return nil, fmt.Errorf("screenshot file too large")
 	}
 	sourceModUnix := info.ModTime().Unix()
@@ -87,12 +95,23 @@ func (uc *MediaUseCase) prepareScreenshotThumbnailJPEG(ctx context.Context, id s
 		}
 	}()
 
-	limited := io.LimitReader(f, screenshotMaxSourceBytes+1)
+	cfg, _, err := image.DecodeConfig(f)
+	if err != nil {
+		return nil, fmt.Errorf("decode image config: %w", err)
+	}
+	if dimErr := validateGalleryExportDimensions(cfg.Width, cfg.Height); dimErr != nil {
+		return nil, dimErr
+	}
+	if _, seekErr := f.Seek(0, io.SeekStart); seekErr != nil {
+		return nil, fmt.Errorf("rewind screenshot: %w", seekErr)
+	}
+
+	limited := io.LimitReader(f, maxSourceBytes+1)
 	img, format, err := image.Decode(limited)
 	if err != nil {
 		return nil, fmt.Errorf("decode image: %w", err)
 	}
-	if format != "png" && format != "jpeg" {
+	if format != "png" && format != "jpeg" && format != "gif" {
 		return nil, fmt.Errorf("unsupported decoded format: %s", format)
 	}
 

@@ -53,6 +53,10 @@ export type ScreenshotExportOptionsDTO =
   WailsDTO<wailsapp.ScreenshotExportOptionsDTO>;
 export type ScreenshotExportResultDTO =
   WailsDTO<wailsapp.ScreenshotExportResultDTO>;
+export type GalleryAnimationOptionsDTO =
+  WailsDTO<wailsapp.GalleryAnimationOptionsDTO>;
+export type GalleryAnimationResultDTO =
+  WailsDTO<wailsapp.GalleryAnimationResultDTO>;
 export type UserEncounterDTO = WailsDTO<wailsapp.UserEncounterDTO>;
 export type UserEncounterPageDTO = WailsDTO<wailsapp.UserEncounterPageDTO>;
 export type FriendAvatarUsageDTO = WailsDTO<wailsapp.FriendAvatarUsageDTO>;
@@ -135,6 +139,12 @@ function toWailsScreenshotExportOptions(
   opts: ScreenshotExportOptionsDTO,
 ): wailsapp.ScreenshotExportOptionsDTO {
   return { ...opts } as wailsapp.ScreenshotExportOptionsDTO;
+}
+
+function toWailsGalleryAnimationOptions(
+  opts: GalleryAnimationOptionsDTO,
+): wailsapp.GalleryAnimationOptionsDTO {
+  return { ...opts } as wailsapp.GalleryAnimationOptionsDTO;
 }
 
 /** Like `bindGo`, but rejects when `window.go.wailsapp.App` is missing (no silent DTO fallback). */
@@ -850,6 +860,9 @@ export const App = {
     (a, id: string) => a.ScreenshotThumbnailDataURL(id),
     "",
   ),
+  screenshotPlaybackDataURL: bindGoRequiresBindings((a, id: string) =>
+    a.ScreenshotPlaybackDataURL(id),
+  ),
   screenshotExportPreviewDataURL: bindGo(
     (a, id: string, maxLongEdgePx: number) =>
       a.ScreenshotExportPreviewDataURL(id, maxLongEdgePx),
@@ -874,6 +887,18 @@ export const App = {
   exportScreenshotForSharing: bindGoRequiresBindings(
     (a, id: string, opts: ScreenshotExportOptionsDTO) =>
       a.ExportScreenshotForSharing(id, toWailsScreenshotExportOptions(opts)),
+  ),
+  estimateGalleryAnimation: bindGoRequiresBindings(
+    (a, ids: string[], opts: GalleryAnimationOptionsDTO) =>
+      a.EstimateGalleryAnimation(ids, toWailsGalleryAnimationOptions(opts)),
+  ),
+  createGalleryAnimation: bindGoRequiresBindings(
+    (a, ids: string[], opts: GalleryAnimationOptionsDTO) =>
+      a.CreateGalleryAnimation(ids, toWailsGalleryAnimationOptions(opts)),
+  ),
+  cancelGalleryAnimationEstimate: bindGo(
+    (a) => a.CancelGalleryAnimationEstimate(),
+    undefined,
   ),
   revealExportedFile: bindGo(
     (a, path: string) => a.RevealExportedFile(path),

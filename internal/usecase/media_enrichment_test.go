@@ -83,6 +83,34 @@ func TestMediaUseCase_EnrichScreenshot_VRCCameraPhoto(t *testing.T) {
 	}
 }
 
+func TestMediaUseCase_EnrichScreenshot_skipsGIF(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "anim.gif")
+	if err := os.WriteFile(path, []byte("GIF89a"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	screenshotRepo := newMockScreenshotRepo()
+	if err := screenshotRepo.Save(context.Background(), &media.Screenshot{
+		ID: "gif1", FilePath: path,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	uc := NewMediaUseCase(screenshotRepo, nil, nil)
+	uc.SetEnrichmentDeps(MediaEnrichmentDeps{
+		PlaySessions: &fakePlaySessionRepo{},
+		Encounters:   &memEncounterRepo{},
+		Enrichment:   &memEnrichmentRepo{rows: map[string]*media.ScreenshotEnrichment{}},
+	})
+
+	res, err := uc.EnrichScreenshot(context.Background(), "gif1", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res != nil {
+		t.Fatalf("GIF enrichment = %+v, want nil", res)
+	}
+}
+
 func buildTestJPEGWithXMP(xmp string) []byte {
 	data := []byte{0xFF, 0xD8}
 	prefix := []byte("http://ns.adobe.com/xap/1.0/\x00")

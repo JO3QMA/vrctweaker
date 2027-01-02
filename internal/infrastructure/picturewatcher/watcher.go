@@ -6,12 +6,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/fsnotify/fsnotify"
 
+	"vrchat-tweaker/internal/domain/media"
 	"vrchat-tweaker/internal/infrastructure/logwatcher"
 )
 
@@ -125,19 +125,10 @@ func (w *run) handleEvent(ev fsnotify.Event) {
 		_ = w.watchDirTree(name)
 		return
 	}
-	if !isImageFile(name) {
+	if !media.IsGalleryImagePath(name) {
 		return
 	}
 	w.scheduleIngest(name)
-}
-
-func isImageFile(path string) bool {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".png", ".jpg", ".jpeg":
-		return true
-	default:
-		return false
-	}
 }
 
 func (w *run) scheduleIngest(path string) {

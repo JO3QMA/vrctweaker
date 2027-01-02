@@ -1,10 +1,10 @@
 package wailsapp
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"vrchat-tweaker/internal/domain/media"
@@ -42,20 +42,11 @@ func validateExportedRevealPath(path, galleryPrefix string) error {
 	return screenshotPathInGalleryScope(path, galleryPrefix)
 }
 
-func pathHasScopePrefix(path, prefix string, caseInsensitive bool) bool {
-	p := filepath.ToSlash(path)
-	pre := filepath.ToSlash(prefix)
-	if caseInsensitive {
-		return strings.HasPrefix(strings.ToLower(p), strings.ToLower(pre))
-	}
-	return strings.HasPrefix(p, pre)
-}
-
 func screenshotPathInGalleryScope(path, prefix string) error {
-	if prefix == "" {
-		return fmt.Errorf("gallery scope is unresolved")
-	}
-	if !pathHasScopePrefix(path, prefix, runtime.GOOS == "windows") {
+	if err := media.ScreenshotPathInGalleryScope(path, prefix); err != nil {
+		if errors.Is(err, media.ErrGalleryScopeUnresolved) {
+			return err
+		}
 		return fmt.Errorf("screenshot is out of gallery scope")
 	}
 	return nil

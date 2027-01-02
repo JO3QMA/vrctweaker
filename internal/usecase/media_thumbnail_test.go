@@ -136,8 +136,8 @@ func TestMediaUseCase_ScreenshotThumbnailDataURL_EmptyID(t *testing.T) {
 
 func TestMediaUseCase_ScreenshotThumbnailDataURL_UnsupportedExt(t *testing.T) {
 	dir := t.TempDir()
-	badPath := filepath.Join(dir, "x.gif")
-	if err := os.WriteFile(badPath, []byte("GIF87a"), 0644); err != nil {
+	badPath := filepath.Join(dir, "x.webp")
+	if err := os.WriteFile(badPath, []byte("RIFF"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	repo := newMockScreenshotRepo()
@@ -147,6 +147,57 @@ func TestMediaUseCase_ScreenshotThumbnailDataURL_UnsupportedExt(t *testing.T) {
 	_, err := uc.ScreenshotThumbnailDataURL(context.Background(), "g1")
 	if err == nil || !strings.Contains(err.Error(), "unsupported") {
 		t.Fatalf("want unsupported extension error, got %v", err)
+	}
+}
+
+func TestMediaUseCase_ScreenshotThumbnailDataURL_rejectsOversizedGIFDimensions(t *testing.T) {
+	dir := t.TempDir()
+	gifPath := filepath.Join(dir, "huge.gif")
+	if err := writeTinyGIF(gifPath); err != nil {
+		t.Fatal(err)
+	}
+	raw, readErr := os.ReadFile(gifPath)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	if len(raw) < 10 {
+		t.Fatal("tiny gif is too short")
+	}
+	raw[6], raw[7] = 0x88, 0x23 // 9096
+	raw[8], raw[9] = 0x88, 0x23
+	if writeErr := os.WriteFile(gifPath, raw, 0o644); writeErr != nil {
+		t.Fatal(writeErr)
+	}
+	repo := newMockScreenshotRepo()
+	s := &media.Screenshot{ID: "gif-huge", FilePath: gifPath}
+	if saveErr := repo.Save(context.Background(), s); saveErr != nil {
+		t.Fatal(saveErr)
+	}
+	uc := NewMediaUseCase(repo, nil, nil)
+	_, err := uc.ScreenshotThumbnailDataURL(context.Background(), "gif-huge")
+	if !errors.Is(err, ErrGalleryExportDimensionsTooLarge) {
+		t.Fatalf("oversized GIF dimensions error = %v", err)
+	}
+}
+
+func TestMediaUseCase_ScreenshotThumbnailDataURL_GIFStillFrame(t *testing.T) {
+	dir := t.TempDir()
+	gifPath := filepath.Join(dir, "anim.gif")
+	if err := writeTinyGIF(gifPath); err != nil {
+		t.Fatal(err)
+	}
+	repo := newMockScreenshotRepo()
+	s := &media.Screenshot{ID: "gif-thumb", FilePath: gifPath}
+	if err := repo.Save(context.Background(), s); err != nil {
+		t.Fatal(err)
+	}
+	uc := NewMediaUseCase(repo, nil, nil)
+	dataURL, err := uc.ScreenshotThumbnailDataURL(context.Background(), "gif-thumb")
+	if err != nil {
+		t.Fatalf("ScreenshotThumbnailDataURL: %v", err)
+	}
+	if !strings.HasPrefix(dataURL, "data:image/jpeg;base64,") {
+		t.Fatalf("gif thumbnail should be still jpeg, got %q", dataURL[:min(40, len(dataURL))])
 	}
 }
 
@@ -194,6 +245,70 @@ func TestResizeScreenshotThumb_scalesTallImage(t *testing.T) {
 	b := out.Bounds()
 	if b.Dy() != screenshotThumbMaxEdge {
 		t.Fatalf("height = %d, want %d", b.Dy(), screenshotThumbMaxEdge)
+	}
+}
+
+func TestScreenshotThumbnailMaxSourceBytes_dependsOnGIFPath(t *testing.T) {
+	if got := screenshotThumbnailMaxSourceBytes("/gallery/shot.gif"); got != screenshotGIFMaxSourceBytes {
+		t.Fatalf("gif path cap = %d, want %d", got, screenshotGIFMaxSourceBytes)
+	}
+	if got := screenshotThumbnailMaxSourceBytes("/gallery/shot.GIF"); got != screenshotGIFMaxSourceBytes {
+		t.Fatalf("GIF path cap = %d, want %d", got, screenshotGIFMaxSourceBytes)
+	}
+	if got := screenshotThumbnailMaxSourceBytes("/gallery/shot.png"); got != screenshotMaxSourceBytes {
+		t.Fatalf("png path cap = %d, want %d", got, screenshotMaxSourceBytes)
+	}
+}
+
+func TestMediaUseCase_ScreenshotThumbnailDataURL_rejectsOversizedPNG(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "huge.png")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if truncErr := f.Truncate(int64(screenshotMaxSourceBytes) + 1); truncErr != nil {
+		_ = f.Close()
+		t.Fatal(truncErr)
+	}
+	if closeErr := f.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	repo := newMockScreenshotRepo()
+	s := &media.Screenshot{ID: "png-huge", FilePath: path}
+	if saveErr := repo.Save(context.Background(), s); saveErr != nil {
+		t.Fatal(saveErr)
+	}
+	uc := NewMediaUseCase(repo, nil, nil)
+	_, err = uc.ScreenshotThumbnailDataURL(context.Background(), "png-huge")
+	if err == nil || !strings.Contains(err.Error(), "too large") {
+		t.Fatalf("oversized PNG error = %v, want too large", err)
+	}
+}
+
+func TestMediaUseCase_ScreenshotThumbnailDataURL_rejectsOversizedGIFFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "huge.gif")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if truncErr := f.Truncate(int64(screenshotGIFMaxSourceBytes) + 1); truncErr != nil {
+		_ = f.Close()
+		t.Fatal(truncErr)
+	}
+	if closeErr := f.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	repo := newMockScreenshotRepo()
+	s := &media.Screenshot{ID: "gif-file-huge", FilePath: path}
+	if saveErr := repo.Save(context.Background(), s); saveErr != nil {
+		t.Fatal(saveErr)
+	}
+	uc := NewMediaUseCase(repo, nil, nil)
+	_, err = uc.ScreenshotThumbnailDataURL(context.Background(), "gif-file-huge")
+	if err == nil || !strings.Contains(err.Error(), "too large") {
+		t.Fatalf("oversized GIF file error = %v, want too large", err)
 	}
 }
 

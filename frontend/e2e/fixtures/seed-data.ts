@@ -251,6 +251,14 @@ export const SEED_SCREENSHOTS: SeedScreenshot[] = [
     takenAt: "2025-06-02T18:30:00Z",
     fileSizeBytes: 512_000,
   },
+  {
+    id: "ss_e2e_gif",
+    filePath: "C:/VRChat/vrctweaker-exports/animation.gif",
+    worldId: "wrld_e2e_gif",
+    worldName: "E2E GIF World",
+    takenAt: "2025-05-31T09:00:00Z",
+    fileSizeBytes: 180_000,
+  },
 ];
 
 export interface SeedFriendAvatarUsage {

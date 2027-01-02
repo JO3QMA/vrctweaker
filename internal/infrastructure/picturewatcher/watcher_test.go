@@ -12,10 +12,11 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 
+	"vrchat-tweaker/internal/domain/media"
 	"vrchat-tweaker/internal/infrastructure/logwatcher"
 )
 
-func TestIsImageFile(t *testing.T) {
+func TestGalleryImagePathForWatcher(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		path string
@@ -25,12 +26,12 @@ func TestIsImageFile(t *testing.T) {
 		{"/a.PNG", true},
 		{"/a.jpg", true},
 		{"/a.jpeg", true},
-		{"/a.gif", false},
+		{"/a.gif", true},
 		{"/a.txt", false},
 	}
 	for _, tt := range tests {
-		if got := isImageFile(tt.path); got != tt.want {
-			t.Errorf("isImageFile(%q) = %v, want %v", tt.path, got, tt.want)
+		if got := media.IsGalleryImagePath(tt.path); got != tt.want {
+			t.Errorf("IsGalleryImagePath(%q) = %v, want %v", tt.path, got, tt.want)
 		}
 	}
 }
