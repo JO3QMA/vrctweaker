@@ -229,7 +229,7 @@ func (a *App) wireUseCases(ctx context.Context, db *sql.DB, dataDir string) erro
 	)
 	lpmUC, lpmErr := usecase.NewLocalPlayerModerationsUseCase(
 		sleepsuppress.NewVRChatProcessChecker(),
-		usecase.NewIdentityDisplayNameResolver(a.identity),
+		usecase.LookupCachedDisplayNames(a.identity),
 	)
 	if lpmErr != nil {
 		a.logWarning("local player moderations: " + lpmErr.Error())

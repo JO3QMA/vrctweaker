@@ -63,6 +63,7 @@ type mockUserCacheRepo struct {
 	deleteSelfErr                    error
 	lastUpsertSelf                   *identity.UserCache
 	contactsNeedingProfileResolution []*identity.UserCache
+	getDisplayNamesErr               error
 }
 
 func (m *mockUserCacheRepo) List(_ context.Context) ([]*identity.UserCache, error) {
@@ -77,6 +78,9 @@ func (m *mockUserCacheRepo) GetByVRCUserID(_ context.Context, id string) (*ident
 }
 
 func (m *mockUserCacheRepo) GetDisplayNamesByVRCUserIDs(_ context.Context, ids []string) (map[string]string, error) {
+	if m.getDisplayNamesErr != nil {
+		return nil, m.getDisplayNamesErr
+	}
 	out := make(map[string]string)
 	for _, id := range ids {
 		if m.getByID != nil {

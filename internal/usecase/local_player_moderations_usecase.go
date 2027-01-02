@@ -13,16 +13,20 @@ import (
 	"vrchat-tweaker/internal/platform/paths"
 )
 
+// LookupDisplayNamesFunc returns cached display names for VRChat user ids.
+// Cache misses and lookup failures yield empty strings/maps (no error to callers, no API refresh).
+type LookupDisplayNamesFunc func(ctx context.Context, vrcUserIDs []string) map[string]string
+
 // LocalPlayerModerationsUseCase manages show/hide avatar vrcset files.
 type LocalPlayerModerationsUseCase struct {
 	repo    *filesystem.LocalPlayerModerationsRepository
 	running VRChatRunningChecker
-	names   DisplayNameResolver
+	names   LookupDisplayNamesFunc
 	dir     string
 }
 
 // NewLocalPlayerModerationsUseCase constructs the use case.
-func NewLocalPlayerModerationsUseCase(running VRChatRunningChecker, names DisplayNameResolver) (*LocalPlayerModerationsUseCase, error) {
+func NewLocalPlayerModerationsUseCase(running VRChatRunningChecker, names LookupDisplayNamesFunc) (*LocalPlayerModerationsUseCase, error) {
 	dir, err := paths.VRChatLocalPlayerModerationsDir()
 	if err != nil {
 		return nil, err
@@ -119,7 +123,9 @@ func (uc *LocalPlayerModerationsUseCase) fileToEntries(ctx context.Context, f *l
 	}
 	namesByID := map[string]string{}
 	if uc.names != nil && len(ids) > 0 {
-		namesByID = uc.names.LookupDisplayNames(ctx, ids)
+		if got := uc.names(ctx, ids); got != nil {
+			namesByID = got
+		}
 	}
 	out := make([]LocalPlayerModerationEntry, 0, len(f.Lines))
 	for i, ln := range f.Lines {
