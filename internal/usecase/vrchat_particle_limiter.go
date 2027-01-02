@@ -44,18 +44,12 @@ type ParticleLimiterSaveDTO struct {
 // Reset key sent by the UI for the limiter toggle.
 const ParticleLimiterResetLimiter = "limiter"
 
-type configDocumentReader interface {
-	Exists() (bool, error)
-	ReadConfigDocument() (map[string]json.RawMessage, error)
-	WriteConfigDocument(map[string]json.RawMessage) error
-}
-
 // VRChatParticleLimiterUseCase edits avatar particle limiter keys in config.json.
 type VRChatParticleLimiterUseCase struct {
-	repo configDocumentReader
+	repo configDocumentRepo
 }
 
-func NewVRChatParticleLimiterUseCase(repo configDocumentReader) *VRChatParticleLimiterUseCase {
+func NewVRChatParticleLimiterUseCase(repo configDocumentRepo) *VRChatParticleLimiterUseCase {
 	return &VRChatParticleLimiterUseCase{repo: repo}
 }
 
@@ -273,7 +267,7 @@ func (uc *VRChatParticleLimiterUseCase) CreateEmptyConfig() error {
 }
 
 // MergeParticleLimiterTestHook exposes read for tests in this package.
-func MergeParticleRead(repo configDocumentReader) (map[string]json.RawMessage, error) {
+func MergeParticleRead(repo configDocumentRepo) (map[string]json.RawMessage, error) {
 	if exists, err := repo.Exists(); err != nil {
 		return nil, err
 	} else if !exists {
