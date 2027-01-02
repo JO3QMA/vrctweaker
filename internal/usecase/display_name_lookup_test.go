@@ -18,7 +18,7 @@ func TestLookupCachedDisplayNames_returnsCachedNamesWithoutAPI(t *testing.T) {
 		},
 	}
 	api := &mockAPIClient{token: "tok"}
-	identityUC := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	identityUC := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	lookup := LookupCachedDisplayNames(identityUC)
 
 	got := lookup(context.Background(), []string{cachedID, missingID})
@@ -45,7 +45,7 @@ func TestLookupCachedDisplayNames_nilIdentityReturnsEmptyMap(t *testing.T) {
 }
 
 func TestLookupCachedDisplayNames_nilUserCacheRepoReturnsEmptyMap(t *testing.T) {
-	identityUC := NewIdentityUseCase(nil, &mockAPIClient{token: "tok"}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	identityUC := NewIdentityUseCase(nil, &mockAPIClient{token: "tok"}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	lookup := LookupCachedDisplayNames(identityUC)
 	got := lookup(context.Background(), []string{"usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"})
 	if got == nil {
@@ -59,7 +59,7 @@ func TestLookupCachedDisplayNames_nilUserCacheRepoReturnsEmptyMap(t *testing.T) 
 func TestLookupCachedDisplayNames_repoErrorReturnsEmptyMap(t *testing.T) {
 	repo := &mockUserCacheRepo{getDisplayNamesErr: errors.New("cache unavailable")}
 	api := &mockAPIClient{token: "tok"}
-	identityUC := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	identityUC := NewIdentityUseCase(repo, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	lookup := LookupCachedDisplayNames(identityUC)
 
 	got := lookup(context.Background(), []string{"usr_aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"})
