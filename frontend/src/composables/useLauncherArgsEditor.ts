@@ -266,7 +266,15 @@ export function useLauncherArgsEditor(options: UseLauncherArgsEditorOptions) {
    */
   async function validateAndApplyEdits(): Promise<boolean> {
     if (!options.selected.value) return false;
-    if (!(await validateElForm(options.formRef.value))) return false;
+    if (!(await validateElForm(options.formRef.value))) {
+      // 閉じたアコーディオン内の項目エラーが見えるよう展開して再検証する
+      if (!advancedCollapseActive.value.includes("advanced")) {
+        advancedCollapseActive.value = ["advanced"];
+        await nextTick();
+        await validateElForm(options.formRef.value);
+      }
+      return false;
+    }
     const trimmedName = form.model.name.trim();
     form.model.name = trimmedName;
     options.selected.value.name = trimmedName;

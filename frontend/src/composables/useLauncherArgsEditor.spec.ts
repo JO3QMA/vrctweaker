@@ -448,6 +448,26 @@ describe("useLauncherArgsEditor", () => {
       ed.wrapper.unmount();
     });
 
+    it("opens the all-options accordion when form validation fails", async () => {
+      const ed = mountEditor();
+      ed.advancedCollapseActive.value = [];
+      ed.formRef.value = {
+        validate: () => Promise.reject(new Error("invalid")),
+      } as unknown as FormInstance;
+      expect(await ed.validateAndApplyEdits()).toBe(false);
+      expect(ed.advancedCollapseActive.value).toEqual(["advanced"]);
+      ed.wrapper.unmount();
+    });
+
+    it("leaves the accordion closed when a valid form is applied", async () => {
+      const ed = mountEditor();
+      withValidForm(ed);
+      ed.advancedCollapseActive.value = [];
+      expect(await ed.validateAndApplyEdits()).toBe(true);
+      expect(ed.advancedCollapseActive.value).toEqual([]);
+      ed.wrapper.unmount();
+    });
+
     it("trims the name and applies the form model when valid", async () => {
       const ed = mountEditor();
       withValidForm(ed);
