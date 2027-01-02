@@ -46,12 +46,6 @@
                 v-model:launcher-form-model="launcherFormModel"
               />
 
-              <LauncherJoinWorldSection
-                v-model:launch-args="launchArgs"
-                v-model:launcher-form-model="launcherFormModel"
-                :form-ref="launcherFormRef"
-              />
-
               <el-collapse
                 v-model="advancedCollapseActive"
                 class="args-collapse vt-collapse-panel"
@@ -116,6 +110,17 @@
                       @calibration-range-enabled-change="
                         onCalibrationRangeEnabledChange
                       "
+                    />
+                    <h3
+                      class="advanced-section-title"
+                      data-testid="advanced-join-world-section"
+                    >
+                      {{ t("launcher.joinWorldSection") }}
+                    </h3>
+                    <LauncherJoinWorldSection
+                      v-model:launch-args="launchArgs"
+                      v-model:launcher-form-model="launcherFormModel"
+                      :form-ref="launcherFormRef"
                     />
                   </div>
                 </el-collapse-item>

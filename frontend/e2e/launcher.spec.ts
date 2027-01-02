@@ -114,6 +114,77 @@ test.describe("Launcher redesign", () => {
     await expect(page.getByTestId("profile-card-profile-2")).toHaveCount(0);
   });
 
+  test("opens all options and shows join world errors when collapsed save fails", async ({
+    page,
+  }) => {
+    const collapse = page.locator(".args-collapse .el-collapse-item");
+    if (
+      !(await collapse.evaluate((el) => el.classList.contains("is-active")))
+    ) {
+      await page.locator(".args-collapse .el-collapse-item__header").click();
+    }
+    await expect(collapse).toHaveClass(/is-active/);
+    await page.getByTestId("join-world-id-input").fill("not-a-world-id");
+    await page.locator(".args-collapse .el-collapse-item__header").click();
+    await expect(collapse).not.toHaveClass(/is-active/);
+
+    await page.locator(".btn-save").click();
+
+    await expect(collapse).toHaveClass(/is-active/);
+    await expect(page.getByTestId("join-world-id-input")).toBeVisible();
+    await expect(
+      page.getByText(
+        "有効なVRChatワールドID（wrld_で始まる形式）を入力してください。",
+      ),
+    ).toBeVisible();
+    await expect
+      .poll(async () =>
+        page.evaluate(
+          () =>
+            (
+              window as unknown as {
+                __e2eLastSaveLaunchProfile: unknown;
+              }
+            ).__e2eLastSaveLaunchProfile,
+        ),
+      )
+      .toBeNull();
+  });
+
+  test("keeps all options closed when only the profile name fails validation", async ({
+    page,
+  }) => {
+    const collapse = page.locator(".args-collapse .el-collapse-item");
+    if (await collapse.evaluate((el) => el.classList.contains("is-active"))) {
+      await page.locator(".args-collapse .el-collapse-item__header").click();
+    }
+    await expect(collapse).not.toHaveClass(/is-active/);
+
+    await page
+      .locator(".profile-editor .el-form-item")
+      .filter({ hasText: "プロファイル名" })
+      .locator("input")
+      .fill("");
+    await page.locator(".btn-save").click();
+
+    await expect(page.locator(".el-form-item.is-error")).toContainText(
+      "入力が必要です。",
+    );
+    await expect(collapse).not.toHaveClass(/is-active/);
+    await expect
+      .poll(async () =>
+        page.evaluate(
+          () =>
+            (
+              window as unknown as {
+                __e2eLastSaveLaunchProfile: unknown;
+              }
+            ).__e2eLastSaveLaunchProfile,
+        ),
+      )
+      .toBeNull();
+  });
+
   test("duplicates selected profile with numbered name", async ({ page }) => {
     await page.getByTestId("profile-card-profile-2").click();
     await expect(

@@ -271,7 +271,7 @@
     "toggleSidebar": "プロファイル一覧の表示切替",
     "errSave": "プロファイルの保存に失敗しました",
     "errProfileNotFound": "保存したプロファイルが一覧に見つかりません",
-    "joinWorldSection": "起動時ワールド設定",
+    "joinWorldSection": "起動時ワールド",
     "joinWorldLead": "設定すると、他の起動オプションの後にvrchat://launchで指定ワールド・インスタンスへ参加します。",
     "joinWorldId": "ワールドID",
     "joinWorldIdPh": "wrld_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",

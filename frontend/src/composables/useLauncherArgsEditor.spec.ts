@@ -448,6 +448,127 @@ describe("useLauncherArgsEditor", () => {
       ed.wrapper.unmount();
     });
 
+    function mountInvalidField(insideCollapse: boolean): {
+      item: HTMLElement;
+      cleanup: () => void;
+    } {
+      const item = document.createElement("div");
+      if (insideCollapse) {
+        const collapse = document.createElement("div");
+        collapse.className = "args-collapse";
+        const wrap = document.createElement("div");
+        wrap.className = "el-collapse-item__wrap";
+        wrap.append(item);
+        collapse.append(wrap);
+        document.body.append(collapse);
+        return {
+          item,
+          cleanup: () => {
+            collapse.remove();
+          },
+        };
+      }
+      document.body.append(item);
+      return {
+        item,
+        cleanup: () => {
+          item.remove();
+        },
+      };
+    }
+
+    it("opens the all-options accordion when a collapsed field fails validation", async () => {
+      const field = mountInvalidField(true);
+      const ed = mountEditor();
+      ed.advancedCollapseActive.value = [];
+      ed.formRef.value = {
+        validate: () => Promise.reject({ joinWorldId: [{ message: "bad" }] }),
+        fields: [
+          {
+            propString: "joinWorldId",
+            validateState: "error",
+            $el: field.item,
+          },
+        ],
+      } as unknown as FormInstance;
+      expect(await ed.validateAndApplyEdits()).toBe(false);
+      expect(ed.advancedCollapseActive.value).toEqual(["advanced"]);
+      field.cleanup();
+      ed.wrapper.unmount();
+    });
+
+    it("leaves the accordion closed when only an outside field fails validation", async () => {
+      const field = mountInvalidField(false);
+      const ed = mountEditor();
+      ed.advancedCollapseActive.value = [];
+      ed.formRef.value = {
+        validate: () => Promise.reject({ name: [{ message: "required" }] }),
+        fields: [
+          {
+            propString: "name",
+            validateState: "error",
+            $el: field.item,
+          },
+        ],
+      } as unknown as FormInstance;
+      expect(await ed.validateAndApplyEdits()).toBe(false);
+      expect(ed.advancedCollapseActive.value).toEqual([]);
+      field.cleanup();
+      ed.wrapper.unmount();
+    });
+
+    it("revalidates collapsed field errors after the accordion transition ends", async () => {
+      const field = mountInvalidField(true);
+      const wrap = field.item.parentElement as HTMLElement;
+      // Element Plus の開閉は height ではなく max-height を遷移する
+      wrap.style.transition = "max-height 200ms linear";
+      const ed = mountEditor();
+      ed.advancedCollapseActive.value = [];
+      const validate = vi
+        .fn()
+        .mockRejectedValue({ joinWorldId: [{ message: "bad" }] });
+      ed.formRef.value = {
+        validate,
+        fields: [
+          {
+            propString: "joinWorldId",
+            validateState: "error",
+            $el: field.item,
+          },
+        ],
+      } as unknown as FormInstance;
+
+      const pending = ed.validateAndApplyEdits();
+      await vi.waitFor(() => {
+        expect(ed.advancedCollapseActive.value).toEqual(["advanced"]);
+      });
+      expect(validate).toHaveBeenCalledTimes(1);
+      await vi.waitFor(
+        () => {
+          wrap.dispatchEvent(
+            new TransitionEvent("transitionend", {
+              propertyName: "max-height",
+            }),
+          );
+          expect(validate).toHaveBeenCalledTimes(2);
+        },
+        { timeout: 150 },
+      );
+      expect(await pending).toBe(false);
+      expect(validate).toHaveBeenCalledTimes(2);
+      field.cleanup();
+      ed.wrapper.unmount();
+    });
+
+    it("leaves the accordion closed when a valid form is applied", async () => {
+      const ed = mountEditor();
+      withValidForm(ed);
+      ed.advancedCollapseActive.value = [];
+      expect(await ed.validateAndApplyEdits()).toBe(true);
+      expect(ed.advancedCollapseActive.value).toEqual([]);
+      ed.wrapper.unmount();
+    });
+
     it("trims the name and applies the form model when valid", async () => {
       const ed = mountEditor();
       withValidForm(ed);

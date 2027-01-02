@@ -271,7 +271,7 @@
     "toggleSidebar": "切換設定檔清單",
     "errSave": "無法儲存啟動設定檔",
     "errProfileNotFound": "找不到已儲存的啟動設定檔",
-    "joinWorldSection": "啟動時世界設定",
+    "joinWorldSection": "啟動時世界",
     "joinWorldLead": "設定後會在其他啟動選項之後以vrchat://launch加入指定世界與實例。",
     "joinWorldId": "世界ID",
     "joinWorldIdPh": "wrld_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",

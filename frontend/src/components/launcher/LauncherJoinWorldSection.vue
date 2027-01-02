@@ -1,6 +1,5 @@
 <template>
   <section class="join-world-section" data-testid="join-world-section">
-    <h3 class="join-world-title">{{ t("launcher.joinWorldSection") }}</h3>
     <p class="join-world-lead text-body-sm">
       {{ t("launcher.joinWorldLead") }}
     </p>
@@ -272,17 +271,6 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: var(--space-form-field);
-  padding: var(--space-form-field);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md, 8px);
-  background: var(--color-bg-muted);
-}
-
-.join-world-title {
-  margin: 0;
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-600);
-  color: var(--color-text-secondary);
 }
 
 .join-world-lead {

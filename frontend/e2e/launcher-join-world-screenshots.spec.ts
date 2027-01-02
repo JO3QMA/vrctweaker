@@ -32,6 +32,11 @@ async function openLauncherJoinSection(page: import("@playwright/test").Page) {
   await page.goto("/#/launcher");
   await disablePageMotionAfterNav(page);
   await waitForRouteFadeComplete(page, ".launcher-view");
+  const collapse = page.locator(".args-collapse .el-collapse-item");
+  if (!(await collapse.evaluate((el) => el.classList.contains("is-active")))) {
+    await page.locator(".args-collapse .el-collapse-item__header").click();
+  }
+  await expect(collapse).toHaveClass(/is-active/);
   await expect(page.getByTestId("join-world-section")).toBeVisible();
 }
 

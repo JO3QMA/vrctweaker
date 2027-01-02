@@ -271,7 +271,7 @@
     "toggleSidebar": "切换配置列表",
     "errSave": "无法保存启动配置",
     "errProfileNotFound": "在列表中找不到已保存的配置",
-    "joinWorldSection": "启动时世界设置",
+    "joinWorldSection": "启动时世界",
     "joinWorldLead": "设置后将在其他启动选项之后通过vrchat://launch加入指定世界与实例。",
     "joinWorldId": "世界ID",
     "joinWorldIdPh": "wrld_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
