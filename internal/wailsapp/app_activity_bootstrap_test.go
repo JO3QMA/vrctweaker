@@ -557,6 +557,8 @@ func newTestAppWithActivity(t *testing.T) (*App, *sqlite.UserEncounterRepository
 			settingsRepo,
 			sqlite.NewUserCacheRepository(db),
 			sqlite.NewWorldInfoRepository(db),
+			nil,
+			nil,
 		),
 	}
 	return app, encounterRepo

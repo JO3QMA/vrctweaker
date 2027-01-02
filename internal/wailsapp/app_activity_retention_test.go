@@ -107,8 +107,9 @@ func newRetentionApp(t *testing.T, ctx context.Context) (*App, *sql.DB) {
 			settingsRepo,
 			nil,
 			nil,
-		).WithVideoPlaybackRepo(sqlite.NewVideoPlaybackRepository(db)).
-			WithFriendAvatarObservationRepo(sqlite.NewFriendAvatarObservationRepository(db)),
+			sqlite.NewVideoPlaybackRepository(db),
+			sqlite.NewFriendAvatarObservationRepository(db),
+		),
 	}
 	return app, db
 }

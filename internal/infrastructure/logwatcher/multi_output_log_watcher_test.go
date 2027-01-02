@@ -552,7 +552,7 @@ func TestMultiOutputLogWatcher_ingestRetryingBypassesStallStop(t *testing.T) {
 
 	spy := &spyEncounterRepo{}
 	failAlways := &alwaysFailEncounterRepo{spyEncounterRepo: spy}
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, failAlways, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, failAlways, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	adapter := NewActivityIngestAdapter(uc, context.Background(), nil, nil, path)
 
 	handlerFactory := func(string) EventHandler { return adapter }

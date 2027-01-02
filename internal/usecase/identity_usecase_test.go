@@ -303,7 +303,7 @@ func TestIdentityUseCase_IsLoggedIn(t *testing.T) {
 	apiClient := &mockAPIClient{}
 	userRepo := &mockUserCacheRepo{}
 	settingsRepo := newMockSettingsRepo()
-	uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil, nil, nil)
 
 	// No token in apiClient -> not logged in
 	ok, err := uc.IsLoggedIn(ctx)
@@ -329,7 +329,7 @@ func TestIdentityUseCase_HasStoredCredential(t *testing.T) {
 	ctx := context.Background()
 	credStore := vrchatapi.NewStubCredentialStore()
 	apiClient := &mockAPIClient{}
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, apiClient, credStore, newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, apiClient, credStore, newMockSettingsRepo(), nil, nil, nil)
 
 	ok, err := uc.HasStoredCredential(ctx)
 	if err != nil || ok {
@@ -346,7 +346,7 @@ func TestIdentityUseCase_HasStoredCredential(t *testing.T) {
 func TestIdentityUseCase_PersistAndClearWrappedCredential(t *testing.T) {
 	ctx := context.Background()
 	credStore := vrchatapi.NewStubCredentialStore()
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, &mockAPIClient{}, credStore, newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, &mockAPIClient{}, credStore, newMockSettingsRepo(), nil, nil, nil)
 
 	// Invalid blob is rejected
 	if err := uc.PersistWrappedCredential(ctx, "plaintext"); err == nil {
@@ -379,7 +379,7 @@ func TestIdentityUseCase_Logout(t *testing.T) {
 	apiClient := &mockAPIClient{token: "old-token"}
 	userRepo := &mockUserCacheRepo{}
 	settingsRepo := newMockSettingsRepo()
-	uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil, nil, nil)
 
 	if err := credStore.Set(vrchatapi.CredentialService, vrchatapi.CredentialUser, "token"); err != nil {
 		t.Fatalf("credStore.Set: %v", err)
@@ -413,7 +413,7 @@ func TestIdentityUseCase_Login(t *testing.T) {
 
 	t.Run("empty_credentials_returns_error", func(t *testing.T) {
 		apiClient := &mockAPIClient{}
-		uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil)
+		uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil, nil, nil)
 		_, err := uc.Login(ctx, "", "password", "")
 		if err != vrchatapi.ErrInvalidCredentials {
 			t.Errorf("Login(empty user): want ErrInvalidCredentials, got %v", err)
@@ -426,7 +426,7 @@ func TestIdentityUseCase_Login(t *testing.T) {
 
 	t.Run("api_login_error_propagates", func(t *testing.T) {
 		apiClient := &mockAPIClient{loginErr: vrchatapi.ErrInvalidCredentials}
-		uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil)
+		uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil, nil, nil)
 		_, err := uc.Login(ctx, "user", "pass", "")
 		if err != vrchatapi.ErrInvalidCredentials {
 			t.Errorf("Login: want ErrInvalidCredentials, got %v", err)
@@ -440,7 +440,7 @@ func TestIdentityUseCase_Login(t *testing.T) {
 			loginToken:     "auth-token-123",
 			getCurrentUser: &vrchatapi.CurrentUserProfile{ID: "usr_login", DisplayName: "LoginUser"},
 		}
-		uc := NewIdentityUseCase(repo, apiClient, cs, settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, cs, settingsRepo, nil, nil, nil)
 		token, err := uc.Login(ctx, "user", "pass", "")
 		if err != nil {
 			t.Fatalf("Login: %v", err)
@@ -471,7 +471,7 @@ func TestIdentityUseCase_Login(t *testing.T) {
 			getCurrentUserErr: errors.New("api unavailable"),
 		}
 		repo := &mockUserCacheRepo{}
-		uc := NewIdentityUseCase(repo, apiClient, cs, settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, cs, settingsRepo, nil, nil, nil)
 		token, err := uc.Login(ctx, "user", "pass", "")
 		if err != nil {
 			t.Fatalf("Login: want nil when profile fetch fails, got %v", err)
@@ -494,7 +494,7 @@ func TestIdentityUseCase_Login(t *testing.T) {
 			getCurrentUserErr: fmt.Errorf("%w: GET /auth/user", vrchatapi.ErrSessionExpired),
 		}
 		repo := &mockUserCacheRepo{}
-		uc := NewIdentityUseCase(repo, apiClient, cs, settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, cs, settingsRepo, nil, nil, nil)
 		_, err := uc.Login(ctx, "user", "pass", "")
 		if err == nil || !errors.Is(err, vrchatapi.ErrSessionExpired) {
 			t.Fatalf("Login: want ErrSessionExpired, got %v", err)
@@ -517,7 +517,7 @@ func TestIdentityUseCase_GetCurrentUser(t *testing.T) {
 	t.Run("not_logged_in", func(t *testing.T) {
 		credStore := vrchatapi.NewStubCredentialStore()
 		apiClient := &mockAPIClient{}
-		uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil)
+		uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil, nil, nil)
 		_, _, err := uc.GetCurrentUser(ctx, false)
 		if err != vrchatapi.ErrNotAuthenticated {
 			t.Fatalf("err = %v, want ErrNotAuthenticated", err)
@@ -528,7 +528,7 @@ func TestIdentityUseCase_GetCurrentUser(t *testing.T) {
 		prof := &vrchatapi.CurrentUserProfile{ID: "usr_x", DisplayName: "Test"}
 		apiClient := &mockAPIClient{token: "tok", getCurrentUser: prof}
 		repo := &mockUserCacheRepo{}
-		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 		got, refreshed, err := uc.GetCurrentUser(ctx, false)
 		if err != nil {
 			t.Fatalf("GetCurrentUser: %v", err)
@@ -573,7 +573,7 @@ func TestIdentityUseCase_GetCurrentUser(t *testing.T) {
 			},
 		}
 		apiClient := &mockAPIClient{token: "tok", getCurrentUser: &vrchatapi.CurrentUserProfile{ID: "wrong"}}
-		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 		got, refreshed, err := uc.GetCurrentUser(ctx, false)
 		if err != nil {
 			t.Fatalf("GetCurrentUser: %v", err)
@@ -592,7 +592,7 @@ func TestIdentityUseCase_GetCurrentUser(t *testing.T) {
 	t.Run("upsert_error_propagates", func(t *testing.T) {
 		repo := &mockUserCacheRepo{upsertSelfErr: errors.New("disk full")}
 		apiClient := &mockAPIClient{token: "tok", getCurrentUser: &vrchatapi.CurrentUserProfile{ID: "u1"}}
-		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 		_, _, err := uc.GetCurrentUser(ctx, false)
 		if err == nil {
 			t.Fatal("want error from UpsertSelf")
@@ -612,7 +612,7 @@ func TestIdentityUseCase_GetCurrentUser(t *testing.T) {
 			},
 		}
 		apiClient := &mockAPIClient{token: "tok", getCurrentUser: fresh}
-		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 		got, refreshed, err := uc.GetCurrentUser(ctx, true)
 		if err != nil {
 			t.Fatalf("GetCurrentUser: %v", err)
@@ -644,7 +644,7 @@ func TestIdentityUseCase_GetCurrentUser(t *testing.T) {
 			},
 		}
 		apiClient := &mockAPIClient{token: "tok", getCurrentUser: fresh}
-		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 		got, refreshed, err := uc.GetCurrentUser(ctx, false)
 		if err != nil {
 			t.Fatalf("GetCurrentUser: %v", err)
@@ -671,7 +671,7 @@ func TestIdentityUseCase_GetCurrentUser(t *testing.T) {
 			getCurrentUserErr: fmt.Errorf("%w: GET", vrchatapi.ErrSessionExpired),
 		}
 		repo := &mockUserCacheRepo{}
-		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil, nil, nil)
 		_, _, err := uc.GetCurrentUser(ctx, true)
 		if !errors.Is(err, vrchatapi.ErrSessionExpired) {
 			t.Fatalf("want ErrSessionExpired, got %v", err)
@@ -700,7 +700,7 @@ func TestIdentityUseCase_UnlockSession(t *testing.T) {
 			getCurrentUserErr: vrchatapi.ErrNotAuthenticated,
 		}
 		repo := &mockUserCacheRepo{}
-		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil, nil, nil)
 		err := uc.UnlockSession(ctx, "tok-na")
 		if !errors.Is(err, vrchatapi.ErrNotAuthenticated) {
 			t.Fatalf("UnlockSession: want ErrNotAuthenticated, got %v", err)
@@ -726,7 +726,7 @@ func TestIdentityUseCase_UnlockSession(t *testing.T) {
 			getCurrentUserErr: fmt.Errorf("%w: GET /auth/user", vrchatapi.ErrSessionExpired),
 		}
 		repo := &mockUserCacheRepo{}
-		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil, nil, nil)
 		err := uc.UnlockSession(ctx, "tok-unlock")
 		if !errors.Is(err, vrchatapi.ErrSessionExpired) {
 			t.Fatalf("UnlockSession: want ErrSessionExpired, got %v", err)
@@ -751,7 +751,7 @@ func TestIdentityUseCase_UnlockSession(t *testing.T) {
 		wantErr := errors.New("api unavailable")
 		apiClient := &mockAPIClient{getCurrentUserErr: wantErr}
 		repo := &mockUserCacheRepo{}
-		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil, nil, nil)
 		err := uc.UnlockSession(ctx, "tok-unlock")
 		if !errors.Is(err, wantErr) {
 			t.Fatalf("UnlockSession: want %v, got %v", wantErr, err)
@@ -770,7 +770,7 @@ func TestIdentityUseCase_UnlockSession(t *testing.T) {
 		prof := &vrchatapi.CurrentUserProfile{ID: "usr_unlock", DisplayName: "Unlocked"}
 		apiClient := &mockAPIClient{getCurrentUser: prof}
 		repo := &mockUserCacheRepo{}
-		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil, nil, nil)
 		if err := uc.UnlockSession(ctx, "my-token"); err != nil {
 			t.Fatalf("UnlockSession: %v", err)
 		}
@@ -806,7 +806,7 @@ func TestIdentityUseCase_SetStatus(t *testing.T) {
 			token:        token,
 			setStatusErr: fmt.Errorf("%w: PUT /status", vrchatapi.ErrSessionExpired),
 		}
-		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil, nil, nil)
 		err := uc.SetStatus(ctx, "busy")
 		if !errors.Is(err, vrchatapi.ErrSessionExpired) {
 			t.Fatalf("SetStatus: want ErrSessionExpired, got %v", err)
@@ -833,7 +833,7 @@ func TestIdentityUseCase_SetStatus_successAndEmptyUserID(t *testing.T) {
 		},
 	}
 	apiClient := &mockAPIClient{token: token}
-	uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	if err := uc.SetStatus(ctx, "busy"); err != nil {
 		t.Fatalf("SetStatus: %v", err)
 	}
@@ -846,7 +846,7 @@ func TestIdentityUseCase_SetStatus_successAndEmptyUserID(t *testing.T) {
 			UserKind:           identity.UserKindSelf,
 		},
 	}
-	uc2 := NewIdentityUseCase(repo2, &mockAPIClient{token: token}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc2 := NewIdentityUseCase(repo2, &mockAPIClient{token: token}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	if err := uc2.SetStatus(ctx, "busy"); err == nil {
 		t.Fatal("expected error for empty user id")
 	}
@@ -864,7 +864,7 @@ func TestIdentityUseCase_SetStatusAndDescription_success(t *testing.T) {
 		},
 	}
 	apiClient := &mockAPIClient{token: token}
-	uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	if err := uc.SetStatusAndDescription(ctx, "busy", "working"); err != nil {
 		t.Fatal(err)
 	}
@@ -884,7 +884,7 @@ func TestIdentityUseCase_SetStatusDescription_emptyUserID(t *testing.T) {
 			UserKind:           identity.UserKindSelf,
 		},
 	}
-	uc := NewIdentityUseCase(repo, &mockAPIClient{token: token}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(repo, &mockAPIClient{token: token}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	if err := uc.SetStatusDescription(ctx, "hi"); err == nil {
 		t.Fatal("expected error")
 	}
@@ -901,7 +901,7 @@ func TestIdentityUseCase_SetStatusAndDescription_validationAndEmptyUser(t *testi
 			UserKind:           identity.UserKindSelf,
 		},
 	}
-	uc := NewIdentityUseCase(repo, &mockAPIClient{token: token}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(repo, &mockAPIClient{token: token}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	long := strings.Repeat("x", 33)
 	if err := uc.SetStatusAndDescription(ctx, "busy", long); err == nil {
 		t.Fatal("expected validation error")
@@ -914,7 +914,7 @@ func TestIdentityUseCase_SetStatusAndDescription_validationAndEmptyUser(t *testi
 			UserKind:           identity.UserKindSelf,
 		},
 	}
-	uc2 := NewIdentityUseCase(repo2, &mockAPIClient{token: token}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc2 := NewIdentityUseCase(repo2, &mockAPIClient{token: token}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	if err := uc2.SetStatusAndDescription(ctx, "busy", "ok"); err == nil {
 		t.Fatal("expected empty user id error")
 	}
@@ -927,7 +927,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_saveError(t *testing.T)
 		token:   "tok",
 		getUser: &vrchatapi.Friend{ID: "u9", DisplayName: "Nine", IsFriend: true},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	_, _, _, err := uc.ResolveUserProfileForNavigation(ctx, "u9", false)
 	if err == nil {
 		t.Fatal("expected save error")
@@ -935,7 +935,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_saveError(t *testing.T)
 }
 
 func TestIdentityUseCase_ResolveUserProfileForNavigation_emptyID(t *testing.T) {
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, &mockAPIClient{}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, &mockAPIClient{}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	_, _, _, err := uc.ResolveUserProfileForNavigation(context.Background(), "  ", false)
 	if err == nil {
 		t.Fatal("expected error")
@@ -951,7 +951,7 @@ func TestIdentityUseCase_ListFriends_staleSyncInvalidTimestamp(t *testing.T) {
 		token:      "tok",
 		getFriends: []vrchatapi.Friend{{ID: "f1", DisplayName: "F"}},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 	got, err := uc.ListFriends(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -973,7 +973,7 @@ func TestIdentityUseCase_ListFriends_friendsSyncSettingsGetError(t *testing.T) {
 	settingsRepo.getErr = errors.New("settings read failed")
 	userRepo := &mockUserCacheRepo{list: []*identity.UserCache{{VRCUserID: "f1"}}}
 	apiClient := &mockAPIClient{token: "tok"}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 	got, err := uc.ListFriends(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -1006,7 +1006,7 @@ func TestIdentityUseCase_SetStatusDescription(t *testing.T) {
 			token:            token,
 			setStatusDescErr: fmt.Errorf("%w: PUT /users/usr_desc", vrchatapi.ErrSessionExpired),
 		}
-		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil, nil, nil)
 		err := uc.SetStatusDescription(ctx, "hello")
 		if !errors.Is(err, vrchatapi.ErrSessionExpired) {
 			t.Fatalf("SetStatusDescription: want ErrSessionExpired, got %v", err)
@@ -1031,7 +1031,7 @@ func TestIdentityUseCase_SetStatusDescription(t *testing.T) {
 			},
 		}
 		apiClient := &mockAPIClient{token: token}
-		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 		if err := uc.SetStatusDescription(ctx, "作業中"); err != nil {
 			t.Fatalf("SetStatusDescription: %v", err)
 		}
@@ -1051,7 +1051,7 @@ func TestIdentityUseCase_SetStatusDescription(t *testing.T) {
 			},
 		}
 		apiClient := &mockAPIClient{token: token}
-		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 		long := strings.Repeat("a", 33)
 		err := uc.SetStatusDescription(ctx, long)
 		if err == nil {
@@ -1089,7 +1089,7 @@ func TestIdentityUseCase_SetStatusAndDescription(t *testing.T) {
 			token:      token,
 			setBothErr: fmt.Errorf("%w: PUT /users/usr_both", vrchatapi.ErrSessionExpired),
 		}
-		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, credStore, settingsRepo, nil, nil, nil)
 		err := uc.SetStatusAndDescription(ctx, "join me", "イベント")
 		if !errors.Is(err, vrchatapi.ErrSessionExpired) {
 			t.Fatalf("SetStatusAndDescription: want ErrSessionExpired, got %v", err)
@@ -1110,7 +1110,7 @@ func TestIdentityUseCase_SetStatusAndDescription(t *testing.T) {
 			},
 		}
 		apiClient := &mockAPIClient{token: token}
-		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 		if err := uc.SetStatusAndDescription(ctx, "busy", "集中"); err != nil {
 			t.Fatalf("SetStatusAndDescription: %v", err)
 		}
@@ -1130,7 +1130,7 @@ func TestIdentityUseCase_SetStatusAndDescription(t *testing.T) {
 			},
 		}
 		apiClient := &mockAPIClient{token: token}
-		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+		uc := NewIdentityUseCase(repo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 		long := strings.Repeat("b", 33)
 		err := uc.SetStatusAndDescription(ctx, "busy", long)
 		if err == nil {
@@ -1153,7 +1153,7 @@ func TestIdentityUseCase_ListFriends_refreshesWhenStale(t *testing.T) {
 		token:      "t",
 		getFriends: []vrchatapi.Friend{{ID: "f1", DisplayName: "F1", Status: "active"}},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 
 	list, err := uc.ListFriends(ctx)
 	if err != nil {
@@ -1181,7 +1181,7 @@ func TestIdentityUseCase_ListFriends_skipsRefreshWhenFresh(t *testing.T) {
 		token:      "t",
 		getFriends: []vrchatapi.Friend{{ID: "new", DisplayName: "N", Status: "active"}},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 	list, err := uc.ListFriends(ctx)
 	if err != nil {
 		t.Fatalf("ListFriends: %v", err)
@@ -1199,7 +1199,7 @@ func TestIdentityUseCase_RefreshFriends_sets_sync_timestamp(t *testing.T) {
 	settingsRepo := newMockSettingsRepo()
 	userRepo := &mockUserCacheRepo{}
 	apiClient := &mockAPIClient{token: "t", getFriends: []vrchatapi.Friend{}}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 	if err := uc.RefreshFriends(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -1232,7 +1232,7 @@ func TestIdentityUseCase_RefreshFriends_preservesSelfRow(t *testing.T) {
 			Status:      "join me",
 		}},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 	if err := uc.RefreshFriends(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -1252,7 +1252,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_notLoggedIn_cacheHit(t 
 	userRepo := &mockUserCacheRepo{getByID: map[string]*identity.UserCache{"u1": row}}
 	apiClient := &mockAPIClient{}
 	settingsRepo := newMockSettingsRepo()
-	uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, credStore, settingsRepo, nil, nil, nil)
 	u, openF, openSelf, err := uc.ResolveUserProfileForNavigation(ctx, "u1", false)
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
@@ -1276,7 +1276,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_notLoggedIn_friendOpens
 	credStore := vrchatapi.NewStubCredentialStore()
 	row := &identity.UserCache{VRCUserID: "u1", DisplayName: "F", UserKind: identity.UserKindFriend}
 	userRepo := &mockUserCacheRepo{getByID: map[string]*identity.UserCache{"u1": row}}
-	uc := NewIdentityUseCase(userRepo, &mockAPIClient{}, credStore, newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, &mockAPIClient{}, credStore, newMockSettingsRepo(), nil, nil, nil)
 	_, openF, openSelf, err := uc.ResolveUserProfileForNavigation(ctx, "u1", false)
 	if err != nil {
 		t.Fatal(err)
@@ -1293,7 +1293,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_notLoggedIn_miss(t *tes
 	ctx := context.Background()
 	credStore := vrchatapi.NewStubCredentialStore()
 	userRepo := &mockUserCacheRepo{getByID: map[string]*identity.UserCache{}}
-	uc := NewIdentityUseCase(userRepo, &mockAPIClient{}, credStore, newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, &mockAPIClient{}, credStore, newMockSettingsRepo(), nil, nil, nil)
 	_, _, _, err := uc.ResolveUserProfileForNavigation(ctx, "missing", false)
 	if !errors.Is(err, ErrProfileNotInCache) {
 		t.Fatalf("want ErrProfileNotInCache, got %v", err)
@@ -1312,7 +1312,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_loggedIn_newContactFrom
 			Status:      "active",
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	u, openF, openSelf, err := uc.ResolveUserProfileForNavigation(ctx, "usr_new", false)
 	if err != nil {
 		t.Fatal(err)
@@ -1343,7 +1343,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_loggedIn_friendFromAPI(
 			Status:      "active",
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	u, openF, openSelf, err := uc.ResolveUserProfileForNavigation(ctx, "usr_f", false)
 	if err != nil {
 		t.Fatal(err)
@@ -1361,7 +1361,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_loggedIn_apiErr_fallsBa
 	row := &identity.UserCache{VRCUserID: "u1", DisplayName: "Cached", UserKind: identity.UserKindContact}
 	userRepo := &mockUserCacheRepo{getByID: map[string]*identity.UserCache{"u1": row}}
 	apiClient := &mockAPIClient{token: "tok", getUserErr: errors.New("network")}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	u, openF, openSelf, err := uc.ResolveUserProfileForNavigation(ctx, "u1", false)
 	if err != nil {
 		t.Fatal(err)
@@ -1390,7 +1390,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_loggedIn_freshCache_ski
 			ID: "u1", DisplayName: "FromAPI", IsFriend: true, Status: "active",
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	u, openF, openSelf, err := uc.ResolveUserProfileForNavigation(ctx, "u1", false)
 	if err != nil {
 		t.Fatal(err)
@@ -1422,7 +1422,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_loggedIn_staleCache_cal
 			ID: "u1", DisplayName: "Fresh", IsFriend: true, Status: "active",
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	u, openF, openSelf, err := uc.ResolveUserProfileForNavigation(ctx, "u1", false)
 	if err != nil {
 		t.Fatal(err)
@@ -1449,7 +1449,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_loggedIn_staleCache_api
 	}
 	userRepo := &mockUserCacheRepo{getByID: map[string]*identity.UserCache{"u1": row}}
 	apiClient := &mockAPIClient{token: "tok", getUserErr: errors.New("network")}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	u, openF, openSelf, err := uc.ResolveUserProfileForNavigation(ctx, "u1", false)
 	if err != nil {
 		t.Fatal(err)
@@ -1478,7 +1478,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_loggedIn_forceRefresh_b
 			ID: "u1", DisplayName: "Forced", IsFriend: false, Status: "active",
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	u, openF, openSelf, err := uc.ResolveUserProfileForNavigation(ctx, "u1", true)
 	if err != nil {
 		t.Fatal(err)
@@ -1509,7 +1509,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_loggedIn_emptyName_notT
 			ID: "u1", DisplayName: "Named", IsFriend: false, Status: "active",
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	u, _, _, err := uc.ResolveUserProfileForNavigation(ctx, "u1", false)
 	if err != nil {
 		t.Fatal(err)
@@ -1539,7 +1539,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_loggedIn_logContact_cal
 			CurrentAvatar: "avtr_from_api",
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	u, openF, openSelf, err := uc.ResolveUserProfileForNavigation(ctx, "u1", false)
 	if err != nil {
 		t.Fatal(err)
@@ -1571,7 +1571,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_loggedIn_avatarOnlySnap
 			ID: "u1", DisplayName: "FromAPI", IsFriend: false, Status: "active",
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	u, _, _, err := uc.ResolveUserProfileForNavigation(ctx, "u1", false)
 	if err != nil {
 		t.Fatal(err)
@@ -1662,7 +1662,7 @@ func TestIdentityUseCase_ResolveUserProfileForNavigation_loggedIn_selfOpensSelfP
 			DisplayName: "Me",
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	u, openF, openSelf, err := uc.ResolveUserProfileForNavigation(ctx, "usr_self", false)
 	if err != nil {
 		t.Fatal(err)
@@ -1696,7 +1696,7 @@ func TestIdentityUseCase_GetSelfProfile_ok(t *testing.T) {
 			DisplayName: "Self",
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	got, err := uc.GetSelfProfile(ctx, false)
 	if err != nil {
 		t.Fatal(err)
@@ -1724,7 +1724,7 @@ func TestIdentityUseCase_GetSelfProfile_emitsOnStaleRefresh(t *testing.T) {
 			DisplayName: "Self",
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	var emitted bool
 	uc.SetSelfCacheChangedHook(func() { emitted = true })
 	got, err := uc.GetSelfProfile(ctx, false)
@@ -1741,7 +1741,7 @@ func TestIdentityUseCase_GetSelfProfile_emitsOnStaleRefresh(t *testing.T) {
 
 func TestIdentityUseCase_GetSelfProfile_notAuthenticated(t *testing.T) {
 	ctx := context.Background()
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, &mockAPIClient{}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, &mockAPIClient{}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	_, err := uc.GetSelfProfile(ctx, false)
 	if !errors.Is(err, vrchatapi.ErrNotAuthenticated) {
 		t.Fatalf("got %v", err)
@@ -1751,7 +1751,7 @@ func TestIdentityUseCase_GetSelfProfile_notAuthenticated(t *testing.T) {
 func TestIdentityUseCase_GetCredentialBlob(t *testing.T) {
 	ctx := context.Background()
 	credStore := vrchatapi.NewStubCredentialStore()
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, &mockAPIClient{}, credStore, newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, &mockAPIClient{}, credStore, newMockSettingsRepo(), nil, nil, nil)
 
 	got, err := uc.GetCredentialBlob(ctx)
 	if err != nil || got != "" {
@@ -1769,7 +1769,7 @@ func TestIdentityUseCase_ListFavorites(t *testing.T) {
 	ctx := context.Background()
 	fav := &identity.UserCache{VRCUserID: "f1", IsFavorite: true}
 	userRepo := &mockUserCacheRepo{listFavorites: []*identity.UserCache{fav}}
-	uc := NewIdentityUseCase(userRepo, &mockAPIClient{}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, &mockAPIClient{}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	got, err := uc.ListFavorites(ctx)
 	if err != nil || len(got) != 1 || got[0].VRCUserID != "f1" {
 		t.Fatalf("ListFavorites = %+v err=%v", got, err)
@@ -1783,7 +1783,7 @@ func TestIdentityUseCase_SetFavorite_existingAndNew(t *testing.T) {
 			"usr_f": {VRCUserID: "usr_f", UserKind: identity.UserKindFriend, IsFavorite: false},
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, &mockAPIClient{}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, &mockAPIClient{}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 
 	if err := uc.SetFavorite(ctx, "usr_f", true); err != nil {
 		t.Fatal(err)
@@ -1821,7 +1821,7 @@ func TestIdentityUseCase_RefreshFriends_notifiesFavoriteOnline(t *testing.T) {
 			{ID: "fav1", DisplayName: "Fav", Status: "active"},
 		},
 	}
-	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), notify)
+	uc := NewIdentityUseCase(userRepo, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), notify, nil, nil)
 	if err := uc.RefreshFriends(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -1833,7 +1833,7 @@ func TestIdentityUseCase_RefreshFriends_notifiesFavoriteOnline(t *testing.T) {
 func TestIdentityUseCase_Logout_returnsSelfDeleteError(t *testing.T) {
 	ctx := context.Background()
 	userRepo := &mockUserCacheRepo{deleteSelfErr: errors.New("self delete failed")}
-	uc := NewIdentityUseCase(userRepo, &mockAPIClient{token: "t"}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	uc := NewIdentityUseCase(userRepo, &mockAPIClient{token: "t"}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	err := uc.Logout(ctx)
 	if err == nil || !strings.Contains(err.Error(), "self delete failed") {
 		t.Fatalf("Logout err = %v", err)
@@ -1877,8 +1877,9 @@ func TestIdentityUseCase_AvatarDisplayName_notLoggedInWithoutCache(t *testing.T)
 		vrchatapi.NewStubCredentialStore(),
 		newMockSettingsRepo(),
 		nil,
+		&memAvatarNameCache{},
+		nil,
 	)
-	uc.SetAvatarNameCacheRepo(&memAvatarNameCache{})
 	name, err := uc.AvatarDisplayName(ctx, "avtr_11111111-2222-3333-4444-555555555555")
 	if err != nil {
 		t.Fatalf("AvatarDisplayName: %v", err)
@@ -1898,8 +1899,7 @@ func TestIdentityUseCase_AvatarDisplayName_freshCacheSkipsAPI(t *testing.T) {
 		token:     "tok",
 		getAvatar: &vrchatapi.Avatar{ID: avatarID, Name: "FromAPI"},
 	}
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
-	uc.SetAvatarNameCacheRepo(cache)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, cache, nil)
 	name, err := uc.AvatarDisplayName(ctx, avatarID)
 	if err != nil {
 		t.Fatal(err)
@@ -1926,8 +1926,7 @@ func TestIdentityUseCase_AvatarDisplayName_staleCacheRefreshes(t *testing.T) {
 		token:     "tok",
 		getAvatar: &vrchatapi.Avatar{ID: avatarID, Name: "New"},
 	}
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
-	uc.SetAvatarNameCacheRepo(cache)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, cache, nil)
 	name, err := uc.AvatarDisplayName(ctx, avatarID)
 	if err != nil {
 		t.Fatal(err)
@@ -1963,14 +1962,33 @@ func TestIdentityUseCase_AvatarDisplayName_apiErrFallsBackToStale(t *testing.T) 
 		},
 	}}
 	apiClient := &mockAPIClient{token: "tok", getAvatarErr: errors.New("network")}
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
-	uc.SetAvatarNameCacheRepo(cache)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, cache, nil)
 	name, err := uc.AvatarDisplayName(ctx, avatarID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if name != "Stale" {
 		t.Fatalf("got %q want Stale", name)
+	}
+	if apiClient.getAvatarCalls != 1 {
+		t.Fatalf("GetAvatar calls %d, want 1", apiClient.getAvatarCalls)
+	}
+}
+
+func TestIdentityUseCase_AvatarDisplayName_nilCacheRepoFetchesAPI(t *testing.T) {
+	ctx := context.Background()
+	avatarID := "avtr_11111111-2222-3333-4444-555555555555"
+	apiClient := &mockAPIClient{
+		token:     "tok",
+		getAvatar: &vrchatapi.Avatar{ID: avatarID, Name: "FromAPI"},
+	}
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, apiClient, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
+	name, err := uc.AvatarDisplayName(ctx, avatarID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name != "FromAPI" {
+		t.Fatalf("got %q want FromAPI", name)
 	}
 	if apiClient.getAvatarCalls != 1 {
 		t.Fatalf("GetAvatar calls %d, want 1", apiClient.getAvatarCalls)

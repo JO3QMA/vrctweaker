@@ -23,7 +23,7 @@ func TestProcessOutputLogFileFromOffset_stopsOnHandlerDispatchError(t *testing.T
 	}
 
 	encRepo := failSaveEncounterRepo{}
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, encRepo, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, encRepo, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	adapter := NewActivityIngestAdapter(uc, context.Background(), nil, nil, path)
 
 	pos, err := ProcessOutputLogFileFromOffset(
@@ -81,7 +81,7 @@ func TestActivityIngestAdapter_notifySkippedWhenApplyCommandFails(t *testing.T) 
 	ctx := context.Background()
 	var notify int
 	encRepo := &errEncounterRepo{}
-	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, encRepo, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil)
+	uc := usecase.NewActivityUseCase(stubPlaySessionRepo{}, encRepo, &fakeAppSettingsRepo{m: map[string]string{}}, nil, nil, nil, nil)
 	a := NewActivityIngestAdapter(uc, ctx, nil, func() { notify++ }, testLogSource)
 	a.Handle(&activity.SessionEvent{
 		Type:       activity.SessionEventStart,

@@ -28,26 +28,26 @@ type IdentityUseCase struct {
 
 // NewIdentityUseCase creates a new IdentityUseCase.
 // notify is optional; pass nil to skip favorite-online notifications.
+// avatarNameCacheRepo and worldInfoRepo are optional; pass nil to skip those features.
+// AvatarNameCacheTTL is 30 days, the same window as UserCacheTTL.
 func NewIdentityUseCase(
 	userCacheRepo userCacheRepo,
 	apiClient vrchatapi.VRChatAPIClient,
 	credStore vrchatapi.CredentialStore,
 	settingsRepo appSettingsRepo,
 	notify func(title, message string) error,
+	avatarNameCacheRepo avatarNameCacheRepo,
+	worldInfoRepo worldInfoRepo,
 ) *IdentityUseCase {
 	return &IdentityUseCase{
-		userCacheRepo: userCacheRepo,
-		apiClient:     apiClient,
-		credStore:     credStore,
-		settingsRepo:  settingsRepo,
-		notify:        notify,
+		userCacheRepo:       userCacheRepo,
+		apiClient:           apiClient,
+		credStore:           credStore,
+		settingsRepo:        settingsRepo,
+		notify:              notify,
+		avatarNameCacheRepo: avatarNameCacheRepo,
+		worldInfoRepo:       worldInfoRepo,
 	}
-}
-
-// SetAvatarNameCacheRepo attaches the SQLite avatar display-name cache.
-// AvatarNameCacheTTL is 30 days, the same window as UserCacheTTL.
-func (uc *IdentityUseCase) SetAvatarNameCacheRepo(r avatarNameCacheRepo) {
-	uc.avatarNameCacheRepo = r
 }
 
 // SetSelfCacheChangedHook registers a callback when the self users_cache row may have changed.

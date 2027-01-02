@@ -248,7 +248,7 @@ func newPresenceTestIdentity(t *testing.T, loggedIn bool) *presenceTestIdentity 
 	api := &mockAPIClient{}
 	userRepo := &mockUserCacheRepo{}
 	settingsRepo := newMockSettingsRepo()
-	uc := NewIdentityUseCase(userRepo, api, vrchatapi.NewStubCredentialStore(), settingsRepo, nil)
+	uc := NewIdentityUseCase(userRepo, api, vrchatapi.NewStubCredentialStore(), settingsRepo, nil, nil, nil)
 	h := &presenceTestIdentity{uc: uc, api: api, userRepo: userRepo}
 	if !loggedIn {
 		return h

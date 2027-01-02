@@ -54,8 +54,7 @@ func TestIdentityUseCase_ResolveWorldMetadata_notAuthenticated(t *testing.T) {
 		},
 	}
 	api := &mockAPIClient{}
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
-	uc.SetWorldInfoRepo(worldRepo)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, worldRepo)
 
 	bundle, err := uc.ResolveWorldMetadata(ctx, "wrld_local")
 	if err != nil {
@@ -88,8 +87,7 @@ func TestIdentityUseCase_ResolveWorldMetadata_usesCacheWhenFieldsEmptyButFresh(t
 		},
 	}
 	api := &mockAPIClient{token: "tok"}
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
-	uc.SetWorldInfoRepo(worldRepo)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, worldRepo)
 
 	bundle, err := uc.ResolveWorldMetadata(ctx, "wrld_empty_meta")
 	if err != nil {
@@ -123,8 +121,7 @@ func TestIdentityUseCase_ResolveWorldMetadata_upsertFailureStillReturnsAPI(t *te
 			Tags:        []string{"tag_a"},
 		},
 	}
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
-	uc.SetWorldInfoRepo(worldRepo)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, worldRepo)
 
 	bundle, err := uc.ResolveWorldMetadata(ctx, "wrld_api")
 	if err != nil {
@@ -148,8 +145,7 @@ func TestIdentityUseCase_ResolveWorldMetadata_fetchesAndCaches(t *testing.T) {
 			ThumbnailImageURL: "https://example.com/t.jpg",
 		},
 	}
-	uc := NewIdentityUseCase(&mockUserCacheRepo{}, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
-	uc.SetWorldInfoRepo(worldRepo)
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, worldRepo)
 
 	bundle, err := uc.ResolveWorldMetadata(ctx, "wrld_api")
 	if err != nil {
@@ -168,5 +164,28 @@ func TestIdentityUseCase_ResolveWorldMetadata_fetchesAndCaches(t *testing.T) {
 	var tags []string
 	if json.Unmarshal([]byte(cached.APITagsJSON), &tags) != nil || len(tags) != 1 {
 		t.Fatalf("tags json: %q", cached.APITagsJSON)
+	}
+}
+
+func TestIdentityUseCase_ResolveWorldMetadata_nilWorldRepoFetchesAPI(t *testing.T) {
+	ctx := context.Background()
+	api := &mockAPIClient{
+		token: "tok",
+		getWorld: &vrchatapi.World{
+			ID:   "wrld_api",
+			Name: "API World",
+		},
+	}
+	uc := NewIdentityUseCase(&mockUserCacheRepo{}, api, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
+
+	bundle, err := uc.ResolveWorldMetadata(ctx, "wrld_api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bundle.Status != WorldMetadataStatusOK || bundle.DisplayName != "API World" {
+		t.Fatalf("bundle: %+v", bundle)
+	}
+	if api.getWorldCalls != 1 {
+		t.Fatalf("GetWorld calls = %d", api.getWorldCalls)
 	}
 }
