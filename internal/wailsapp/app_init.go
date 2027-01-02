@@ -130,13 +130,11 @@ func (a *App) initializeCore(ctx context.Context) error {
 	a.initMu.Unlock()
 	a.emitStartupStatusChanged()
 
-	db, err := sqlite.Open(dataDir, &sqlite.OpenOptions{
-		OnSchemaPhase: func(phase string) {
-			a.initMu.Lock()
-			a.initPhase = phase
-			a.initMu.Unlock()
-			a.emitStartupStatusChanged()
-		},
+	db, err := sqlite.Open(dataDir, func(phase string) {
+		a.initMu.Lock()
+		a.initPhase = phase
+		a.initMu.Unlock()
+		a.emitStartupStatusChanged()
 	})
 	if err != nil {
 		a.recordInitFailure(initFailDatabaseOpen, err, dataDir)

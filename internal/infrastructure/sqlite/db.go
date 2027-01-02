@@ -23,14 +23,10 @@ const defaultLogRetentionDays = 30
 // Mitigates bursts (e.g. Pipeline + REST reconcile) after sleep resume.
 const defaultBusyTimeoutMs = 5000
 
-// OpenOptions configures optional behavior when opening the database.
-type OpenOptions struct {
-	// OnSchemaPhase is called before potentially slow schema steps (e.g. dedupe).
-	OnSchemaPhase func(phase string)
-}
-
 // Open opens or creates the SQLite database and applies the canonical schema.
-func Open(dataDir string, opts *OpenOptions) (*sql.DB, error) {
+// onSchemaPhase is called before potentially slow schema steps (e.g. dedupe).
+// A nil onSchemaPhase skips progress reporting.
+func Open(dataDir string, onSchemaPhase func(string)) (*sql.DB, error) {
 	dbPath := filepath.Join(dataDir, "vrchat-tweaker.db")
 	// Foreign keys are per-connection; database/sql pools connections, so a one-off
 	// PRAGMA after Open only affects one handle. _pragma runs on every new connection.
@@ -47,7 +43,7 @@ func Open(dataDir string, opts *OpenOptions) (*sql.DB, error) {
 		return nil, fmt.Errorf("ping db: %w", err)
 	}
 
-	if err := applySchema(conn, schemaProgress(opts)); err != nil {
+	if err := applySchema(conn, onSchemaPhase); err != nil {
 		_ = conn.Close()
 		return nil, fmt.Errorf("apply schema: %w", err)
 	}
@@ -59,13 +55,6 @@ func Open(dataDir string, opts *OpenOptions) (*sql.DB, error) {
 	conn.SetMaxIdleConns(1)
 
 	return conn, nil
-}
-
-func schemaProgress(opts *OpenOptions) func(string) {
-	if opts == nil || opts.OnSchemaPhase == nil {
-		return nil
-	}
-	return opts.OnSchemaPhase
 }
 
 func applySchema(db *sql.DB, onPhase func(string)) error {
