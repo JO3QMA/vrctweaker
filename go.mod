@@ -7,7 +7,6 @@ require (
 	github.com/gen2brain/beeep v0.12.0
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.4-0.20240701034025-d67f41855da4
-	github.com/hashicorp/golang-lru/v2 v2.0.7
 	github.com/rwcarlsen/goexif v0.0.0-20190401172101-9e8deecbddbd
 	github.com/wailsapp/wails/v2 v2.17.4
 	github.com/yuin/gopher-lua v1.1.2
