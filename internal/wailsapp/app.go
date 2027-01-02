@@ -128,13 +128,6 @@ func (a *App) appContext() context.Context {
 	return context.Background()
 }
 
-type logLogger struct{}
-
-func (logLogger) Printf(format string, args ...interface{}) {
-	log.Printf(format, args...)
-}
-
 func appDiagLogger() logwatcher.Logger {
-	ll := logLogger{}
-	return logwatcher.Logger(ll.Printf)
+	return log.Printf
 }
