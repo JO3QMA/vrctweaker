@@ -11,22 +11,16 @@ import (
 	"vrchat-tweaker/internal/infrastructure/diskusage"
 )
 
-type fakeDirSizer struct {
-	bytes int64
-	err   error
+func fakeDirSize(bytes int64, err error) func(string) (int64, error) {
+	return func(string) (int64, error) {
+		return bytes, err
+	}
 }
 
-func (f fakeDirSizer) DirSize(_ string) (int64, error) {
-	return f.bytes, f.err
-}
-
-type fakeVolume struct {
-	total, free int64
-	err         error
-}
-
-func (f fakeVolume) VolumeBytes(_ string) (total, free int64, err error) {
-	return f.total, f.free, f.err
+func fakeVolumeBytes(total, free int64, err error) func(string) (int64, int64, error) {
+	return func(string) (int64, int64, error) {
+		return total, free, err
+	}
 }
 
 func TestDirectoryDiskUsage_resolveCacheDefault(t *testing.T) {
@@ -38,8 +32,8 @@ func TestDirectoryDiskUsage_resolveCacheDefault(t *testing.T) {
 		},
 		func() (string, error) { return cacheDefault, nil },
 		func() (string, error) { return "", errors.New("no picture") },
-		fakeDirSizer{bytes: 100},
-		fakeVolume{total: 500e9, free: 200e9},
+		fakeDirSize(100, nil),
+		fakeVolumeBytes(500e9, 200e9, nil),
 	)
 	dto, err := uc.Get(DiskUsageKindCache)
 	if err != nil {
@@ -66,8 +60,8 @@ func TestDirectoryDiskUsage_cacheSizeClamp(t *testing.T) {
 		},
 		nil,
 		nil,
-		fakeDirSizer{},
-		fakeVolume{total: 1, free: 1},
+		fakeDirSize(0, nil),
+		fakeVolumeBytes(1, 1, nil),
 	)
 	dto, err := uc.Get(DiskUsageKindCache)
 	if err != nil {
@@ -103,8 +97,8 @@ func TestDirectoryDiskUsage_errors(t *testing.T) {
 				},
 				nil,
 				nil,
-				fakeDirSizer{err: tt.dirErr},
-				fakeVolume{err: tt.volErr},
+				fakeDirSize(0, tt.dirErr),
+				fakeVolumeBytes(0, 0, tt.volErr),
 			)
 			dto, err := uc.Get(tt.kind)
 			if tt.wantErr != nil {
@@ -135,8 +129,8 @@ func TestDirectoryDiskUsage_volumeFailKeepsDirectoryBytes(t *testing.T) {
 		},
 		nil,
 		nil,
-		fakeDirSizer{bytes: 4096},
-		fakeVolume{err: errors.New("volume query failed")},
+		fakeDirSize(4096, nil),
+		fakeVolumeBytes(0, 0, errors.New("volume query failed")),
 	)
 	dto, err := uc.Get(DiskUsageKindPicture)
 	if err != nil {
@@ -159,8 +153,8 @@ func TestDirectoryDiskUsage_dirFailStillReturnsVolumeBytes(t *testing.T) {
 		},
 		nil,
 		nil,
-		fakeDirSizer{err: os.ErrNotExist},
-		fakeVolume{total: 200, free: 80},
+		fakeDirSize(0, os.ErrNotExist),
+		fakeVolumeBytes(200, 80, nil),
 	)
 	dto, err := uc.Get(DiskUsageKindPicture)
 	if err != nil {
@@ -191,8 +185,8 @@ func TestDirectoryDiskUsage_pictureNoLimit(t *testing.T) {
 		},
 		nil,
 		nil,
-		fakeDirSizer{bytes: 42},
-		fakeVolume{total: 100, free: 50},
+		fakeDirSize(42, nil),
+		fakeVolumeBytes(100, 50, nil),
 	)
 	dto, err := uc.Get(DiskUsageKindPicture)
 	if err != nil {

@@ -245,8 +245,8 @@ func (a *App) wireUseCases(ctx context.Context, db *sql.DB, dataDir string) erro
 		},
 		usecase.DefaultVRChatAssetCacheFolder,
 		func() (string, error) { return a.DefaultVRChatPictureFolder() },
-		diskusage.Service{},
-		diskusage.Service{},
+		diskusage.DirSize,
+		diskusage.VolumeBytes,
 	)
 	return nil
 }
