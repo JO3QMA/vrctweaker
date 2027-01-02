@@ -429,6 +429,78 @@ func TestOpen_migratesDuplicateFriendAvatarRowsBeforeUniqueIndex(t *testing.T) {
 	}
 }
 
+func TestOpen_onSchemaPhaseReportsDedupeWhenIndexMissing(t *testing.T) {
+	dir := t.TempDir()
+	legacyPath := filepath.Join(dir, "legacy.db")
+	legacy, err := sql.Open("sqlite", legacyPath+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range schemaStatements() {
+		if strings.Contains(stmt, "idx_friend_avatar_obs_natural") {
+			continue
+		}
+		if _, execErr := legacy.Exec(stmt); execErr != nil {
+			t.Fatalf("legacy schema: %v", execErr)
+		}
+	}
+	ts := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC).Format(time.RFC3339)
+	for _, id := range []string{"dup-a", "dup-b"} {
+		if _, execErr := legacy.Exec(`INSERT INTO friend_avatar_observations (
+			id, vrc_user_id, display_name, avatar_name, instance_id, world_id, log_source_path, observed_at
+		) VALUES (?, 'usr', 'Name', 'Avatar', '', '', '/log.txt', ?)`, id, ts); execErr != nil {
+			t.Fatal(execErr)
+		}
+	}
+	if closeErr := legacy.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+
+	dataDir := filepath.Join(dir, "data")
+	if mkdirErr := os.MkdirAll(dataDir, 0o700); mkdirErr != nil {
+		t.Fatal(mkdirErr)
+	}
+	if renameErr := os.Rename(legacyPath, filepath.Join(dataDir, "vrchat-tweaker.db")); renameErr != nil {
+		t.Fatal(renameErr)
+	}
+
+	var phases []string
+	db, err := Open(dataDir, func(phase string) {
+		phases = append(phases, phase)
+	})
+	if err != nil {
+		t.Fatalf("Open with schema phase callback: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+
+	if len(phases) != 1 || phases[0] != "dedupe" {
+		t.Fatalf("schema phases = %#v, want [dedupe]", phases)
+	}
+
+	var n int
+	if scanErr := db.QueryRow(`SELECT COUNT(*) FROM friend_avatar_observations`).Scan(&n); scanErr != nil {
+		t.Fatal(scanErr)
+	}
+	if n != 1 {
+		t.Fatalf("observations after migration = %d, want 1", n)
+	}
+
+	if closeErr := db.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	phases = nil
+	reopened, err := Open(dataDir, func(phase string) {
+		phases = append(phases, phase)
+	})
+	if err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+	t.Cleanup(func() { _ = reopened.Close() })
+	if len(phases) != 0 {
+		t.Fatalf("schema phases on reopen = %#v, want none", phases)
+	}
+}
+
 func TestFriendAvatarDedupe_completesQuicklyForLargeDuplicateSet(t *testing.T) {
 	if testing.Short() {
 		t.Skip("timing check")
