@@ -2,6 +2,7 @@ package logwatcher
 
 import (
 	"context"
+	"log"
 
 	"vrchat-tweaker/internal/domain/activity"
 )
@@ -23,7 +24,7 @@ type AutomationTriggerHandler struct {
 // NewAutomationTriggerHandler creates a handler that calls automation directly.
 func NewAutomationTriggerHandler(automation FriendEncounterAutomation, ctx context.Context, logger Logger) *AutomationTriggerHandler {
 	if logger == nil {
-		logger = Std()
+		logger = log.Printf
 	}
 	return &AutomationTriggerHandler{
 		automation: automation,

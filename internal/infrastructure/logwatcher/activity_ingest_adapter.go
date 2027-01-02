@@ -2,6 +2,7 @@ package logwatcher
 
 import (
 	"context"
+	"log"
 	"sync/atomic"
 
 	"vrchat-tweaker/internal/domain/activity"
@@ -26,7 +27,7 @@ type ActivityIngestAdapter struct {
 // onAfterEncounter is optional (e.g. Wails EventsEmit after each encounter row).
 func NewActivityIngestAdapter(uc *usecase.ActivityUseCase, ctx context.Context, logger Logger, onAfterEncounter func(), logSourcePath string) *ActivityIngestAdapter {
 	if logger == nil {
-		logger = Std()
+		logger = log.Printf
 	}
 	return &ActivityIngestAdapter{
 		uc:               uc,
