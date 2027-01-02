@@ -1455,4 +1455,96 @@ describe("LauncherView", () => {
     await flushPromises();
     expect(mockMergeLaunchArgsForGUI).not.toHaveBeenCalled();
   });
+
+  it("places join world settings inside the all-options accordion", async () => {
+    const wrapper = mount(LauncherView);
+    await flushPromises();
+    await wrapper.findAll(".profile-card")[0]?.trigger("click");
+    await flushPromises();
+
+    expect(
+      wrapper
+        .find(".launch-args-gui > [data-testid='join-world-section']")
+        .exists(),
+    ).toBe(false);
+
+    const collapse = wrapper.find(".args-collapse");
+    const joinSection = collapse.find('[data-testid="join-world-section"]');
+    expect(joinSection.exists()).toBe(true);
+    expect(joinSection.element.closest(".args-collapse")).not.toBeNull();
+
+    await openAdvancedCollapse(wrapper);
+
+    const titles = collapse
+      .findAll(".advanced-section-title")
+      .map((node) => node.text());
+    expect(titles).toEqual([
+      "表示・性能",
+      "デバッグ・上級",
+      "IK 2.0",
+      "起動時ワールド",
+    ]);
+    expect(collapse.find('[data-testid="join-world-id-input"]').exists()).toBe(
+      true,
+    );
+    expect(
+      collapse.find('[data-testid="join-instance-type-select"]').exists(),
+    ).toBe(true);
+    expect(
+      collapse.find('[data-testid="join-instance-region-select"]').exists(),
+    ).toBe(true);
+    expect(
+      collapse.find('[data-testid="join-instance-id-input"]').exists(),
+    ).toBe(true);
+    expect(collapse.find('[data-testid="join-world-paste-btn"]').exists()).toBe(
+      true,
+    );
+    expect(collapse.text()).toContain(
+      "設定すると、他の起動オプションの後にvrchat://launchで指定ワールド・インスタンスへ参加します。",
+    );
+  });
+
+  it("keeps join world values when the accordion is collapsed and launches with them", async () => {
+    const worldId = "wrld_11111111-1111-4111-8111-111111111111";
+    const wrapper = mount(LauncherView);
+    await flushPromises();
+    await wrapper.findAll(".profile-card")[0]?.trigger("click");
+    await flushPromises();
+
+    await openAdvancedCollapse(wrapper);
+    await wrapper.find('[data-testid="join-world-id-input"]').setValue(worldId);
+    await flushPromises();
+
+    const header = wrapper.find(".args-collapse .el-collapse-item__header");
+    await header.trigger("click");
+    await flushPromises();
+    expect(
+      wrapper.find(".args-collapse .el-collapse-item.is-active").exists(),
+    ).toBe(false);
+
+    expect(
+      (
+        wrapper.find('[data-testid="join-world-id-input"]')
+          .element as HTMLInputElement
+      ).value,
+    ).toBe(worldId);
+
+    mockMergeLaunchArgsForGUI.mockImplementation(
+      async (dto: LaunchArgsParsedDTO): Promise<string> => {
+        return dto.joinWorldId ? `vrchat://launch?id=${dto.joinWorldId}` : "";
+      },
+    );
+    await wrapper.find(".btn-launch").trigger("click");
+    await flushPromises();
+
+    expect(mockMergeLaunchArgsForGUI).toHaveBeenCalledWith(
+      expect.objectContaining({
+        joinWorldId: worldId,
+      }),
+    );
+    expect(mockLaunchVRChatWithArgs).toHaveBeenCalledWith(
+      `vrchat://launch?id=${worldId}`,
+      "1",
+    );
+  });
 });
