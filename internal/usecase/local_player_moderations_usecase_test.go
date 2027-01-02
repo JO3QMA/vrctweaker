@@ -126,7 +126,7 @@ func TestLocalPlayerModerationsUseCase_listEntriesUsesCachedDisplayNames(t *test
 			target: {VRCUserID: target, DisplayName: "CachedName"},
 		},
 	}
-	identityUC := NewIdentityUseCase(cache, &mockAPIClient{token: "tok"}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil)
+	identityUC := NewIdentityUseCase(cache, &mockAPIClient{token: "tok"}, vrchatapi.NewStubCredentialStore(), newMockSettingsRepo(), nil, nil, nil)
 	uc := &LocalPlayerModerationsUseCase{
 		repo:    repo,
 		running: stubRunning{},
