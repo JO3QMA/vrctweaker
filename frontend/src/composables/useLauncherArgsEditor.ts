@@ -260,6 +260,79 @@ export function useLauncherArgsEditor(options: UseLauncherArgsEditorOptions) {
     Object.assign(valueOptionsEnabled, defaultValueOptionsEnabled());
   }
 
+  function hasInvalidFieldInAdvancedCollapse(): boolean {
+    const fields = options.formRef.value?.fields ?? [];
+    return fields.some((field) => {
+      if (field.validateState !== "error") return false;
+      const el = field.$el as HTMLElement | undefined;
+      return Boolean(el?.closest(".args-collapse"));
+    });
+  }
+
+  function cssTransitionDurationMs(value: string): number {
+    return value.split(",").reduce((max, part) => {
+      const token = part.trim();
+      const amount = Number.parseFloat(token);
+      if (!Number.isFinite(amount)) return max;
+      const ms = token.endsWith("ms") ? amount : amount * 1000;
+      return Math.max(max, ms);
+    }, 0);
+  }
+
+  function waitForAnimationFrame(): Promise<void> {
+    return new Promise((resolve) => {
+      if (typeof requestAnimationFrame !== "function") {
+        resolve();
+        return;
+      }
+      requestAnimationFrame(() => resolve());
+    });
+  }
+
+  async function waitForAdvancedCollapseTransition(): Promise<void> {
+    await nextTick();
+    if (typeof document === "undefined") return;
+    const wrap = document.querySelector<HTMLElement>(
+      ".args-collapse .el-collapse-item__wrap",
+    );
+    if (!wrap) return;
+    // Element Plus は enter-active 付与後に max-height を遷移する
+    let durationMs = cssTransitionDurationMs(
+      getComputedStyle(wrap).transitionDuration,
+    );
+    if (durationMs <= 0) {
+      await waitForAnimationFrame();
+      durationMs = cssTransitionDurationMs(
+        getComputedStyle(wrap).transitionDuration,
+      );
+    }
+    if (durationMs <= 0) return;
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        wrap.removeEventListener("transitionend", onEnd);
+        window.clearTimeout(timer);
+        resolve();
+      };
+      const onEnd = (event: TransitionEvent) => {
+        if (event.target !== wrap) return;
+        if (
+          event.propertyName &&
+          event.propertyName !== "max-height" &&
+          event.propertyName !== "height"
+        ) {
+          return;
+        }
+        finish();
+      };
+      const timer = window.setTimeout(finish, Math.ceil(durationMs) + 50);
+      wrap.addEventListener("transitionend", onEnd);
+    });
+    await nextTick();
+  }
+
   /**
    * 保存・起動の共通前処理。フォームを検証し、名前をトリムし、アフィニティを確認してから
    * フォームの編集値を launchArgs へ反映する。続行できるときに true を返す。
@@ -267,10 +340,13 @@ export function useLauncherArgsEditor(options: UseLauncherArgsEditorOptions) {
   async function validateAndApplyEdits(): Promise<boolean> {
     if (!options.selected.value) return false;
     if (!(await validateElForm(options.formRef.value))) {
-      // 閉じたアコーディオン内の項目エラーが見えるよう展開して再検証する
-      if (!advancedCollapseActive.value.includes("advanced")) {
+      // 閉じたアコーディオン内の項目エラーだけ、展開完了後に再検証する
+      if (
+        !advancedCollapseActive.value.includes("advanced") &&
+        hasInvalidFieldInAdvancedCollapse()
+      ) {
         advancedCollapseActive.value = ["advanced"];
-        await nextTick();
+        await waitForAdvancedCollapseTransition();
         await validateElForm(options.formRef.value);
       }
       return false;
