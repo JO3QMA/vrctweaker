@@ -79,7 +79,7 @@ func TestRun_settingOff_neverSuppresses(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		_ = Run(ctx, 15*time.Millisecond, s, p, e)
+		_ = Run(ctx, 15*time.Millisecond, s.SuppressSleepWhileVRChat, p.VRChatRunning, e.SetSuppress)
 		close(done)
 	}()
 
@@ -105,7 +105,7 @@ func TestRun_settingOnAndRunning_setsSuppressTrue(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		_ = Run(ctx, 15*time.Millisecond, s, p, e)
+		_ = Run(ctx, 15*time.Millisecond, s.SuppressSleepWhileVRChat, p.VRChatRunning, e.SetSuppress)
 		close(done)
 	}()
 
@@ -136,7 +136,7 @@ func TestRun_vrchatStops_clearsSuppress(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		_ = Run(ctx, 15*time.Millisecond, s, p, e)
+		_ = Run(ctx, 15*time.Millisecond, s.SuppressSleepWhileVRChat, p.VRChatRunning, e.SetSuppress)
 		close(done)
 	}()
 
@@ -166,7 +166,7 @@ func TestRun_settingsError_continuesWithoutSuppress(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		_ = Run(ctx, 15*time.Millisecond, s, p, e)
+		_ = Run(ctx, 15*time.Millisecond, s.SuppressSleepWhileVRChat, p.VRChatRunning, e.SetSuppress)
 		close(done)
 	}()
 
@@ -191,7 +191,7 @@ func TestRun_procError_continuesWithoutSuppress(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		_ = Run(ctx, 15*time.Millisecond, s, p, e)
+		_ = Run(ctx, 15*time.Millisecond, s.SuppressSleepWhileVRChat, p.VRChatRunning, e.SetSuppress)
 		close(done)
 	}()
 
@@ -216,7 +216,7 @@ func TestRun_setSuppressTrueError_doesNotMarkSuppressing(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		_ = Run(ctx, 15*time.Millisecond, s, p, e)
+		_ = Run(ctx, 15*time.Millisecond, s.SuppressSleepWhileVRChat, p.VRChatRunning, e.SetSuppress)
 		close(done)
 	}()
 
@@ -278,7 +278,7 @@ func TestRun_cancelAlwaysClearsSuppress(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		_ = Run(ctx, 15*time.Millisecond, s, p, e)
+		_ = Run(ctx, 15*time.Millisecond, s.SuppressSleepWhileVRChat, p.VRChatRunning, e.SetSuppress)
 		close(done)
 	}()
 

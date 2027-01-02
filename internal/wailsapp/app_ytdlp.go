@@ -15,29 +15,9 @@ import (
 	"vrchat-tweaker/internal/usecase"
 )
 
-type ytdlpMaintainSettingGetter struct {
-	a *App
-}
-
-func (g ytdlpMaintainSettingGetter) YTDLPToolsReplaceMaintain(ctx context.Context) (bool, error) {
-	return g.a.settings.GetYTDLPToolsReplaceMaintain(ctx)
-}
-
-type ytdlpMaintainReapplier struct {
-	a *App
-}
-
-func (r ytdlpMaintainReapplier) ReapplyIfNeeded(ctx context.Context) error {
-	return r.a.ytdlp.ReapplyIfNeeded(ctx)
-}
-
-type ytdlpToolsDirProvider struct {
-	a *App
-}
-
-func (p ytdlpToolsDirProvider) ToolsDir() (string, error) {
-	if p.a.ytdlp != nil {
-		return p.a.ytdlp.ToolsDir()
+func (a *App) ytdlpMaintainToolsDir() (string, error) {
+	if a.ytdlp != nil {
+		return a.ytdlp.ToolsDir()
 	}
 	tools, err := usecase.VRChatYTDLPToolsPath()
 	if err != nil {
@@ -71,10 +51,10 @@ func (a *App) startYTDLPMaintainLoop() {
 		if err := ytdlpmaintain.Run(
 			runCtx,
 			2*time.Second,
-			ytdlpMaintainSettingGetter{a: a},
-			checker,
-			ytdlpMaintainReapplier{a: a},
-			ytdlpToolsDirProvider{a: a},
+			a.settings.GetYTDLPToolsReplaceMaintain,
+			checker.VRChatRunning,
+			a.ytdlp.ReapplyIfNeeded,
+			a.ytdlpMaintainToolsDir,
 		); err != nil && !errors.Is(err, context.Canceled) {
 			log.Printf("ytdlp maintain loop: %v", err)
 		}

@@ -7,15 +7,11 @@ import (
 	"vrchat-tweaker/internal/infrastructure/sleepsuppress"
 )
 
-type sleepSuppressSettingGetter struct {
-	a *App
-}
-
-func (g sleepSuppressSettingGetter) SuppressSleepWhileVRChat(ctx context.Context) (bool, error) {
-	if g.a == nil || g.a.settings == nil {
+func (a *App) suppressSleepWhileVRChat(ctx context.Context) (bool, error) {
+	if a == nil || a.settings == nil {
 		return false, nil
 	}
-	return g.a.settings.GetSuppressSleepWhileVRChat(ctx)
+	return a.settings.GetSuppressSleepWhileVRChat(ctx)
 }
 
 func (a *App) startSleepSuppressLoop() {
@@ -36,8 +32,7 @@ func (a *App) startSleepSuppressLoop() {
 		defer a.sleepSuppressWG.Done()
 		checker := sleepsuppress.NewVRChatProcessChecker()
 		exec := sleepsuppress.NewExecutionState()
-		sg := sleepSuppressSettingGetter{a: a}
-		_ = sleepsuppress.Run(runCtx, 8*time.Second, sg, checker, exec)
+		_ = sleepsuppress.Run(runCtx, 8*time.Second, a.suppressSleepWhileVRChat, checker.VRChatRunning, exec.SetSuppress)
 	}()
 }
 

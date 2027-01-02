@@ -15,35 +15,15 @@ import (
 
 const toolsDirLogInterval = 30 * time.Second
 
-// SettingGetter reads whether Tools replace maintain is desired.
-type SettingGetter interface {
-	YTDLPToolsReplaceMaintain(ctx context.Context) (bool, error)
-}
-
-// ProcessChecker reports whether VRChat.exe is running.
-type ProcessChecker interface {
-	VRChatRunning() (bool, error)
-}
-
-// Reapplier re-links Tools when maintain is on and the link drifted.
-type Reapplier interface {
-	ReapplyIfNeeded(ctx context.Context) error
-}
-
-// ToolsDirProvider returns the Tools directory to watch (parent of yt-dlp.exe).
-type ToolsDirProvider interface {
-	ToolsDir() (string, error)
-}
-
 // Run polls until ctx is cancelled. While maintain is desired and VRChat is running,
 // it watches Tools for rollbacks and periodically re-applies the Official cache symlink.
 func Run(
 	ctx context.Context,
 	pollInterval time.Duration,
-	settings SettingGetter,
-	proc ProcessChecker,
-	reapplier Reapplier,
-	toolsDir ToolsDirProvider,
+	settings func(context.Context) (bool, error),
+	proc func() (bool, error),
+	reapplyIfNeeded func(context.Context) error,
+	toolsDir func() (string, error),
 ) error {
 	if pollInterval <= 0 {
 		pollInterval = 2 * time.Second
@@ -78,7 +58,7 @@ func Run(
 	}
 
 	ensureWatch := func() bool {
-		dir, err := toolsDir.ToolsDir()
+		dir, err := toolsDir()
 		if err != nil {
 			logWatchErr("ytdlp maintain: ToolsDir error: %v", err)
 			return false
@@ -119,7 +99,7 @@ func Run(
 			if ctx.Err() != nil {
 				return
 			}
-			if err := reapplier.ReapplyIfNeeded(ctx); err != nil {
+			if err := reapplyIfNeeded(ctx); err != nil {
 				log.Printf("ytdlp maintain: ReapplyIfNeeded error: %v", err)
 			}
 		}()
@@ -158,12 +138,12 @@ func Run(
 			log.Printf("ytdlp maintain: watcher error: %v", evErr)
 			closeWatcher()
 		case <-ticker.C:
-			enabled, err := settings.YTDLPToolsReplaceMaintain(ctx)
+			enabled, err := settings(ctx)
 			if err != nil || !enabled {
 				closeWatcher()
 				continue
 			}
-			running, err := proc.VRChatRunning()
+			running, err := proc()
 			if err != nil || !running {
 				closeWatcher()
 				continue

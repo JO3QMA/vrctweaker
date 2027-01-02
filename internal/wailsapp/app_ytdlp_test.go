@@ -3,6 +3,7 @@ package wailsapp
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"runtime"
 	"testing"
 
@@ -65,5 +66,35 @@ func TestApp_ytdlpStatusWhenUseCaseUnsetButInitReady(t *testing.T) {
 func TestApp_RuntimeIsWindowsMatchesRuntime(t *testing.T) {
 	if got, want := NewApp().RuntimeIsWindows(), runtime.GOOS == "windows"; got != want {
 		t.Fatalf("RuntimeIsWindows: got %t, want %t", got, want)
+	}
+}
+
+func TestApp_ytdlpMaintainToolsDir_usesUseCase(t *testing.T) {
+	tools := filepath.Join(t.TempDir(), "yt-dlp.exe")
+	a := NewApp()
+	a.ytdlp = usecase.NewYTDLPMaintainUseCase(nil, nil)
+	a.ytdlp.ToolsPathOverride = tools
+
+	got, err := a.ytdlpMaintainToolsDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != filepath.Dir(tools) {
+		t.Fatalf("ToolsDir: got %q, want %q", got, filepath.Dir(tools))
+	}
+}
+
+func TestApp_ytdlpMaintainToolsDir_fallsBackWhenUseCaseUnset(t *testing.T) {
+	wantTools, err := usecase.VRChatYTDLPToolsPath()
+	if err != nil {
+		t.Skipf("VRChat Tools path unavailable: %v", err)
+	}
+
+	got, err := NewApp().ytdlpMaintainToolsDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != filepath.Dir(wantTools) {
+		t.Fatalf("fallback ToolsDir: got %q, want %q", got, filepath.Dir(wantTools))
 	}
 }
